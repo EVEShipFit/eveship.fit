@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 
 import { showHologram } from "./hologram.ts";
 
@@ -21,14 +29,24 @@ const style: CSSProperties = {
 };
 
 /** The hull of a ship as a hologram, for on a `Wheel`. */
-export function HologramHull({ typeId, baseUrl, children }: HologramHullProps) {
+export function HologramHull(props: HologramHullProps) {
+  const [losses, setLosses] = useState(0);
+  return <Hologram key={losses} {...props} onLost={setLosses} />;
+}
+
+interface HologramProps extends HologramHullProps {
+  onLost: Dispatch<SetStateAction<number>>;
+}
+
+function Hologram({ typeId, baseUrl, children, onLost }: HologramProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
     const stop = new AbortController();
     const element = ref.current!;
-    showHologram(element, element.parentElement!, typeId, baseUrl, stop.signal).then(
+    const lose = () => onLost((losses) => losses + 1);
+    showHologram(element, element.parentElement!, typeId, baseUrl, lose, stop.signal).then(
       () => setShown(true),
       (error: unknown) => {
         if (!stop.signal.aborted) console.error(error);
@@ -38,7 +56,7 @@ export function HologramHull({ typeId, baseUrl, children }: HologramHullProps) {
       stop.abort();
       setShown(false);
     };
-  }, [typeId, baseUrl]);
+  }, [typeId, baseUrl, onLost]);
 
   return (
     <>

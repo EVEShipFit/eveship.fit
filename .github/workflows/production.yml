@@ -47,6 +47,8 @@ jobs:
       - name: Build 3D hulls
         # Releases from before the 3D hulls do not have it.
         if: hashFiles('.github/actions/hulls/action.yml') != ''
+        # Ships without one show as an image.
+        continue-on-error: true
         uses: ./.github/actions/hulls
 
       - name: Build website

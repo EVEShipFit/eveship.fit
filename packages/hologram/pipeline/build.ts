@@ -28,22 +28,25 @@ await save("nebula.webp", await convertNebula(await resource("res:/dx9/scene/fit
 await save("grid.webp", await convertGrid(await resource("res:/texture/sprite/grid.dds")));
 
 /** The name of each converted normal map, by its path; hulls share some. */
-const normalMaps = new Map<string, string | undefined>();
+const normalMaps = new Map<string, string>();
 async function normalMap(path: string) {
-  const image = await convertNormalMap(await resource(path));
-  if (image === undefined) return undefined;
   const name = `${basename(path, ".dds")}.webp`;
-  await save(name, image);
+  await save(name, await convertNormalMap(await resource(path)));
   return name;
 }
 
 const names = new Set(Object.values(hulls));
 for (const name of names) {
-  const hull = readHull(await resource(`res:/dx9/model/spaceobjectfactory/hulls/${name}.black`));
-  const mesh = readMesh(readGr2(await resource(hull.geometryResFilePath)), hull);
-  for (const path of mesh.parts.keys()) {
-    if (path !== undefined && !normalMaps.has(path)) normalMaps.set(path, await normalMap(path));
+  try {
+    const hull = readHull(await resource(`res:/dx9/model/spaceobjectfactory/hulls/${name}.black`));
+    const mesh = readMesh(readGr2(await resource(hull.geometryResFilePath)), hull);
+    for (const path of mesh.parts.keys()) {
+      if (path !== undefined && !normalMaps.has(path)) normalMaps.set(path, await normalMap(path));
+    }
+    await save(`${name}.bin`, packHull(mesh, hull, normalMaps));
+  } catch (error) {
+    console.error(name, error);
+    process.exitCode = 1;
   }
-  await save(`${name}.bin`, packHull(mesh, hull, normalMaps));
 }
 console.log(`${names.size} hulls, ${(total / 1e6).toFixed(1)} MB`);

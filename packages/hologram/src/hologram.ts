@@ -5,13 +5,15 @@ import { createRenderer } from "./renderer.ts";
 
 /**
  * Shows the hull of a ship in `parent` until `signal` aborts, from the files that `pipeline/build.ts` wrote to
- * `baseUrl`. The pointer rotates and zooms it in the part of `surface` that is over it.
+ * `baseUrl`. The pointer rotates and zooms it in the part of `surface` that is over it. `onLost` is called when the
+ * browser drops it, for example because the GPU was reset.
  */
 export async function showHologram(
   parent: HTMLElement,
   surface: HTMLElement,
   typeId: number,
   baseUrl: string,
+  onLost: () => void,
   signal: AbortSignal,
 ): Promise<void> {
   const get = async (name: string) => {
@@ -41,6 +43,7 @@ export async function showHologram(
   canvas.style.cssText = "display: block; height: 100%; width: 100%";
   const renderer = createRenderer(canvas, { nebula, grid }, hull, normalMaps);
   const camera = new Camera(hull.reach);
+  canvas.addEventListener("webglcontextlost", onLost, { signal });
   parent.append(canvas);
 
   let frame = 0;

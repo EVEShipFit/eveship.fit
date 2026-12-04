@@ -55,6 +55,8 @@ jobs:
         run: echo "EVESHIPFIT_VERSION=$(git describe --tags)" >> "$GITHUB_ENV"
 
       - name: Build 3D hulls
+        # Ships without one show as an image.
+        continue-on-error: true
         uses: ./.github/actions/hulls
 
       - name: Build website

@@ -3,14 +3,19 @@ import sharp from "sharp";
 const MAX_SIZE = 512;
 const DX10_BC5 = 83;
 
-/** Converts a normal map to WebP, with x in red and y in green; undefined when it is not one. */
-export async function convertNormalMap(dds: Buffer): Promise<Buffer | undefined> {
+/** Converts a normal map to WebP, with x in red and y in green. */
+export async function convertNormalMap(dds: Buffer): Promise<Buffer> {
   let height = dds.readUInt32LE(12);
   let width = dds.readUInt32LE(16);
   let smaller = dds.readUInt32LE(28) - 1;
   const format = dds.toString("latin1", 84, 88);
   const dx10 = format === "DX10";
-  if (format !== "ATI2" && !(dx10 && dds.readUInt32LE(128) === DX10_BC5)) return undefined;
+  if (format !== "ATI2" && !(dx10 && dds.readUInt32LE(128) === DX10_BC5)) {
+    // Only the one for flat surfaces has another format.
+    return sharp({ create: { width: 1, height: 1, channels: 3, background: "#7f7fff" } })
+      .webp()
+      .toBuffer();
+  }
 
   // The file also has the map at half the size, at a quarter, and so on.
   let offset = dx10 ? 148 : 128;

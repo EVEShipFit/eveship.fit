@@ -67,6 +67,8 @@ jobs:
 
       - name: Build 3D hulls
         if: github.event_name != 'pull_request'
+        # Ships without one show as an image.
+        continue-on-error: true
         uses: ./.github/actions/hulls
 
       - name: Build website

@@ -11,7 +11,7 @@ const MAX_UV = 15;
 export function packHull(
   { vertices, parts }: Mesh,
   { boundingSphere, locatorSets }: Pick<HullData, "boundingSphere" | "locatorSets">,
-  normalMaps: Map<string, string | undefined>,
+  normalMaps: Map<string, string>,
 ): Buffer {
   const axes = [0, 1, 2].map((axis) => vertices.map(({ position }) => position[axis]!));
   const origin = axes.map((values) => values.reduce((a, b) => Math.min(a, b)));
