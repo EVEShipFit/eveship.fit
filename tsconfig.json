@@ -4,6 +4,7 @@
     { "path": "./packages/esi" },
     { "path": "./packages/sde-loader" },
     { "path": "./packages/fitting" },
+    { "path": "./packages/hologram" },
     { "path": "./packages/react-hooks" },
     { "path": "./packages/ui-ingame" },
     { "path": "./packages/zkillboard" },

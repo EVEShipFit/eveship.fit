@@ -64,6 +64,8 @@ const SERVICE_SLOTS = 8;
 
 export interface FittingWindowProps {
   label?: string;
+  /** In the middle of the wheel; a `WheelHull` by default. */
+  hull?: ReactNode;
   /** Like `ItemBrowser`; slid out by the Item Browser button, which is only there with it. */
   browser?: ReactNode;
   /** Like `ShipStatistics`; slid out by the Statistics button, which is only there with it. */
@@ -77,6 +79,7 @@ export interface FittingWindowProps {
 /** EVE's fitting window around the `FittingWheel`. */
 export function FittingWindow({
   label = "Fitting Window",
+  hull,
   browser,
   statistics: givenStatistics,
   preview = false,
@@ -115,7 +118,7 @@ export function FittingWindow({
       <div className={styles.frame}>
         <div className={styles.wheel}>
           {hasFit ? (
-            <FittingWheel readOnly={preview} credit={preview} />
+            <FittingWheel hull={hull} readOnly={preview} credit={preview} />
           ) : (
             <Wheel label="Fitting">
               <Placeholder text={placeholder} />

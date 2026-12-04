@@ -221,6 +221,12 @@
   font: inherit;
 }
 
+.hologram {
+  accent-color: var(--esf-button-active-edge);
+  margin: 0;
+  vertical-align: middle;
+}
+
 @media (max-width: 640px) {
   .preview {
     padding: 6px 12px;

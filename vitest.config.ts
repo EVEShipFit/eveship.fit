@@ -13,6 +13,7 @@ export default defineConfig({
       nodePackage("esi"),
       nodePackage("sde-loader"),
       nodePackage("fitting"),
+      nodePackage("hologram"),
       nodePackage("react-hooks"),
       nodePackage("ui-ingame"),
       nodePackage("zkillboard"),

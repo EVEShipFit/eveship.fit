@@ -65,6 +65,21 @@ test("the UI scale defaults to 100%, and keeps what is picked after a reload", a
   await expect(page.getByRole("combobox", { name: "UI scale" })).toHaveValue("1.25", { timeout: 30_000 });
 });
 
+test("the ship stays an image when it cannot show in 3D, and the pick is kept after a reload", async ({ page }) => {
+  await page.route("**/hulls/**", (route) => route.abort());
+  await page.goto(RIFTER);
+  const image = page.getByRole("region", { name: "Fitting", exact: true }).locator('img[src*="/types/587/render"]');
+  await expect(image).toBeVisible({ timeout: 30_000 });
+  const hologram = page.getByRole("checkbox", { name: "3D ship" });
+  await expect(hologram).not.toBeChecked();
+  await hologram.check();
+  await expect(image).toBeVisible();
+
+  await page.reload();
+  await expect(hologram).toBeChecked({ timeout: 30_000 });
+  await expect(image).toBeVisible();
+});
+
 test("dragging the window corner outlines and picks a UI scale, while 90% fits", async ({ page }) => {
   await page.setViewportSize({ width: 2400, height: 1400 });
   await page.goto(RIFTER);

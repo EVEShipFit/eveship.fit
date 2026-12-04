@@ -13,6 +13,7 @@
     "@eveshipfit/dogma-engine": "catalog:",
     "@eveshipfit/esi": "workspace:*",
     "@eveshipfit/fitting": "workspace:*",
+    "@eveshipfit/hologram": "workspace:*",
     "@eveshipfit/images": "catalog:",
     "@eveshipfit/react-hooks": "workspace:*",
     "@eveshipfit/sde": "catalog:",

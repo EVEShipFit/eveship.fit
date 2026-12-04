@@ -44,6 +44,11 @@ jobs:
         if: vars.ESI_CLIENT_ID_PRODUCTION == ''
         run: echo "::error::Set the ESI_CLIENT_ID_PRODUCTION repository variable" && exit 1
 
+      - name: Build 3D hulls
+        # Releases from before the 3D hulls do not have it.
+        if: hashFiles('.github/actions/hulls/action.yml') != ''
+        uses: ./.github/actions/hulls
+
       - name: Build website
         env:
           EVESHIPFIT_VERSION: ${{ env.TAG }}

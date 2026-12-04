@@ -1,0 +1,23 @@
+{
+  "name": "@eveshipfit/hologram",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The ship in 3D, as EVE shows it while simulating a fit",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "hulls": "node pipeline/build.ts"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "sharp": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

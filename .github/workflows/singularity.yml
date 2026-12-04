@@ -54,6 +54,9 @@ jobs:
       - name: Set the version
         run: echo "EVESHIPFIT_VERSION=$(git describe --tags)" >> "$GITHUB_ENV"
 
+      - name: Build 3D hulls
+        uses: ./.github/actions/hulls
+
       - name: Build website
         env:
           VITE_PREVIEW: true

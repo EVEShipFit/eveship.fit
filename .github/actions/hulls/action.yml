@@ -1,0 +1,22 @@
+name: Build 3D hulls
+description: Converts the hulls of all ships, unless EVE and the pipeline are the same as last time
+
+runs:
+  using: composite
+  steps:
+    - name: Find the build of EVE
+      id: eve
+      shell: bash
+      run: echo "build=$(curl -sSf https://binaries.eveonline.com/eveclient_TQ.json | jq -r .build)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore hulls
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: packages/hologram/dist
+        key: hulls-${{ steps.eve.outputs.build }}-${{ hashFiles('packages/hologram/pipeline/**', 'packages/hologram/src/hull.ts') }}
+
+    - name: Build hulls
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm --filter @eveshipfit/hologram hulls

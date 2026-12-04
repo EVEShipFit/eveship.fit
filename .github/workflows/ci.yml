@@ -65,6 +65,10 @@ jobs:
       - name: Set the version
         run: echo "EVESHIPFIT_VERSION=$(git describe --tags)" >> "$GITHUB_ENV"
 
+      - name: Build 3D hulls
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/hulls
+
       - name: Build website
         env:
           VITE_ESI_CLIENT_ID: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.ESI_CLIENT_ID_NEXT || '' }}

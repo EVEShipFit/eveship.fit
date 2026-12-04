@@ -18,6 +18,9 @@
       "path": "../../packages/fitting"
     },
     {
+      "path": "../../packages/hologram"
+    },
+    {
       "path": "../../packages/react-hooks"
     },
     {

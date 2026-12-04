@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { createPortal } from "react-dom";
 
 import styles from "./App.module.css";
+import { Hologram } from "./Hologram";
 import { linkInUrl, type Data } from "./data";
 import type { Layout } from "./layout";
 import { keepFit } from "./login";
@@ -17,6 +18,8 @@ const zkillboard = new ZKillboard();
 export interface FittingProps {
   data: Data | null;
   layout: Layout;
+  /** Shows the ship in 3D. */
+  hologram: boolean;
   /** Where to show the skills dropdown. */
   skills: HTMLElement | null;
   /** Called when the window is dragged to another UI scale. */
@@ -24,13 +27,14 @@ export interface FittingProps {
 }
 
 /** The fitting window, with its item browser and statistics. */
-export function Fitting({ data, layout, skills, onScale }: FittingProps) {
+export function Fitting({ data, layout, hologram, skills, onScale }: FittingProps) {
   if (data === null) {
     return <p className={styles.message}>EVEShip.fit could not load. Please reload the page.</p>;
   }
 
   const scale = { "--esf-scale": layout.scale } as CSSProperties;
   const panelScale = { "--esf-scale": layout.panelScale } as CSSProperties;
+  const hull = hologram ? <Hologram /> : undefined;
   const placeholder = layout.stacked
     ? "To start, right-click a hull below and pick Simulate Ship."
     : "To start, drag a hull here from the left,\nor right-click it and pick Simulate Ship.";
@@ -58,7 +62,7 @@ export function Fitting({ data, layout, skills, onScale }: FittingProps) {
           {layout.stacked ? (
             <>
               <div className={`${styles.panel} ${styles.window}`} style={scale}>
-                <FittingWindow placeholder={placeholder} />
+                <FittingWindow hull={hull} placeholder={placeholder} />
               </div>
               <div className={styles.panels}>
                 <div className={`${styles.panel} ${styles.browser}`} style={panelScale}>
@@ -70,6 +74,7 @@ export function Fitting({ data, layout, skills, onScale }: FittingProps) {
           ) : (
             <SideBySide scale={layout.scale}>
               <FittingWindow
+                hull={hull}
                 browser={<ItemBrowser pasteToOpen />}
                 statistics={<ShipStatistics />}
                 placeholder={placeholder}

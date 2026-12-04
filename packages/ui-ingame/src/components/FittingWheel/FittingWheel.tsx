@@ -22,7 +22,7 @@ import {
   type DragItem,
   type SlotContent,
 } from "@eveshipfit/react-hooks";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { rackSize, slotAngle, type WheelRack } from "../../primitives/Wheel/layout";
@@ -46,6 +46,8 @@ const racks: WheelRack[] = ["high", "medium", "low", "rig", "subsystem"];
 
 export interface FittingWheelProps {
   label?: string;
+  /** In the middle, under the rings; a `WheelHull` by default. */
+  hull?: ReactNode;
   /** Shows the fit without letting it be changed. */
   readOnly?: boolean;
   /** Leaves out the hardpoints, and the CPU, powergrid and calibration gauges and their scales. */
@@ -57,6 +59,7 @@ export interface FittingWheelProps {
 /** The fitting wheel of the fit in the surrounding `EveShipFitProvider`. */
 export function FittingWheel({
   label = "Fitting",
+  hull,
   readOnly = false,
   hideStats = false,
   credit = false,
@@ -67,7 +70,7 @@ export function FittingWheel({
 
   return (
     <Wheel label={label} hideScales={hideStats}>
-      <WheelHull typeId={ship} />
+      {hull ?? <WheelHull typeId={ship} />}
       {!readOnly && <FittingCentre />}
       {!readOnly && <FittingCopyHint />}
       {!readOnly && <FittingHullNotice />}

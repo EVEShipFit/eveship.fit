@@ -1,7 +1,7 @@
 import { Images } from "@eveshipfit/images";
 import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { createReadStream, readFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { cp } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,7 @@ const packageVersion = (name: string) =>
     }
   ).version;
 const imagesDir = fileURLToPath(new URL("node_modules/@eveshipfit/images/dist/images", import.meta.url));
+const hullsDir = fileURLToPath(new URL("node_modules/@eveshipfit/hologram/dist", import.meta.url));
 
 /** Serves the images of `@eveshipfit/images` at /images/, and copies them into the build. */
 function images(): Plugin {
@@ -34,6 +35,24 @@ function images(): Plugin {
     },
     async writeBundle({ dir }) {
       await cp(imagesDir, join(dir!, "images"), { recursive: true });
+    },
+  };
+}
+
+/** Serves the hulls of `@eveshipfit/hologram` at /hulls/, and copies them into the build; without them, ships show as images. */
+function hulls(): Plugin {
+  return {
+    name: "eveshipfit-hulls",
+    configureServer(server) {
+      server.middlewares.use("/hulls", (req, res) => {
+        createReadStream(join(hullsDir, /[\w.-]+/.exec(req.url ?? "")?.[0] ?? ""))
+          .on("error", () => res.writeHead(404).end())
+          .pipe(res);
+      });
+    },
+    async writeBundle({ dir }) {
+      if (existsSync(hullsDir)) await cp(hullsDir, join(dir!, "hulls"), { recursive: true });
+      else this.warn("No 3D hulls; build them with: pnpm --filter @eveshipfit/hologram hulls");
     },
   };
 }
@@ -85,7 +104,7 @@ function preload(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), images(), preload()],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), images(), hulls(), preload()],
   define: {
     "import.meta.env.EVESHIPFIT_VERSION": JSON.stringify(version),
     "import.meta.env.EVESHIPFIT_SDE_VERSION": JSON.stringify(packageVersion("@eveshipfit/sde")),

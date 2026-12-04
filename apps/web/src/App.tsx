@@ -4,6 +4,7 @@ import { useState } from "react";
 import styles from "./App.module.css";
 import type { Data } from "./data";
 import { Fitting, FittingLoading } from "./Fitting";
+import { keepHologram, keptHologram } from "./Hologram";
 import { DiscordIcon, GitHubIcon } from "./icons";
 import { keepUiScale, keptUiScale, UI_SCALES, useLayout } from "./layout";
 import logo from "./logo.png";
@@ -15,6 +16,7 @@ export function App({ data, images }: { data: Data | null | undefined; images?: 
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const [skills, setSkills] = useState<HTMLElement | null>(null);
   const [uiScale, setUiScale] = useState(keptUiScale);
+  const [hologram, setHologram] = useState(keptHologram);
   const layout = useLayout(main, footer, uiScale);
 
   return (
@@ -69,6 +71,7 @@ export function App({ data, images }: { data: Data | null | undefined; images?: 
             <Fitting
               data={data}
               layout={layout}
+              hologram={hologram}
               skills={skills}
               onScale={(scale) => {
                 setUiScale(scale);
@@ -101,6 +104,19 @@ export function App({ data, images }: { data: Data | null | undefined; images?: 
                   </option>
                 ))}
               </select>
+            </label>
+            {" · "}
+            <label>
+              3D ship{" "}
+              <input
+                type="checkbox"
+                className={styles.hologram}
+                checked={hologram}
+                onChange={(event) => {
+                  setHologram(event.target.checked);
+                  keepHologram(event.target.checked);
+                }}
+              />
             </label>
             {" · "}
             <a href="https://mcp.eveship.fit/">Use with your AI</a>
