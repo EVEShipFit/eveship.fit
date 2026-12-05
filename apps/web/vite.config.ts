@@ -17,23 +17,26 @@ const packageVersion = (name: string) =>
     }
   ).version;
 const imagesDir = fileURLToPath(new URL("node_modules/@eveshipfit/images/dist/images", import.meta.url));
+const hologramDir = fileURLToPath(new URL("node_modules/@eveshipfit/hologram/dist/hologram", import.meta.url));
 
-/** Serves the images of `@eveshipfit/images` at /images/, and copies them into the build. */
-function images(): Plugin {
+const contentTypes: Record<string, string> = { webp: "image/webp", hull: "application/octet-stream" };
+
+/** Serves the files of a package's folder at /<name>/, and copies them into the build. */
+function serveFiles(name: string, from: string): Plugin {
   return {
-    name: "eveshipfit-images",
+    name: `eveshipfit-${name}`,
     configureServer(server) {
-      server.middlewares.use("/images", (req, res, next) => {
-        const name = /^\/([0-9a-f]+\.webp)(?:\?|$)/.exec(req.url ?? "")?.[1];
-        if (name === undefined) return next();
-        res.setHeader("Content-Type", "image/webp");
-        createReadStream(join(imagesDir, name))
+      server.middlewares.use(`/${name}`, (req, res, next) => {
+        const [, file, extension] = /^\/([0-9a-f]+\.(webp|hull))(?:\?|$)/.exec(req.url ?? "") ?? [];
+        if (file === undefined || extension === undefined) return next();
+        res.setHeader("Content-Type", contentTypes[extension]!);
+        createReadStream(join(from, file))
           .on("error", () => next())
           .pipe(res);
       });
     },
     async writeBundle({ dir }) {
-      await cp(imagesDir, join(dir!, "images"), { recursive: true });
+      await cp(from, join(dir!, name), { recursive: true });
     },
   };
 }
@@ -85,11 +88,18 @@ function preload(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), images(), preload()],
+  plugins: [
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+    serveFiles("images", imagesDir),
+    serveFiles("hologram", hologramDir),
+    preload(),
+  ],
   define: {
     "import.meta.env.EVESHIPFIT_VERSION": JSON.stringify(version),
     "import.meta.env.EVESHIPFIT_SDE_VERSION": JSON.stringify(packageVersion("@eveshipfit/sde")),
     "import.meta.env.EVESHIPFIT_IMAGES_VERSION": JSON.stringify(packageVersion("@eveshipfit/images")),
+    "import.meta.env.EVESHIPFIT_HOLOGRAM_VERSION": JSON.stringify(packageVersion("@eveshipfit/hologram")),
   },
   build: {
     target: "es2024",

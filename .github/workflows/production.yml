@@ -37,8 +37,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Use the latest SDE and images
-        run: pnpm update -r --no-save @eveshipfit/sde @eveshipfit/images
+      - name: Use the latest SDE, images and hologram
+        run: pnpm update -r --no-save @eveshipfit/sde @eveshipfit/images @eveshipfit/hologram
 
       - name: Require the ESI client ID
         if: vars.ESI_CLIENT_ID_PRODUCTION == ''

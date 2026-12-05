@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { onAWheel } from "./onAWheel";
 import { WheelHull } from "./WheelHull";
@@ -15,9 +15,21 @@ type Story = StoryObj<typeof meta>;
 
 export const Rifter: Story = {
   play: async ({ canvasElement }) => {
-    const hull = canvasElement.querySelector("img");
-    await expect(hull).toHaveAttribute("src", "https://images.evetech.net/types/587/render?size=1024");
-    await expect(getComputedStyle(hull!).zIndex).toBe("-1");
+    const hull = canvasElement.querySelector("img")!;
+    await expect(hull.getAttribute("src")).toMatch(/^\/hologram\/[0-9a-f]{16}\.webp$/);
+    await expect(getComputedStyle(hull).zIndex).toBe("-1");
+    await waitFor(() => expect(hull.naturalWidth).toBe(1024));
+  },
+};
+
+/** EVE's render, without the hologram. */
+export const WithoutHologram: Story = {
+  parameters: { hologram: false },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("img")).toHaveAttribute(
+      "src",
+      "https://images.evetech.net/types/587/render?size=1024",
+    );
   },
 };
 

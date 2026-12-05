@@ -126,7 +126,7 @@ function DataVersion({ data }: { data: Data | null | undefined }) {
     <>
       {" · "}
       <span
-        title={`sde ${import.meta.env.EVESHIPFIT_SDE_VERSION}\nimages ${import.meta.env.EVESHIPFIT_IMAGES_VERSION}`}
+        title={`sde ${import.meta.env.EVESHIPFIT_SDE_VERSION}\nimages ${import.meta.env.EVESHIPFIT_IMAGES_VERSION}\nhologram ${import.meta.env.EVESHIPFIT_HOLOGRAM_VERSION}`}
       >
         EVE data from {releaseDate.toISOString().slice(0, 10)}
       </span>

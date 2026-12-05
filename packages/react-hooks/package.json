@@ -37,6 +37,7 @@
   },
   "devDependencies": {
     "@babel/core": "catalog:",
+    "@eveshipfit/hologram": "catalog:",
     "@eveshipfit/images": "catalog:",
     "@eveshipfit/sde": "catalog:",
     "@rolldown/plugin-babel": "catalog:",
@@ -55,6 +56,7 @@
     "tsdown": "catalog:"
   },
   "peerDependencies": {
+    "@eveshipfit/hologram": "^1.3772124.0",
     "@eveshipfit/images": "^3.3561556.0",
     "react": "^19.0.0"
   }

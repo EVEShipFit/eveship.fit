@@ -35,6 +35,7 @@ export {
   type FitHistory,
   type PreviewControls,
 } from "./hooks/fit.js";
+export { useHologram } from "./hooks/hologram.js";
 export { useImages } from "./hooks/images.js";
 export { useInfo, useShowInfo, type Info, type InfoAttribute, type ShowInfo } from "./hooks/info.js";
 export {
@@ -79,6 +80,7 @@ export {
   type BayContent,
   type SlotContent,
 } from "./hooks/slots.js";
+export { HologramProvider, type HologramProviderProps } from "./hologram.js";
 export { ImagesProvider, type ImagesProviderProps } from "./images.js";
 export { TextsProvider, type TextsProviderProps } from "./texts.js";
 export {

@@ -12,7 +12,7 @@ This guide takes you from installing them to a wheel on your page.
 ## 1. Install
 
 ```sh
-npm install @eveshipfit/ui-ingame @eveshipfit/react-hooks @eveshipfit/fitting @eveshipfit/dogma-engine @eveshipfit/sde-loader @eveshipfit/sde @eveshipfit/images
+npm install @eveshipfit/ui-ingame @eveshipfit/react-hooks @eveshipfit/fitting @eveshipfit/dogma-engine @eveshipfit/sde-loader @eveshipfit/sde @eveshipfit/images @eveshipfit/hologram
 ```
 
 ## 2. Serve the data files
@@ -123,6 +123,25 @@ move and remove modules, and remove charges.
 - `readOnly`: visitors can look at the fit, but not change it.
 - `hideStats`: leaves out the hardpoints, and the CPU, powergrid and calibration gauges.
 
+## The hologram
+
+By default, the wheel shows EVE's render of the ship. To show it as the hologram EVE shows while you simulate a fit,
+serve the `dist/hologram/` folder of [`@eveshipfit/hologram`](https://www.npmjs.com/package/@eveshipfit/hologram) like
+the images folder, and wrap the wheel in a `HologramProvider`:
+
+```tsx
+import { loadHologram } from "@eveshipfit/hologram";
+import hologramUrl from "@eveshipfit/hologram/dist/hologram.dat?url";
+import { HologramProvider } from "@eveshipfit/react-hooks";
+
+const hologram = await loadHologram({ url: hologramUrl }, { baseUrl: "/hologram/" });
+
+<HologramProvider hologram={hologram}>{/* the EveShipFitProvider with the wheel */}</HologramProvider>;
+```
+
+Its `.hull` files are gzipped, and unpacked in the browser by the package; serve them as they are, without a
+`Content-Encoding` header.
+
 ## Styling
 
 Set `--esf-wheel-size` to change the width of the wheel:
@@ -139,7 +158,8 @@ The theme uses [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans) if 
 ## Keeping up with EVE
 
 New ships and modules come with new versions of [`@eveshipfit/sde`](https://www.npmjs.com/package/@eveshipfit/sde) and
-[`@eveshipfit/images`](https://www.npmjs.com/package/@eveshipfit/images). Update both after an EVE release.
+[`@eveshipfit/images`](https://www.npmjs.com/package/@eveshipfit/images), and new hulls with
+[`@eveshipfit/hologram`](https://www.npmjs.com/package/@eveshipfit/hologram). Update them after an EVE release.
 
 ## Going further
 

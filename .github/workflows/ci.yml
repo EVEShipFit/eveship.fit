@@ -36,8 +36,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Use the latest SDE and images
-        run: pnpm update -r --no-save @eveshipfit/sde @eveshipfit/images
+      - name: Use the latest SDE, images and hologram
+        run: pnpm update -r --no-save @eveshipfit/sde @eveshipfit/images @eveshipfit/hologram
 
       - name: Require a changeset
         if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')

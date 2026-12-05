@@ -21,6 +21,9 @@ catalogs:
     '@eveshipfit/dogma-engine':
       specifier: ^15.2.0
       version: 15.2.0
+    '@eveshipfit/hologram':
+      specifier: ^1.3772124.0
+      version: 1.3772124.0
     '@eveshipfit/images':
       specifier: ^3.3766037.0
       version: 3.3766037.0
@@ -167,6 +170,9 @@ importers:
       '@eveshipfit/fitting':
         specifier: workspace:*
         version: link:../../packages/fitting
+      '@eveshipfit/hologram':
+        specifier: 'catalog:'
+        version: 1.3772124.0
       '@eveshipfit/images':
         specifier: 'catalog:'
         version: 3.3766037.0
@@ -230,6 +236,9 @@ importers:
       '@eveshipfit/fitting':
         specifier: workspace:*
         version: link:../../packages/fitting
+      '@eveshipfit/hologram':
+        specifier: 'catalog:'
+        version: 1.3772124.0
       '@eveshipfit/images':
         specifier: 'catalog:'
         version: 3.3766037.0
@@ -335,6 +344,9 @@ importers:
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.4
+      '@eveshipfit/hologram':
+        specifier: 'catalog:'
+        version: 1.3772124.0
       '@eveshipfit/images':
         specifier: 'catalog:'
         version: 3.3766037.0
@@ -412,6 +424,9 @@ importers:
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.4
+      '@eveshipfit/hologram':
+        specifier: 'catalog:'
+        version: 1.3772124.0
       '@eveshipfit/images':
         specifier: 'catalog:'
         version: 3.3766037.0
@@ -915,6 +930,10 @@ packages:
 
   '@eveshipfit/dogma-engine@15.2.0':
     resolution: {integrity: sha512-v3c4PXo8v1/iEy87N+Yg8rIJi9nhlnpJImsr0BqzqU5sy9HgFgu1L+GpmNASyo8gbCMOJXomrsVATsPQA9ThCw==}
+
+  '@eveshipfit/hologram@1.3772124.0':
+    resolution: {integrity: sha512-A/qcDgl5ny8pskj1X26aEvwGgzf7dcHFY4N9yPQBQnE68WSW/mI2yDjPoQOYxmWPXawvyWAgu7rwMYtMFyucmw==}
+    engines: {node: '>=24'}
 
   '@eveshipfit/images@3.3766037.0':
     resolution: {integrity: sha512-4YHM8hI+kWFnC0Ddl7wlhPzO4tx368gmPJW+w76E1Ceb/ZYwbFVDbTiKxFJkxFVfiHH0nktMftvUmfP0tC5Y8w==}
@@ -3778,6 +3797,10 @@ snapshots:
     optional: true
 
   '@eveshipfit/dogma-engine@15.2.0': {}
+
+  '@eveshipfit/hologram@1.3772124.0':
+    dependencies:
+      flatbuffers: 25.9.23
 
   '@eveshipfit/images@3.3766037.0':
     dependencies:
