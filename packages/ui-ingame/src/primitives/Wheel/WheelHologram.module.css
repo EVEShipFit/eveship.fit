@@ -1,0 +1,19 @@
+.hologram {
+  border-radius: 50%;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+.canvas {
+  display: block;
+  height: 100%;
+  visibility: hidden;
+  width: 100%;
+}
+
+.canvas[data-shown] {
+  visibility: visible;
+}

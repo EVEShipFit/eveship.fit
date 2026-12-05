@@ -445,7 +445,7 @@ export const ModuleTooltip: Story = {
 export const Modes: Story = {
   parameters: { fit: { ship: types.Confessor } },
   play: async ({ canvas, userEvent }) => {
-    const modes = canvas.getAllByRole("radio");
+    const modes = within(canvas.getByRole("radiogroup", { name: "Mode" })).getAllByRole("radio");
     await expect(modes.map((mode) => mode.getAttribute("aria-label"))).toEqual([
       "Confessor Defense Mode",
       "Confessor Sharpshooter Mode",
@@ -463,7 +463,37 @@ export const ModesReadOnly: Story = {
   parameters: { fit: { ship: types.Confessor } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("radio", { name: "Confessor Defense Mode" })).toBeChecked();
-    for (const mode of canvas.getAllByRole("radio")) await expect(mode).toBeDisabled();
+    for (const mode of within(canvas.getByRole("radiogroup", { name: "Mode" })).getAllByRole("radio")) {
+      await expect(mode).toBeDisabled();
+    }
+  },
+};
+
+/** The ship in 3D by default, until 2D is picked; the pick is kept. */
+export const ShipView: Story = {
+  parameters: { fit: rifter },
+  beforeEach: () => {
+    localStorage.removeItem("eveshipfit.hull-view");
+    return () => localStorage.removeItem("eveshipfit.hull-view");
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByRole("radio", { name: "3D" })).toBeChecked();
+    await waitFor(() => expect(canvasElement.querySelector("canvas[data-shown]")).not.toBeNull(), { timeout: 15_000 });
+    await expect(canvasElement.querySelector('img[src^="/hologram/"]')).toBeNull();
+
+    await userEvent.click(canvas.getByRole("radio", { name: "2D" }));
+    await expect(canvasElement.querySelector("canvas")).toBeNull();
+    await expect(canvasElement.querySelector('img[src^="/hologram/"]')).not.toBeNull();
+    await expect(localStorage.getItem("eveshipfit.hull-view")).toBe("2d");
+  },
+};
+
+/** Without a hologram, the wheel shows EVE's render, and nothing to pick. */
+export const ShipViewWithoutHologram: Story = {
+  parameters: { fit: rifter, hologram: false },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole("radiogroup", { name: "Ship view" })).toBeNull();
+    await expect(canvasElement.querySelector('img[src*="/types/587/render"]')).not.toBeNull();
   },
 };
 
@@ -477,6 +507,8 @@ export const ReadOnly: Story = {
     await expect(canvas.queryByRole("group")).toBeNull();
     await expect(canvasElement.querySelector("[draggable=true]")).toBeNull();
     await expect(canvasElement.querySelector("[data-centre]")).toBeNull();
+    await expect(canvas.queryByRole("radiogroup", { name: "Ship view" })).toBeNull();
+    await expect(canvasElement.querySelector('img[src^="/hologram/"]')).not.toBeNull();
     await expect(canvas.getByRole("img", { name: "1MN Afterburner II, active" })).toBeVisible();
     await expect(canvas.getAllByRole("img", { name: "Empty Low Slot" }).length).toBeGreaterThan(0);
   },
