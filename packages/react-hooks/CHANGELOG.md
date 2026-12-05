@@ -1,5 +1,11 @@
 # @eveshipfit/react-hooks
 
+## 2.10.0
+
+### Minor Changes
+
+- Show the ship in the fitting wheel as a picture of its hologram, from `@eveshipfit/hologram` in a `HologramProvider` ([#371](https://github.com/EVEShipFit/eveship.fit/pull/371))
+
 ## 2.9.2
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @eveshipfit/ui-ingame
 
+## 2.1.0
+
+### Minor Changes
+
+- Show the ship in the fitting wheel in 3D, with a 2D/3D pick at the bottom of the wheel; a read-only wheel keeps the picture ([#367](https://github.com/EVEShipFit/eveship.fit/pull/367))
+
+- Show the ship in the fitting wheel as a picture of its hologram, from `@eveshipfit/hologram` in a `HologramProvider` ([#371](https://github.com/EVEShipFit/eveship.fit/pull/371))
+
+### Patch Changes
+
+- Updated dependencies [[`a0adb74`](https://github.com/EVEShipFit/eveship.fit/commit/a0adb74abfbddf2c6d524cb319e27f8aedd0a732)]:
+  - @eveshipfit/react-hooks@2.10.0
+
 ## 2.0.4
 
 ### Patch Changes
