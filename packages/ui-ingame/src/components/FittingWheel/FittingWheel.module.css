@@ -4,3 +4,12 @@
   inset: calc(86 * var(--wheel-unit));
   position: absolute;
 }
+
+.centre[data-rotates] {
+  cursor: grab;
+  user-select: none;
+}
+
+.centre[data-rotates]:active {
+  cursor: grabbing;
+}

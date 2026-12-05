@@ -9,6 +9,7 @@ import {
   useFitStore,
   useHardpoints,
   useHasRoom,
+  useHologram,
   useHullRefuses,
   useModes,
   usePlacement,
@@ -22,7 +23,7 @@ import {
   type DragItem,
   type SlotContent,
 } from "@eveshipfit/react-hooks";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Ref } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { rackSize, slotAngle, type WheelRack } from "../../primitives/Wheel/layout";
@@ -30,7 +31,9 @@ import { Wheel } from "../../primitives/Wheel/Wheel";
 import { WheelGauge, type WheelResource } from "../../primitives/Wheel/WheelGauge";
 import { WheelHint } from "../../primitives/Wheel/WheelHint";
 import { WheelHardpoints } from "../../primitives/Wheel/WheelHardpoints";
+import { WheelHologram } from "../../primitives/Wheel/WheelHologram";
 import { WheelHull } from "../../primitives/Wheel/WheelHull";
+import { WheelHullView } from "../../primitives/Wheel/WheelHullView";
 import { WheelLink } from "../../primitives/Wheel/WheelLink";
 import { WheelModes } from "../../primitives/Wheel/WheelModes";
 import { WheelNotice } from "../../primitives/Wheel/WheelNotice";
@@ -40,6 +43,7 @@ import { FittingAugmentations } from "./FittingAugmentations";
 import { useFitLink } from "./fitLink";
 import { allowDrop, copyKey, useFittingSlot } from "./fittingSlot";
 import styles from "./FittingWheel.module.css";
+import { useHullView } from "./hullView";
 
 const markedRacks: MarkedRack[] = ["high", "medium", "low"];
 const racks: WheelRack[] = ["high", "medium", "low", "rig", "subsystem"];
@@ -64,11 +68,18 @@ export function FittingWheel({
   const ship = useShownSnapshot().fit.ship.type_id;
   const { turret, launcher } = useHardpoints();
   const { structure } = useStats();
+  const [view, setView] = useHullView();
+  const [centre, setCentre] = useState<HTMLDivElement | null>(null);
+  // A wheel that cannot be changed stays as it shows elsewhere, like in a picture of the fit.
+  const hologram = useHologram();
+  const can3d = !readOnly && hologram?.ship(ship) !== undefined;
+  const in3d = can3d && view === "3d";
 
   return (
     <Wheel label={label} hideScales={hideStats}>
-      <WheelHull typeId={ship} />
-      {!readOnly && <FittingCentre />}
+      {in3d ? <WheelHologram typeId={ship} controls={centre} /> : <WheelHull typeId={ship} />}
+      {!readOnly && <FittingCentre ref={setCentre} rotates={in3d} />}
+      {can3d && <WheelHullView view={view} onChange={setView} />}
       {!readOnly && <FittingCopyHint />}
       {!readOnly && <FittingHullNotice />}
       {markedRacks.map((rack) => (
@@ -121,8 +132,8 @@ function FittingRack({ rack, readOnly }: { rack: WheelRack; readOnly: boolean })
 
 const keptOnStrip = new Set(["subsystem", "rig", "implant", "booster", "cargo"]);
 
-/** Fits a type dropped in the middle of the wheel, and unfits a fitted item. */
-function FittingCentre() {
+/** Fits a type dropped in the middle of the wheel, and unfits a fitted item; with `rotates`, dragging turns the ship. */
+function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: boolean }) {
   const store = useFitStore();
   const fit = useFit();
   const { show, clear } = usePreview();
@@ -145,8 +156,10 @@ function FittingCentre() {
   return (
     <>
       <div
+        ref={ref}
         className={styles.centre}
         data-centre
+        data-rotates={rotates || undefined}
         onContextMenu={(event) => {
           const anchor = event.currentTarget;
           open(event, [
@@ -162,7 +175,7 @@ function FittingCentre() {
                 store.remove(
                   ...store
                     .getSnapshot()
-                    .fit.items.flatMap((item, ref) => (keptOnStrip.has(item.slot.type) ? [] : [ref])),
+                    .fit.items.flatMap((item, index) => (keptOnStrip.has(item.slot.type) ? [] : [index])),
                 ),
             },
           ]);

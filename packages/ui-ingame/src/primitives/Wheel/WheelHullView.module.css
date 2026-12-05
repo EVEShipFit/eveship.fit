@@ -1,0 +1,46 @@
+/* Above the bottom slots, which start 208 of EVE's pixels from the middle. */
+.views {
+  background: rgb(0 0 0 / 50%);
+  border-radius: calc(10 * var(--wheel-unit));
+  display: flex;
+  left: 50%;
+  position: absolute;
+  top: calc(446 * var(--wheel-unit));
+  transform: translateX(-50%);
+}
+
+.view {
+  border-radius: calc(10 * var(--wheel-unit));
+  color: var(--esf-text-muted);
+  cursor: pointer;
+  font-family: var(--esf-font);
+  font-size: calc(11 * var(--wheel-unit));
+  letter-spacing: 0.1em;
+  line-height: calc(20 * var(--wheel-unit));
+  padding: 0 calc(8 * var(--wheel-unit));
+  position: relative;
+  user-select: none;
+}
+
+/* Covers its label, for screen readers that find controls by where they are. */
+.view > input {
+  appearance: none;
+  cursor: inherit;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+}
+
+.view:hover {
+  color: var(--esf-text);
+}
+
+.view:has(:checked) {
+  background: color-mix(in srgb, var(--esf-button-active-edge) 45%, transparent);
+  color: var(--esf-text);
+}
+
+.view:has(:focus-visible) {
+  outline: calc(1 * var(--wheel-unit)) solid var(--esf-text);
+}

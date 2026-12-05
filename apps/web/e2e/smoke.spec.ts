@@ -65,6 +65,36 @@ test("the UI scale defaults to 100%, and keeps what is picked after a reload", a
   await expect(page.getByRole("combobox", { name: "UI scale" })).toHaveValue("1.25", { timeout: 30_000 });
 });
 
+test("the ship shows in 3D, and 2D is kept when picked", async ({ page }) => {
+  await page.goto(RIFTER);
+  const wheel = page.getByRole("region", { name: "Fitting", exact: true });
+  await expect(wheel.locator("canvas[data-shown]")).toBeVisible({ timeout: 30_000 });
+
+  await wheel.getByText("2D", { exact: true }).click();
+  await expect(wheel.locator('img[src^="/hologram/"]')).toBeVisible();
+  await expect(wheel.locator("canvas")).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "2D" })).toBeChecked({ timeout: 30_000 });
+  await expect(wheel.locator('img[src^="/hologram/"]')).toBeVisible();
+});
+
+test("the ship stays a picture when it cannot show in 3D", async ({ page }) => {
+  let tries = 0;
+  await page.route("**/*.hull", (route) => {
+    tries++;
+    return route.abort();
+  });
+  await page.goto(RIFTER);
+  const wheel = page.getByRole("region", { name: "Fitting", exact: true });
+  await expect(page.getByRole("radio", { name: "3D" })).toBeChecked({ timeout: 30_000 });
+  await expect(wheel.locator('img[src^="/hologram/"]')).toBeVisible();
+  await expect(wheel.locator("canvas[data-shown]")).toHaveCount(0);
+  // It does not try again and again.
+  await page.waitForTimeout(1_000);
+  expect(tries).toBeLessThanOrEqual(2);
+});
+
 test("dragging the window corner outlines and picks a UI scale, while 90% fits", async ({ page }) => {
   await page.setViewportSize({ width: 2400, height: 1400 });
   await page.goto(RIFTER);
