@@ -65,6 +65,18 @@ const images = await loadImages({ url: "/images.dat" }, { baseUrl: "/images/" })
 <ImagesProvider images={images}>
 ```
 
+### Hologram
+
+To show ships as the hologram EVE shows while you simulate a fit, wrap the app in a `HologramProvider` with the
+`Hologram` of `@eveshipfit/hologram`, and serve its `dist/hologram/` folder at the `baseUrl` given; `useHologram`
+reads it. Without a provider, `useHologram` gives undefined, and the wheel shows EVE's render of the ship instead:
+
+```tsx
+const hologram = await loadHologram({ url: "/hologram.dat" }, { baseUrl: "/hologram/" });
+
+<HologramProvider hologram={hologram}>
+```
+
 ### Texts
 
 For the text EVE shows when hovering an attribute, wrap the app in a `TextsProvider` with the `Texts` of

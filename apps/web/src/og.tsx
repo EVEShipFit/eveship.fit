@@ -1,4 +1,4 @@
-import { EveShipFitProvider, ImagesProvider, TextsProvider } from "@eveshipfit/react-hooks";
+import { EveShipFitProvider, HologramProvider, ImagesProvider, TextsProvider } from "@eveshipfit/react-hooks";
 import { FittingWindow, ShipStatistics } from "@eveshipfit/ui-ingame";
 import { ZKillboard } from "@eveshipfit/zkillboard";
 import { StrictMode, Suspense, use, useEffect } from "react";
@@ -35,11 +35,11 @@ async function loadOg() {
     const esi = createEsi();
     const prices = esi.marketPrices().catch(console.error);
     const game = loadGame(esi);
-    const [engine, images, texts] = await Promise.all([game.engine, game.images, game.texts]);
+    const [engine, images, hologram, texts] = await Promise.all([game.engine, game.images, game.hologram, game.texts]);
     const link = new URL(location.href).searchParams.get("fit");
     if (link === null) throw new Error("The link has no fit");
     const fit = engine.createFit(await engine.loadLink(link));
-    return { engine, images, texts, fit, prices };
+    return { engine, images, hologram, texts, fit, prices };
   } catch (error) {
     console.error(error);
     return null;
@@ -63,11 +63,13 @@ function Og({ data }: { data: Promise<Loaded> }) {
   return (
     <EveShipFitProvider engine={loaded.engine} fit={loaded.fit} zkillboard={zkillboard}>
       <ImagesProvider images={loaded.images}>
-        <TextsProvider texts={loaded.texts}>
-          <div className={styles.window}>
-            <FittingWindow statistics={<ShipStatistics />} preview />
-          </div>
-        </TextsProvider>
+        <HologramProvider hologram={loaded.hologram}>
+          <TextsProvider texts={loaded.texts}>
+            <div className={styles.window}>
+              <FittingWindow statistics={<ShipStatistics />} preview />
+            </div>
+          </TextsProvider>
+        </HologramProvider>
       </ImagesProvider>
     </EveShipFitProvider>
   );

@@ -1,6 +1,8 @@
 import wasmUrl from "@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url";
 import { Esi, Sso } from "@eveshipfit/esi";
 import { createEngine, type Engine, type Fit, type FitStore } from "@eveshipfit/fitting";
+import { loadHologram, type Hologram } from "@eveshipfit/hologram";
+import hologramUrl from "@eveshipfit/hologram/dist/hologram.dat?url";
 import { loadImages, type Images } from "@eveshipfit/images";
 import imagesUrl from "@eveshipfit/images/dist/images.dat?url";
 import sdeUrl from "@eveshipfit/sde/dist/sde.dat?url";
@@ -16,6 +18,8 @@ export interface Data {
   engine: Engine;
   sde: Sde;
   images: Images;
+  /** Undefined when it could not load; the wheel shows EVE's render of the ship then. */
+  hologram?: Hologram;
   texts: Texts;
   fit: FitStore;
   localFits: LocalFits;
@@ -37,7 +41,13 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
       characters?.loadAll();
       return result;
     });
-    const [sde, engine, images, texts] = await Promise.all([game.sde, game.engine, game.images, game.texts]);
+    const [sde, engine, images, hologram, texts] = await Promise.all([
+      game.sde,
+      game.engine,
+      game.images,
+      game.hologram,
+      game.texts,
+    ]);
     const [linked, loggedIn] = await Promise.all([loadLinkedFit(engine), login]);
     const fit = linked.fit ?? keptFit(engine, loggedIn.fit) ?? engine.createFit();
     keepInUrl(engine, fit, linked.error !== undefined);
@@ -46,6 +56,7 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
       engine,
       sde,
       images,
+      hologram,
       texts,
       fit,
       localFits,
@@ -68,7 +79,7 @@ export function createEsi(): Esi {
 
 export type Game = ReturnType<typeof loadGame>;
 
-/** The SDE, the engine, the images and the texts, each loading. */
+/** The SDE, the engine, the images, the hologram and the texts, each loading. */
 export function loadGame(esi: Esi) {
   const sde = loadSde({ url: sdeUrl });
   const wasm = WebAssembly.compileStreaming(fetch(wasmUrl));
@@ -77,6 +88,11 @@ export function loadGame(esi: Esi) {
     engine: sde.then((loaded) => createEngine(loaded, { wasm, esi })),
     // vite.config.ts serves the images at /images/.
     images: loadImages({ url: imagesUrl }, { baseUrl: "/images/" }),
+    // vite.config.ts serves its files at /hologram/.
+    hologram: loadHologram({ url: hologramUrl }, { baseUrl: "/hologram/" }).catch((error: unknown) => {
+      console.error(error);
+      return undefined;
+    }),
     texts: loadTexts({ url: textsUrl }),
   };
 }

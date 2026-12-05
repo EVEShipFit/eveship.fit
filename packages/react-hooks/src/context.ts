@@ -1,4 +1,5 @@
 import type { Engine, FitStore, ItemRef, Preview, Rack, Slot } from "@eveshipfit/fitting";
+import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
 import type { Texts } from "@eveshipfit/sde-loader";
 import type { ZKillboard } from "@eveshipfit/zkillboard";
@@ -113,6 +114,7 @@ export const DamageProfilesContext = createContext<DamageProfiles | undefined>(u
 export const EsiCharactersContext = createContext<EsiCharacters | undefined>(undefined);
 export const LocalFitsContext = createContext<LocalFits | undefined>(undefined);
 export const ImagesContext = createContext<Images | undefined>(undefined);
+export const HologramContext = createContext<Hologram | undefined>(undefined);
 export const TextsContext = createContext<Texts | undefined>(undefined);
 export const ZKillboardContext = createContext<ZKillboard | undefined>(undefined);
 

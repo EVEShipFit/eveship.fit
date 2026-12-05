@@ -1,4 +1,10 @@
-import { EveShipFitProvider, ImagesProvider, TextsProvider, useHasFit } from "@eveshipfit/react-hooks";
+import {
+  EveShipFitProvider,
+  HologramProvider,
+  ImagesProvider,
+  TextsProvider,
+  useHasFit,
+} from "@eveshipfit/react-hooks";
 import type { Images } from "@eveshipfit/images";
 import { Dialog, FittingWindow, FittingWindowLoading, ItemBrowser, ShipStatistics } from "@eveshipfit/ui-ingame";
 import { ZKillboard } from "@eveshipfit/zkillboard";
@@ -48,38 +54,40 @@ export function Fitting({ data, layout, skills, onScale }: FittingProps) {
       zkillboard={zkillboard}
     >
       <ImagesProvider images={data.images}>
-        <TextsProvider texts={data.texts}>
-          {skills !== null && createPortal(<Skills loginError={data.login.error} />, skills)}
-          {data.linkError !== undefined && (
-            <div className={styles.contents} style={scale}>
-              <LinkError error={data.linkError} />
-            </div>
-          )}
-          {layout.stacked ? (
-            <>
-              <div className={`${styles.panel} ${styles.window}`} style={scale}>
-                <FittingWindow placeholder={placeholder} />
+        <HologramProvider hologram={data.hologram}>
+          <TextsProvider texts={data.texts}>
+            {skills !== null && createPortal(<Skills loginError={data.login.error} />, skills)}
+            {data.linkError !== undefined && (
+              <div className={styles.contents} style={scale}>
+                <LinkError error={data.linkError} />
               </div>
-              <div className={styles.panels}>
-                <div className={`${styles.panel} ${styles.browser}`} style={panelScale}>
-                  <ItemBrowser pasteToOpen />
+            )}
+            {layout.stacked ? (
+              <>
+                <div className={`${styles.panel} ${styles.window}`} style={scale}>
+                  <FittingWindow placeholder={placeholder} />
                 </div>
-                <StackedStatistics style={panelScale} />
-              </div>
-            </>
-          ) : (
-            <SideBySide scale={layout.scale}>
-              <FittingWindow
-                browser={<ItemBrowser pasteToOpen />}
-                statistics={<ShipStatistics />}
-                placeholder={placeholder}
-              />
-              {layout.maxScale !== undefined && (
-                <ScaleGrip scale={layout.scale} maxScale={layout.maxScale} onScale={onScale} />
-              )}
-            </SideBySide>
-          )}
-        </TextsProvider>
+                <div className={styles.panels}>
+                  <div className={`${styles.panel} ${styles.browser}`} style={panelScale}>
+                    <ItemBrowser pasteToOpen />
+                  </div>
+                  <StackedStatistics style={panelScale} />
+                </div>
+              </>
+            ) : (
+              <SideBySide scale={layout.scale}>
+                <FittingWindow
+                  browser={<ItemBrowser pasteToOpen />}
+                  statistics={<ShipStatistics />}
+                  placeholder={placeholder}
+                />
+                {layout.maxScale !== undefined && (
+                  <ScaleGrip scale={layout.scale} maxScale={layout.maxScale} onScale={onScale} />
+                )}
+              </SideBySide>
+            )}
+          </TextsProvider>
+        </HologramProvider>
       </ImagesProvider>
     </EveShipFitProvider>
   );

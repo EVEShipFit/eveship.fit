@@ -1,11 +1,23 @@
-.hull {
+.render,
+.screenshot {
   border-radius: 50%;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+.render {
   height: 94%;
   left: 3%;
   opacity: 0.8;
-  pointer-events: none;
-  position: absolute;
   top: 3%;
   width: 94%;
-  z-index: -1;
+}
+
+/* As large as the hologram it is a picture of. */
+.screenshot {
+  height: 100%;
+  left: 0;
+  top: 0;
+  width: 100%;
 }

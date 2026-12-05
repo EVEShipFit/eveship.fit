@@ -5,7 +5,10 @@ const config: StorybookConfig = {
     { directory: "../../../packages/react-hooks/src", titlePrefix: "react-hooks" },
     { directory: "../../../packages/ui-ingame/src", titlePrefix: "ui-ingame" },
   ],
-  staticDirs: [{ from: "../node_modules/@eveshipfit/images/dist/images", to: "/images" }],
+  staticDirs: [
+    { from: "../node_modules/@eveshipfit/images/dist/images", to: "/images" },
+    { from: "../node_modules/@eveshipfit/hologram/dist/hologram", to: "/hologram" },
+  ],
   addons: ["@storybook/addon-vitest"],
   framework: "@storybook/react-vite",
   core: { disableTelemetry: true },

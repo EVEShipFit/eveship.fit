@@ -1,8 +1,10 @@
 import type { Character, Engine, Fit } from "@eveshipfit/fitting";
+import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
 import {
   DamageProfiles,
   EveShipFitProvider,
+  HologramProvider,
   ImagesProvider,
   LocalFits,
   TextsProvider,
@@ -17,6 +19,7 @@ import "@eveshipfit/ui-ingame/theme.css";
 import "./preview.css";
 
 import { loadEngine } from "./engine";
+import { loadAllHologram } from "./hologram";
 import { loadAllImages } from "./images";
 import { loadAllTexts } from "./texts";
 
@@ -40,6 +43,13 @@ const withImages: Decorator = (Story, { loaded }) => (
   <ImagesProvider images={loaded.images as Images}>
     <Story />
   </ImagesProvider>
+);
+
+/** Without, for `parameters.hologram` false. */
+const withHologram: Decorator = (Story, { loaded, parameters }) => (
+  <HologramProvider hologram={parameters.hologram === false ? undefined : (loaded.hologram as Hologram)}>
+    <Story />
+  </HologramProvider>
 );
 
 const withTexts: Decorator = (Story, { loaded }) => (
@@ -82,11 +92,16 @@ function WithFit({ engine, fit, character, localFits = [], damageProfiles = [], 
 const preview: Preview = {
   loaders: [
     async () => {
-      const [engine, images, texts] = await Promise.all([loadEngine(), loadAllImages(), loadAllTexts()]);
-      return { engine, images, texts };
+      const [engine, images, hologram, texts] = await Promise.all([
+        loadEngine(),
+        loadAllImages(),
+        loadAllHologram(),
+        loadAllTexts(),
+      ]);
+      return { engine, images, hologram, texts };
     },
   ],
-  decorators: [withFit, withImages, withTexts],
+  decorators: [withFit, withImages, withHologram, withTexts],
   parameters: {
     backgrounds: { disable: true },
   },

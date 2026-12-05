@@ -9,6 +9,9 @@ on:
       images:
         description: Version or tag of @eveshipfit/images
         default: singularity
+      hologram:
+        description: Version or tag of @eveshipfit/hologram
+        default: singularity
       retire:
         description: Redirect sisi.eveship.fit to eveship.fit
         type: boolean
@@ -41,11 +44,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Use the Singularity SDE and images
+      - name: Use the Singularity SDE, images and hologram
         env:
           SDE: ${{ inputs.sde }}
           IMAGES: ${{ inputs.images }}
-        run: pnpm update -r --no-save "@eveshipfit/sde@$SDE" "@eveshipfit/images@$IMAGES"
+          HOLOGRAM: ${{ inputs.hologram }}
+        run: pnpm update -r --no-save "@eveshipfit/sde@$SDE" "@eveshipfit/images@$IMAGES" "@eveshipfit/hologram@$HOLOGRAM"
 
       - name: Require the ESI client ID
         if: vars.ESI_CLIENT_ID_SINGULARITY == ''

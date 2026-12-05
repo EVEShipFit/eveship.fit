@@ -10,6 +10,7 @@
     "@babel/core": "catalog:",
     "@eveshipfit/dogma-engine": "catalog:",
     "@eveshipfit/fitting": "workspace:*",
+    "@eveshipfit/hologram": "catalog:",
     "@eveshipfit/images": "catalog:",
     "@eveshipfit/react-hooks": "workspace:*",
     "@eveshipfit/sde": "catalog:",

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { Esi, type Sso } from "@eveshipfit/esi";
 import { Engine, rollMutation, type FitStore } from "@eveshipfit/fitting";
+import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
 import type { MarketGroupNode, ModuleGroupNode, SdeType } from "@eveshipfit/sde-loader";
 import { ZKillboard } from "@eveshipfit/zkillboard";
@@ -13,6 +14,7 @@ import {
   DamageProfiles,
   EsiCharacters,
   EveShipFitProvider,
+  HologramProvider,
   ImagesProvider,
   LocalFits,
   TextsProvider,
@@ -42,6 +44,7 @@ import {
   useHardpoints,
   useHasFit,
   useHasRoom,
+  useHologram,
   useHullRefuses,
   useHullTree,
   useImages,
@@ -781,6 +784,18 @@ test("images need no engine, only their own provider", () => {
 
   vi.spyOn(console, "error").mockImplementation(() => {});
   expect(() => render(() => useImages())).toThrow("This hook needs to be inside an <ImagesProvider>");
+});
+
+test("the hologram is optional", () => {
+  const hologram = {} as Hologram;
+  const { result } = renderHook(() => useHologram(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <HologramProvider hologram={hologram}>{children}</HologramProvider>
+    ),
+  });
+  expect(result.current).toBe(hologram);
+
+  expect(render(() => useHologram()).result.current).toBeUndefined();
 });
 
 test("attribute tooltips need both the engine and their own provider", async () => {
