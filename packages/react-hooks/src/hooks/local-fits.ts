@@ -28,10 +28,12 @@ export interface FitSavingValue {
   readonly target: EsiCharacter | undefined;
   /** The fits saves replace, those of `target`. */
   readonly fits: readonly Fit[];
+  /** The fits saves to `owner` replace. */
+  readonly fitsOf: (owner: FitOwner) => readonly Fit[];
   /** From now on, saves go here. */
   readonly pick: (owner: FitOwner) => void;
-  /** Saves the fit to `target`; with `replace`, in place of the character's fit with the same hull and name. */
-  readonly save: (fit: Fit, replace?: boolean) => Promise<void>;
+  /** Saves the fit to `owner`, `target` when left out; with `replace`, in place of the character's fit with the same hull and name. */
+  readonly save: (fit: Fit, replace?: boolean, owner?: FitOwner) => Promise<void>;
 }
 
 const noFits: readonly Fit[] = [];
@@ -65,9 +67,10 @@ export function useFitSaving(): FitSavingValue {
     characters: esiCharacters && logins,
     target,
     fits,
+    fitsOf: (owner) => localFits.list(owner),
     pick: setSaveTo,
-    save: (fit, replace) =>
-      target === undefined ? localFits.save(fit) : esiCharacters!.saveFit(target.id, fit, replace),
+    save: (fit, replace, owner = target?.id ?? "browser") =>
+      owner === "browser" ? localFits.save(fit) : esiCharacters!.saveFit(owner, fit, replace),
   };
 }
 

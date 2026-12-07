@@ -7,6 +7,8 @@ export interface ContextMenuItem {
   label: string;
   icon?: IconName;
   disabled?: boolean;
+  /** Muted text after the label, like what selecting the item takes first. */
+  note?: string;
   onSelect: () => void;
 }
 
@@ -124,6 +126,7 @@ function Menu({ opened, onClose }: { opened: Opened; onClose: () => void }) {
           >
             <span className={styles.icon}>{entry.icon && <Icon name={entry.icon} />}</span>
             {entry.label}
+            {entry.note !== undefined && <span className={styles.note}>{entry.note}</span>}
           </button>
         ),
       )}

@@ -1,5 +1,7 @@
 import type { Fit } from "@eveshipfit/fitting";
 import {
+  canSaveFits,
+  useCharacters,
   useDrag,
   useFitStore,
   useHullTree,
@@ -11,7 +13,7 @@ import {
   useSnapshotIfAny,
 } from "@eveshipfit/react-hooks";
 import type { SdeType } from "@eveshipfit/sde-loader";
-import { useMemo, useState, type CSSProperties, type MouseEvent } from "react";
+import { useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { Dialog } from "../../primitives/Dialog/Dialog";
@@ -44,7 +46,8 @@ export function HullsAndFits() {
   const { show: showInfo } = useShowInfo();
   const { open, menu } = useContextMenu();
   const { copy, dialog: copyDialog } = useCopyFit();
-  const { target: saveTarget, save: saveFit, dialog: saveDialog } = useSaveFit();
+  const { characters: logins, save: saveFit, dialog: saveDialog } = useSaveFit();
+  const { login } = useCharacters();
   const [deleting, setDeleting] = useState<Listed>();
   const [deleteFailed, setDeleteFailed] = useState(false);
   const personal = usePersonalFits();
@@ -56,6 +59,10 @@ export function HullsAndFits() {
   const [flyable, setFlyable] = useState(false);
   const [collapses, setCollapses] = useState(0);
 
+  const hint = usePersonalHint(!browserFits && fits.length > 0, () => setBrowserFits(true));
+  const shownHint = personalFits ? hint : undefined;
+  const hintAbove = shownHint !== undefined && (browserFits || shownHint.keepList === true);
+  const hintInstead = shownHint !== undefined && !hintAbove;
   const query = search.trim().toLowerCase();
   const anySource = browserFits || personalFits;
   const currentShipId = currentHull && !noHullSelected ? fitShipId : undefined;
@@ -109,8 +116,17 @@ export function HullsAndFits() {
     open(event, [
       { label: "Simulate Fitting", onSelect: () => store.replace(fit) },
       "separator",
-      kind === "fits-browser" &&
-        saveTarget !== undefined && { label: `Save to ${saveTarget.name}`, onSelect: () => saveFit(fit) },
+      ...(kind === "fits-browser"
+        ? (logins ?? []).map((character) =>
+            canSaveFits(character)
+              ? { label: `Save to ${character.name}`, onSelect: () => saveFit(fit, { to: character }) }
+              : login !== undefined && {
+                  label: `Save to ${character.name}`,
+                  note: character.status === "expired" ? "Log in again" : "Allow saving",
+                  onSelect: () => login(true),
+                },
+          )
+        : []),
       { label: "Copy as EFT", onSelect: () => copy(fit, "eft") },
       { label: "Copy as esf/1", onSelect: () => copy(fit, "esf") },
       "separator",
@@ -149,17 +165,14 @@ export function HullsAndFits() {
         />
         <FilterToggle icon="skills" label="Skills" pressed={flyable} onPressedChange={setFlyable} />
       </fieldset>
+      {hintAbove && <Notice hint={shownHint} />}
       <div className={styles.tree}>
-        {personalFits && personal.character?.canReadFits !== true ? (
-          <p className={styles.empty}>
-            {personal.character === undefined
-              ? "Log in or pick a character with the Character button"
-              : "Log in again with the Character button to see fittings"}
-          </p>
+        {hintInstead ? (
+          <Empty hint={shownHint} />
         ) : groups.length === 0 ? (
           <p className={styles.empty}>No hulls found</p>
         ) : null}
-        {groups.length > 0 && (
+        {groups.length > 0 && !hintInstead && (
           <TreeList key={collapses} label="Hulls">
             {groups.map(({ group, races }) => (
               <TreeGroup key={group.id} label={group.name}>
@@ -335,6 +348,160 @@ function Flyable({ fit }: { fit: Fit }) {
         style={{ "--texture": `url(${texture})` } as CSSProperties}
       />
     </Tooltip>
+  );
+}
+
+interface Hint {
+  /** Leads the text when the hint takes the place of the list. */
+  title?: string;
+  text: ReactNode;
+  /** In place of `text` above the list. */
+  short?: ReactNode;
+  actions: readonly { label: string; onClick: () => void }[];
+  /** Only for when the hint takes the place of the list. */
+  showBrowser?: { label: string; onClick: () => void };
+  warning?: boolean;
+  loading?: boolean;
+  /** The list has fits to show, so the hint goes above it. */
+  keepList?: boolean;
+}
+
+/** Why Personal Fittings shows no fits, or shows old ones; undefined when it shows them as it should. */
+function usePersonalHint(offerBrowser: boolean, showBrowser: () => void): Hint | undefined {
+  const { fits, character } = usePersonalFits();
+  const { characters, current, select, login, refresh } = useCharacters();
+
+  if (character === undefined) {
+    const flying = characters.find((one) => one.id === current)?.name ?? current;
+    const logins = characters.filter((one) => one.login !== undefined);
+    return logins.length > 0
+      ? {
+          title: "Personal Fittings live in EVE",
+          text: (
+            <>
+              <span className={styles.who}>{flying}</span> is not an EVE character.
+            </>
+          ),
+          actions: logins.map((one) => ({ label: `Use ${one.name}`, onClick: () => select(one.id) })),
+        }
+      : {
+          title: "Personal Fittings live in EVE",
+          text: "Log in with EVE Online to see the fittings of your characters.",
+          actions: login === undefined ? [] : [{ label: "Log in", onClick: () => login() }],
+        };
+  }
+
+  const who = <span className={styles.who}>{character.name}</span>;
+  const logInAgain =
+    login === undefined ? [] : [{ label: "Log in again", onClick: () => login(character.canWriteFits) }];
+  const tryAgain = [{ label: "Try again", onClick: () => refresh(String(character.id)) }];
+
+  if (!character.canReadFits) {
+    return {
+      title: "No access to fittings",
+      text: <>{who} is logged in without access to fittings.</>,
+      actions: logInAgain,
+    };
+  }
+  if (fits.length > 0) {
+    if (character.status === "expired") {
+      return {
+        text: "Login expired. Showing fittings from your last visit.",
+        actions: logInAgain,
+        warning: true,
+        keepList: true,
+      };
+    }
+    if (character.status === "failed") {
+      return {
+        text: "EVE could not be reached. Showing fittings from your last visit.",
+        actions: tryAgain,
+        warning: true,
+        keepList: true,
+      };
+    }
+    return undefined;
+  }
+  if (character.status === "loading") {
+    return { text: <>Loading {who}&rsquo;s fittings from EVE&hellip;</>, actions: [], loading: true };
+  }
+
+  const browser = offerBrowser ? { label: "Show Browser Fittings", onClick: showBrowser } : undefined;
+  if (character.status === "expired") {
+    return {
+      title: "No Personal Fittings",
+      text: <>The login of {who} expired. Log in again to see its fittings.</>,
+      short: <>The login of {who} expired</>,
+      actions: logInAgain,
+      showBrowser: browser,
+      warning: true,
+    };
+  }
+  if (character.status === "failed") {
+    return {
+      title: "No Personal Fittings",
+      text: <>EVE could not be reached to load the fittings of {who}.</>,
+      short: <>EVE could not be reached</>,
+      actions: tryAgain,
+      showBrowser: browser,
+      warning: true,
+    };
+  }
+  const short = <>{who} has no Personal Fittings yet</>;
+  return canSaveFits(character)
+    ? {
+        title: "No Personal Fittings",
+        text: (
+          <>
+            {who} has no fittings saved in EVE yet. Right-click a fit and pick <i>Save to {character.name}</i>.
+          </>
+        ),
+        short,
+        actions: [],
+        showBrowser: browser,
+      }
+    : {
+        title: "No Personal Fittings",
+        text: <>{who} has no fittings saved in EVE yet, and can only view fittings, not save them.</>,
+        short,
+        actions: login === undefined ? [] : [{ label: "Allow saving", onClick: () => login(true) }],
+        showBrowser: browser,
+      };
+}
+
+/** A hint in place of the list. */
+function Empty({ hint }: { hint: Hint }) {
+  const actions = hint.showBrowser === undefined ? hint.actions : [...hint.actions, hint.showBrowser];
+  return (
+    <output className={styles.hint}>
+      {hint.loading && <span className={styles.spinner} aria-hidden="true" />}
+      {hint.title !== undefined && <span className={styles.hintTitle}>{hint.title}</span>}
+      <span className={styles.hintText}>{hint.text}</span>
+      {actions.length > 0 && (
+        <span className={styles.hintActions}>
+          {actions.map(({ label, onClick }) => (
+            <button key={label} type="button" className={styles.action} onClick={onClick}>
+              {label}
+            </button>
+          ))}
+        </span>
+      )}
+    </output>
+  );
+}
+
+/** A hint above the list. */
+function Notice({ hint }: { hint: Hint }) {
+  return (
+    <output className={styles.notice} data-warning={hint.warning || undefined}>
+      {hint.loading && <span className={styles.spinner} aria-hidden="true" />}
+      <span className={styles.noticeText}>{hint.short ?? hint.text}</span>
+      {hint.actions.map(({ label, onClick }) => (
+        <button key={label} type="button" className={`${styles.action} ${styles.noticeAction}`} onClick={onClick}>
+          {label}
+        </button>
+      ))}
+    </output>
   );
 }
 

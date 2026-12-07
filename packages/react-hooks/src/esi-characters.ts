@@ -303,6 +303,9 @@ export class EsiCharacters {
   async #load(login: SsoLogin) {
     await this.#loadSkills(login);
     await this.#loadFittings(login);
+    if (this.#status.get(login.characterId) !== "loading") return;
+    this.#status.delete(login.characterId);
+    this.#publish();
   }
 
   async #loadFittings({ characterId, accessToken, scopes }: SsoLogin) {
@@ -322,6 +325,7 @@ export class EsiCharacters {
       );
     } catch (error) {
       console.error(error);
+      this.#setStatus(characterId, "failed");
     }
   }
 
@@ -341,7 +345,6 @@ export class EsiCharacters {
         }),
       ]);
       const now = Date.now();
-      this.#status.delete(characterId);
       this.#update(characterId, {
         skills: trainedLevels(skills, queue, now),
         queue: uncappedQueue(skills, queue).map(

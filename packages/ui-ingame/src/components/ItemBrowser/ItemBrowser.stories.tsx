@@ -1,7 +1,7 @@
 import { FitStore } from "@eveshipfit/fitting";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
-import { expect, spyOn, waitFor, within } from "storybook/test";
+import { expect, fn, spyOn, waitFor, within } from "storybook/test";
 
 import { ItemBrowser } from "./ItemBrowser";
 
@@ -274,14 +274,136 @@ export const CurrentHullWithoutFits: Story = {
   },
 };
 
-/** Personal Fittings without a logged-in character asks to log in. */
+const kiwi = { id: 90000001, name: "Kiwi Pilot" };
+const fleetRifter = { name: "Fleet Rifter", ship: { type_id: 587 }, items: [] };
+
+/** Personal Fittings without a logged-in character says they live in EVE. */
 export const PersonalFittings: Story = {
   parameters: { localFits },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
-    await expect(canvas.getByText("Log in or pick a character with the Character button")).toBeVisible();
+    const hint = within(canvas.getByRole("status"));
+    await expect(hint.getByText("Personal Fittings live in EVE")).toBeVisible();
+    await expect(hint.getByText(/Log in with EVE Online/)).toBeVisible();
     await expect(canvas.queryByText("No hulls found")).toBeNull();
     await expect(canvas.queryByRole("list", { name: "Hulls" })).toBeNull();
+  },
+};
+
+/** Flying a character that is not from EVE offers the ones that are. */
+export const PersonalFittingsNotEve: Story = {
+  parameters: { esiCharacters: [kiwi] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    const hint = within(canvas.getByRole("status"));
+    await expect(hint.getByText(/is not an EVE character/)).toHaveTextContent("All L5 is not an EVE character.");
+
+    await userEvent.click(hint.getByRole("button", { name: "Use Kiwi Pilot" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Loading Kiwi Pilot’s fittings from EVE…");
+  },
+};
+
+/** An EVE character without fits says so, and offers the fits in the browser. */
+export const NoPersonalFittings: Story = {
+  parameters: { localFits, esiCharacters: [{ ...kiwi, canWriteFits: true }], flying: String(kiwi.id) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    const hint = within(canvas.getByRole("status"));
+    await expect(hint.getByText("No Personal Fittings")).toBeVisible();
+    await expect(hint.getByText(/Right-click a fit and pick/)).toHaveTextContent(/Save to Kiwi Pilot/);
+    await expect(canvas.queryByRole("list", { name: "Hulls" })).toBeNull();
+
+    await userEvent.click(hint.getByRole("button", { name: "Show Browser Fittings" }));
+    await expect(canvas.getByRole("button", { name: "Browser Fittings" })).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Kiwi Pilot has no Personal Fittings yet");
+    await expect(canvas.getByRole("list", { name: "Hulls" })).toBeVisible();
+  },
+};
+
+/** An EVE character that can only view fits offers to allow saving. */
+export const NoPersonalFittingsViewOnly: Story = {
+  parameters: { esiCharacters: [kiwi], flying: String(kiwi.id), beforeLogin: fn() },
+  play: async ({ canvas, parameters, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    const hint = within(canvas.getByRole("status"));
+    await expect(hint.getByText(/can only view fittings/)).toBeVisible();
+    await expect(hint.queryByRole("button", { name: /Show Browser Fittings/ })).toBeNull();
+
+    await userEvent.click(hint.getByRole("button", { name: "Allow saving" }));
+    await expect(parameters.beforeLogin).toHaveBeenCalled();
+  },
+};
+
+/** A login without the fittings scope asks to log in again. */
+export const PersonalFittingsNoAccess: Story = {
+  parameters: { esiCharacters: [{ ...kiwi, canReadFits: false }], flying: String(kiwi.id) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    const hint = within(canvas.getByRole("status"));
+    await expect(hint.getByText("No access to fittings")).toBeVisible();
+    await expect(hint.getByRole("button", { name: "Log in again" })).toBeVisible();
+  },
+};
+
+/** While EVE sends the fits, Personal Fittings says it is loading them. */
+export const PersonalFittingsLoading: Story = {
+  parameters: { esiCharacters: [{ ...kiwi, status: "loading" }], flying: String(kiwi.id) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Loading Kiwi Pilot’s fittings from EVE…");
+    await expect(canvas.queryByText("No Personal Fittings")).toBeNull();
+  },
+};
+
+/** An expired login keeps the fits from last time, with a note above them. */
+export const PersonalFittingsExpired: Story = {
+  parameters: { esiCharacters: [{ ...kiwi, status: "expired", fits: [fleetRifter] }], flying: String(kiwi.id) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    const notice = within(canvas.getByRole("status"));
+    await expect(notice.getByText("Login expired. Showing fittings from your last visit.")).toBeVisible();
+    await expect(notice.getByRole("button", { name: "Log in again" })).toBeVisible();
+
+    const hulls = within(canvas.getByRole("list", { name: "Hulls" }));
+    await userEvent.click(hulls.getByRole("button", { name: "Frigate" }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Minmatar/ }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Rifter/ }));
+    await expect(hulls.getByRole("button", { name: "Fleet Rifter" })).toBeVisible();
+  },
+};
+
+/** When EVE cannot be reached, the fits from last time stay, with a way to try again. */
+export const PersonalFittingsFailed: Story = {
+  parameters: { esiCharacters: [{ ...kiwi, status: "failed", fits: [fleetRifter] }], flying: String(kiwi.id) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    const notice = within(await waitFor(() => canvas.getByRole("status")));
+    await waitFor(() => expect(notice.getByText(/EVE could not be reached/)).toBeVisible());
+    await expect(notice.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(canvas.getByRole("list", { name: "Hulls" })).toBeVisible();
+  },
+};
+
+/** A browser fit saves to any EVE character; one that cannot save yet asks to log in first. */
+export const SaveToCharacter: Story = {
+  parameters: {
+    localFits,
+    esiCharacters: [
+      { ...kiwi, canWriteFits: true },
+      { id: 90000002, name: "Other Pilot" },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Browser Fittings" }));
+    const hulls = within(canvas.getByRole("list", { name: "Hulls" }));
+    await userEvent.click(hulls.getByRole("button", { name: "Frigate" }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Minmatar/ }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Rifter/ }));
+    await userEvent.pointer({ keys: "[MouseRight]", target: hulls.getByRole("button", { name: "Kiter" }) });
+
+    const menu = within(canvas.getByRole("menu"));
+    await expect(menu.getByRole("menuitem", { name: "Save to Kiwi Pilot" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Save to Other Pilot Allow saving" })).toBeVisible();
   },
 };
 
