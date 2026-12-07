@@ -153,11 +153,14 @@ export function HullsAndFits() {
       { label: "Copy as EFT", onSelect: () => copy(fit, "eft") },
       { label: "Copy as esf/1", onSelect: () => copy(fit, "esf") },
       "separator",
-      ...(kind === "fits-browser"
-        ? [{ label: "Delete Fitting", onSelect: () => setDeleting({ fit, owner: undefined }) }]
-        : owners.map((owner) =>
-            perCharacter(`Delete from ${owner.name}`, owner, "Allow deleting", () => setDeleting({ fit, owner })),
-          )),
+      kind === "fits-browser"
+        ? { label: "Delete Fitting", onSelect: () => setDeleting({ fit, owner: undefined }) }
+        : {
+            label: "Delete from",
+            submenu: owners.map((owner) =>
+              perCharacter(owner.name, owner, "Allow deleting", () => setDeleting({ fit, owner })),
+            ),
+          },
     ]);
   };
 

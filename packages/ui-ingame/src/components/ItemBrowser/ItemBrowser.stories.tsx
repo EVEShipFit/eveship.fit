@@ -324,7 +324,7 @@ export const PersonalFittingsOfAllCharacters: Story = {
   },
 };
 
-/** Each character that has the fit offers to delete it, also one that cannot delete fits yet. */
+/** Delete from asks which character, also offering one that cannot delete fits yet. */
 export const DeletePersonalFitting: Story = {
   parameters: {
     esiCharacters: [
@@ -340,14 +340,18 @@ export const DeletePersonalFitting: Story = {
     await userEvent.click(hulls.getByRole("button", { name: /^Rifter/ }));
     await userEvent.pointer({ keys: "[MouseRight]", target: hulls.getByRole("button", { name: "Fleet Rifter" }) });
 
-    const menu = within(canvas.getByRole("menu"));
-    await expect(menu.getByRole("menuitem", { name: "Delete from Other Pilot Allow deleting" })).toBeVisible();
-    await userEvent.click(menu.getByRole("menuitem", { name: "Delete from Kiwi Pilot" }));
+    await userEvent.hover(canvas.getByRole("menuitem", { name: "Delete from" }));
+    const submenu = within(await waitFor(() => canvas.getByRole("menu", { name: "Delete from" })));
+    await expect(submenu.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Kiwi Pilot",
+      "Other PilotAllow deleting",
+    ]);
+    await userEvent.click(submenu.getByRole("menuitem", { name: "Kiwi Pilot" }));
     await expect(canvas.getByRole("dialog")).toHaveTextContent('Delete the fit "Fleet Rifter" from Kiwi Pilot in EVE?');
   },
 };
 
-/** A single character that cannot delete fits yet still offers it, saying how to allow it. */
+/** With a single character that cannot delete fits yet, Delete from still asks, saying how to allow it. */
 export const DeletePersonalFittingViewOnly: Story = {
   parameters: { esiCharacters: [{ ...kiwi, fits: [fleetRifter] }], beforeLogin: fn() },
   play: async ({ canvas, parameters, userEvent }) => {
@@ -358,7 +362,9 @@ export const DeletePersonalFittingViewOnly: Story = {
     await userEvent.click(hulls.getByRole("button", { name: /^Rifter/ }));
     await userEvent.pointer({ keys: "[MouseRight]", target: hulls.getByRole("button", { name: "Fleet Rifter" }) });
 
-    await userEvent.click(canvas.getByRole("menuitem", { name: "Delete from Kiwi Pilot Allow deleting" }));
+    await userEvent.hover(canvas.getByRole("menuitem", { name: "Delete from" }));
+    const submenu = within(await waitFor(() => canvas.getByRole("menu", { name: "Delete from" })));
+    await userEvent.click(submenu.getByRole("menuitem", { name: "Kiwi Pilot Allow deleting" }));
     await expect(parameters.beforeLogin).toHaveBeenCalled();
     await expect(canvas.queryByRole("dialog")).toBeNull();
   },
