@@ -324,7 +324,7 @@ export const PersonalFittingsOfAllCharacters: Story = {
   },
 };
 
-/** A fit two characters have deletes from one of them, as long as it may save fits. */
+/** Deleting a fit two characters have asks which one, also offering one that cannot save fits yet. */
 export const DeletePersonalFitting: Story = {
   parameters: {
     esiCharacters: [
@@ -340,11 +340,39 @@ export const DeletePersonalFitting: Story = {
     await userEvent.click(hulls.getByRole("button", { name: /^Rifter/ }));
     await userEvent.pointer({ keys: "[MouseRight]", target: hulls.getByRole("button", { name: "Fleet Rifter" }) });
 
-    const menu = within(canvas.getByRole("menu"));
-    await expect(menu.queryByRole("menuitem", { name: "Delete Fitting" })).toBeNull();
-    await expect(menu.queryByRole("menuitem", { name: "Delete from Other Pilot" })).toBeNull();
-    await userEvent.click(menu.getByRole("menuitem", { name: "Delete from Kiwi Pilot" }));
+    await userEvent.hover(canvas.getByRole("menuitem", { name: "Delete Fitting" }));
+    const submenu = within(await waitFor(() => canvas.getByRole("menu", { name: "Delete Fitting" })));
+    await expect(submenu.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "From Kiwi Pilot",
+      "From Other PilotAllow saving",
+    ]);
+    await userEvent.click(submenu.getByRole("menuitem", { name: "From Kiwi Pilot" }));
     await expect(canvas.getByRole("dialog")).toHaveTextContent('Delete the fit "Fleet Rifter" from Kiwi Pilot in EVE?');
+  },
+};
+
+/** When every character with the fit may save fits, it deletes from all of them at once too. */
+export const DeletePersonalFittingFromBoth: Story = {
+  parameters: {
+    esiCharacters: [
+      { ...kiwi, canWriteFits: true, fits: [fleetRifter] },
+      { ...otherPilot, canWriteFits: true, fits: [fleetRifter] },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    const hulls = within(canvas.getByRole("list", { name: "Hulls" }));
+    await userEvent.click(hulls.getByRole("button", { name: "Frigate" }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Minmatar/ }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Rifter/ }));
+    await userEvent.pointer({ keys: "[MouseRight]", target: hulls.getByRole("button", { name: "Fleet Rifter" }) });
+
+    await userEvent.hover(canvas.getByRole("menuitem", { name: "Delete Fitting" }));
+    const submenu = within(await waitFor(() => canvas.getByRole("menu", { name: "Delete Fitting" })));
+    await userEvent.click(submenu.getByRole("menuitem", { name: "From Both" }));
+    await expect(canvas.getByRole("dialog")).toHaveTextContent(
+      'Delete the fit "Fleet Rifter" from Kiwi Pilot and Other Pilot in EVE?',
+    );
   },
 };
 

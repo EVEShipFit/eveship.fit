@@ -37,8 +37,8 @@ interface Listed {
 
 interface Deleting {
   fit: Fit;
-  /** Undefined for a fit in the browser. */
-  owner: EsiCharacter | undefined;
+  /** Who to delete it from in EVE; empty for a fit in the browser. */
+  owners: readonly EsiCharacter[];
 }
 
 const noOwners: readonly EsiCharacter[] = [];
@@ -132,6 +132,7 @@ export function HullsAndFits() {
 
   const fitMenu = (event: MouseEvent<HTMLElement>, { fit, kind, owners }: Listed) => {
     const deletable = owners.filter(canSaveFits);
+    const deleteFrom = (from: readonly EsiCharacter[]) => () => setDeleting({ fit, owners: from });
     open(event, [
       { label: "Simulate Fitting", onSelect: () => store.replace(fit) },
       "separator",
@@ -149,13 +150,28 @@ export function HullsAndFits() {
       { label: "Copy as EFT", onSelect: () => copy(fit, "eft") },
       { label: "Copy as esf/1", onSelect: () => copy(fit, "esf") },
       "separator",
-      kind === "fits-browser" && { label: "Delete Fitting", onSelect: () => setDeleting({ fit, owner: undefined }) },
-      ...(owners.length === 1
-        ? deletable.map((owner) => ({ label: "Delete Fitting", onSelect: () => setDeleting({ fit, owner }) }))
-        : deletable.map((owner) => ({
-            label: `Delete from ${owner.name}`,
-            onSelect: () => setDeleting({ fit, owner }),
-          }))),
+      kind === "fits-browser" && { label: "Delete Fitting", onSelect: deleteFrom(noOwners) },
+      owners.length === 1 && deletable.length === 1 && { label: "Delete Fitting", onSelect: deleteFrom(deletable) },
+      owners.length > 1 && {
+        label: "Delete Fitting",
+        submenu: [
+          ...owners.map((owner) =>
+            canSaveFits(owner)
+              ? { label: `From ${owner.name}`, onSelect: deleteFrom([owner]) }
+              : login !== undefined && {
+                  label: `From ${owner.name}`,
+                  note: owner.status === "expired" ? "Log in again" : "Allow saving",
+                  onSelect: () => login(true),
+                },
+          ),
+          "separator",
+          deletable.length > 1 &&
+            deletable.length === owners.length && {
+              label: owners.length === 2 ? "From Both" : "From All",
+              onSelect: deleteFrom(deletable),
+            },
+        ],
+      },
     ]);
   };
 
@@ -294,7 +310,14 @@ export function HullsAndFits() {
         <div className={styles.confirm}>
           <p>
             Delete the fit &quot;{deleting?.fit.name || "Unnamed"}&quot; from{" "}
-            {deleting?.owner === undefined ? "this browser" : `${deleting.owner.name} in EVE`}?
+            {deleting === undefined || deleting.owners.length === 0 ? (
+              "this browser"
+            ) : (
+              <>
+                <Names characters={deleting.owners} /> in EVE
+              </>
+            )}
+            ?
           </p>
           <div className={styles.dialogButtons}>
             <button type="button" className={styles.action} onClick={() => setDeleting(undefined)}>
@@ -304,13 +327,14 @@ export function HullsAndFits() {
               type="button"
               className={styles.action}
               onClick={() => {
-                if (deleting?.owner === undefined) {
-                  if (deleting) remove(deleting.fit);
-                } else {
-                  personal.remove(deleting.fit, deleting.owner).catch((error: unknown) => {
-                    console.error(error);
-                    setDeleteFailed(true);
-                  });
+                if (deleting?.owners.length === 0) remove(deleting.fit);
+                else if (deleting) {
+                  Promise.all(deleting.owners.map((owner) => personal.remove(deleting.fit, owner))).catch(
+                    (error: unknown) => {
+                      console.error(error);
+                      setDeleteFailed(true);
+                    },
+                  );
                 }
                 setDeleting(undefined);
               }}
