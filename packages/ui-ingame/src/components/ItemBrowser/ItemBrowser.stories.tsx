@@ -290,16 +290,87 @@ export const PersonalFittings: Story = {
   },
 };
 
-/** Flying a character that is not from EVE offers the ones that are. */
-export const PersonalFittingsNotEve: Story = {
-  parameters: { esiCharacters: [kiwi] },
+const otherPilot = { id: 90000002, name: "Other Pilot" };
+const tackleRifter = { name: "Tackle Rifter", ship: { type_id: 587 }, items: [] };
+
+/** Personal Fittings shows the fits of every logged-in character, whoever flies the fit; a fit two have shows once. */
+export const PersonalFittingsOfAllCharacters: Story = {
+  parameters: {
+    localFits,
+    esiCharacters: [
+      { ...kiwi, fits: [fleetRifter, tackleRifter] },
+      { ...otherPilot, fits: [fleetRifter] },
+    ],
+  },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
-    const hint = within(canvas.getByRole("status"));
-    await expect(hint.getByText(/is not an EVE character/)).toHaveTextContent("All L5 is not an EVE character.");
+    await expect(canvas.queryByRole("status")).toBeNull();
+    const hulls = within(canvas.getByRole("list", { name: "Hulls" }));
+    await userEvent.click(hulls.getByRole("button", { name: "Frigate" }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Minmatar/ }));
+    const rifter = hulls.getByRole("button", { name: /^Rifter/ });
+    await expect(rifter).toHaveAccessibleDescription(
+      "Browser Fittings: 2 Personal Fittings: 2 Corporation Fittings: 0 Community Fittings: 0 Alliance Fittings: 0",
+    );
 
-    await userEvent.click(hint.getByRole("button", { name: "Use Kiwi Pilot" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent("Loading Kiwi Pilot’s fittings from EVE…");
+    await userEvent.click(rifter);
+    const fleet = hulls.getByRole("button", { name: "Fleet Rifter" });
+    await expect(fleet).toHaveAccessibleDescription("Personal Fittings: Kiwi Pilot, Other Pilot");
+    await expect(fleet.querySelectorAll("img")).toHaveLength(2);
+    await expect(hulls.getByRole("button", { name: "Tackle Rifter" })).toHaveAccessibleDescription(
+      "Personal Fittings: Kiwi Pilot",
+    );
+    await expect(hulls.queryByRole("button", { name: "Kiter" })).toBeNull();
+  },
+};
+
+/** A fit two characters have deletes from one of them, as long as it may save fits. */
+export const DeletePersonalFitting: Story = {
+  parameters: {
+    esiCharacters: [
+      { ...kiwi, canWriteFits: true, fits: [fleetRifter] },
+      { ...otherPilot, fits: [fleetRifter] },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    const hulls = within(canvas.getByRole("list", { name: "Hulls" }));
+    await userEvent.click(hulls.getByRole("button", { name: "Frigate" }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Minmatar/ }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Rifter/ }));
+    await userEvent.pointer({ keys: "[MouseRight]", target: hulls.getByRole("button", { name: "Fleet Rifter" }) });
+
+    const menu = within(canvas.getByRole("menu"));
+    await expect(menu.queryByRole("menuitem", { name: "Delete Fitting" })).toBeNull();
+    await expect(menu.queryByRole("menuitem", { name: "Delete from Other Pilot" })).toBeNull();
+    await userEvent.click(menu.getByRole("menuitem", { name: "Delete from Kiwi Pilot" }));
+    await expect(canvas.getByRole("dialog")).toHaveTextContent('Delete the fit "Fleet Rifter" from Kiwi Pilot in EVE?');
+  },
+};
+
+/** One expired login among others keeps all fits, dims its portrait, and says so above the list. */
+export const PersonalFittingsOneExpired: Story = {
+  parameters: {
+    esiCharacters: [
+      { ...kiwi, status: "expired", fits: [fleetRifter] },
+      { ...otherPilot, fits: [tackleRifter] },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Login of Kiwi Pilot expired. Showing fittings from your last visit.",
+    );
+    const hulls = within(canvas.getByRole("list", { name: "Hulls" }));
+    await userEvent.click(hulls.getByRole("button", { name: "Frigate" }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Minmatar/ }));
+    await userEvent.click(hulls.getByRole("button", { name: /^Rifter/ }));
+    const fleet = hulls.getByRole("button", { name: "Fleet Rifter" });
+    await expect(fleet).toHaveAccessibleDescription("Personal Fittings: Kiwi Pilot (login expired)");
+    await expect(fleet.querySelector("img")).toHaveAttribute("data-stale");
+    await expect(hulls.getByRole("button", { name: "Tackle Rifter" }).querySelector("img")).not.toHaveAttribute(
+      "data-stale",
+    );
   },
 };
 
@@ -361,7 +432,9 @@ export const PersonalFittingsExpired: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
     const notice = within(canvas.getByRole("status"));
-    await expect(notice.getByText("Login expired. Showing fittings from your last visit.")).toBeVisible();
+    await expect(notice.getByText(/expired\. Showing fittings from your last visit\./)).toHaveTextContent(
+      "Login of Kiwi Pilot expired. Showing fittings from your last visit.",
+    );
     await expect(notice.getByRole("button", { name: "Log in again" })).toBeVisible();
 
     const hulls = within(canvas.getByRole("list", { name: "Hulls" }));

@@ -556,7 +556,7 @@ test("a logged-in character flies the fit with its own skills, and has its fitti
     "All L0",
   ]);
   expect(result.current.store.character.skills).toEqual({ [gunnery]: 2 });
-  await waitFor(() => expect(result.current.personal.fits.map((fit) => fit.name)).toEqual(["Fleet Rifter"]));
+  await waitFor(() => expect(result.current.personal.fits.map(({ fit }) => fit.name)).toEqual(["Fleet Rifter"]));
 
   act(() => result.current.characters.remove(id));
   expect(result.current.characters.current).toBe("all-skills-v");
@@ -570,6 +570,67 @@ const pilot = (id: number, name: string, scopes: string[]) => ({
   scopes,
   accessToken: "access",
   refreshToken: "refresh",
+});
+
+test("personal fits are those of every logged-in character, each fit once", async () => {
+  const write = ["esi-fittings.read_fittings.v1", "esi-fittings.write_fittings.v1"];
+  const fitting = (fitting_id: number, name: string) => ({
+    fitting_id,
+    name,
+    description: "",
+    ship_type_id: RIFTER,
+    items: [],
+  });
+  const fittings: Record<number, ReturnType<typeof fitting>[]> = {
+    1: [fitting(11, "Kiter"), fitting(12, "Brawler")],
+    2: [fitting(21, "Kiter"), fitting(22, "Tackle")],
+  };
+  const login = (id: number) => ({
+    characterId: id,
+    name: id === 1 ? "Ana" : "Bo",
+    scopes: write,
+    accessToken: "access",
+    refreshToken: `refresh-${id}`,
+  });
+  const logins = [login(1), login(2)];
+  const deleted: [number, number][] = [];
+  const localFits = new LocalFits({ factory: new IDBFactory() });
+  const characters = new EsiCharacters({
+    esi: {
+      characterSkills: async () => ({ skills: [], total_sp: 0 }),
+      characterSkillQueue: async () => [],
+      characterFittings: async (id: number) => fittings[id]!,
+      deleteCharacterFitting: async (id: number, fittingId: number) => void deleted.push([id, fittingId]),
+    } as unknown as Esi,
+    sso: {
+      authorize: async () => ({ url: "https://login.eveonline.com/", state: "state", verifier: "verifier" }),
+      login: async () => logins.shift()!,
+      refresh: async (token: string) => login(Number(token.slice("refresh-".length))),
+    } as unknown as Sso,
+    engine: Promise.resolve(engine),
+    localFits,
+    storage: memoryStorage(),
+    session: memoryStorage(),
+  });
+  for (let count = 0; count < 2; count++) {
+    await characters.login();
+    await characters.finishLogin("code", "state");
+  }
+  await waitFor(() => expect(characters.list().map(({ status }) => status)).toEqual(["ready", "ready"]));
+
+  const { result } = render(() => usePersonalFits(), { characters, localFits });
+  const listed = () =>
+    result.current.fits
+      .map(({ fit, owners }) => `${fit.name}: ${owners.map(({ name }) => name).join(", ")}`)
+      .toSorted();
+
+  await waitFor(() => expect(listed()).toEqual(["Brawler: Ana", "Kiter: Ana, Bo", "Tackle: Bo"]));
+  expect(result.current.characters.map(({ name }) => name)).toEqual(["Ana", "Bo"]);
+
+  const kiter = result.current.fits.find(({ fit }) => fit.name === "Kiter")!;
+  await act(() => result.current.remove(kiter.fit, kiter.owners[1]!));
+  expect(deleted).toEqual([[2, 21]]);
+  await waitFor(() => expect(listed()).toEqual(["Brawler: Ana", "Kiter: Ana", "Tackle: Bo"]));
 });
 
 test("saves follow who flies the fit, until a pick", async () => {
