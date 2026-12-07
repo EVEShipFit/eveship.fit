@@ -1,5 +1,11 @@
 # @eveshipfit/ui-ingame
 
+## 2.3.1
+
+### Patch Changes
+
+- Fix a dialog closing right after reopening ([#394](https://github.com/EVEShipFit/eveship.fit/pull/394))
+
 ## 2.3.0
 
 ### Minor Changes
