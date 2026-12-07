@@ -1,5 +1,14 @@
 # @eveshipfit/ui-ingame
 
+## 2.1.2
+
+### Patch Changes
+
+- Use thin, dark scrollbars in every scrolling list, so they no longer stand out on Chromium ([#380](https://github.com/EVEShipFit/eveship.fit/pull/380))
+- Updated dependencies [[`1ed2413`](https://github.com/EVEShipFit/eveship.fit/commit/1ed241357fc858d32bf2ba33058927f074c65eaf)]:
+  - @eveshipfit/fitting@2.10.1
+  - @eveshipfit/react-hooks@2.11.1
+
 ## 2.1.1
 
 ### Patch Changes
