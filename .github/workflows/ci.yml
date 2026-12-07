@@ -14,14 +14,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Changeset, formatting, lint and types.
   lint:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # The changeset check compares against the base branch.
+          # For the changeset check.
           fetch-depth: 0
 
       - name: Set up
@@ -69,7 +68,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # `git describe` needs the tags and the history up to them.
+          # For `git describe`.
           fetch-depth: 0
 
       - name: Set up
@@ -89,7 +88,6 @@ jobs:
       - name: Test website end-to-end
         run: pnpm --filter @eveshipfit/web e2e
 
-      # Deploy exactly what was tested.
       - name: Upload website
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7
