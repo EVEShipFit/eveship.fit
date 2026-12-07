@@ -1,5 +1,11 @@
 # @eveshipfit/fitting
 
+## 2.10.1
+
+### Patch Changes
+
+- An edit that makes a fit already in the history goes back to it, instead of adding it again; turning a module off and on no longer fills the history. ([#379](https://github.com/EVEShipFit/eveship.fit/pull/379))
+
 ## 2.10.0
 
 ### Minor Changes
