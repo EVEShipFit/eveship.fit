@@ -140,6 +140,8 @@
   margin-top: calc(8 * var(--browser-unit));
   min-height: 0;
   overflow-y: auto;
+  scrollbar-color: var(--esf-border) transparent;
+  scrollbar-width: thin;
 }
 
 .empty {

@@ -32,6 +32,8 @@
   max-height: calc(8 * 32 * var(--window-unit));
   overflow-y: auto;
   padding: 0;
+  scrollbar-color: var(--esf-border) transparent;
+  scrollbar-width: thin;
   width: 100%;
 }
 

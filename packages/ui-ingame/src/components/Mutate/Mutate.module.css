@@ -237,6 +237,8 @@
   grid-template-columns: repeat(auto-fit, minmax(calc(68 * var(--info-unit)), 1fr));
   max-height: calc(128 * var(--info-unit));
   overflow-y: auto;
+  scrollbar-color: var(--esf-border) transparent;
+  scrollbar-width: thin;
 }
 
 .chip {
