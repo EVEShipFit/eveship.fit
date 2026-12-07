@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { expect, fn, waitFor } from "storybook/test";
 
 import { Dialog, type DialogProps } from "./Dialog";
@@ -49,6 +50,39 @@ export const Closed: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "Open" }));
     await expect(await canvas.findByRole("dialog", { name: "Import fit" })).toBeVisible();
+  },
+};
+
+/** Closing and at once opening again keeps it open, though the browser tells of the close later. */
+export const Reopen: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState(true);
+    return (
+      <Dialog
+        {...args}
+        open={open}
+        onClose={() => {
+          args.onClose();
+          setOpen(false);
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            flushSync(() => setOpen(false));
+            setOpen(true);
+          }}
+        >
+          Reopen
+        </button>
+      </Dialog>
+    );
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Reopen" }));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect(canvas.getByRole("dialog", { name: "Import fit" })).toBeVisible();
+    await expect(args.onClose).not.toHaveBeenCalled();
   },
 };
 

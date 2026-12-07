@@ -29,8 +29,9 @@ export function Dialog({ open, title, onClose, children }: DialogProps) {
       ref={dialog}
       className={styles.dialog}
       aria-labelledby={titleId}
-      onClose={() => {
-        if (open) onClose();
+      onClose={(event) => {
+        // A close the effect asked for can arrive after the dialog opened again.
+        if (open && !event.currentTarget.open) onClose();
       }}
     >
       <header className={styles.header}>
