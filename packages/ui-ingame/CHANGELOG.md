@@ -1,5 +1,19 @@
 # @eveshipfit/ui-ingame
 
+## 2.2.0
+
+### Minor Changes
+
+- Show the Personal Fittings of all logged-in characters, with their portraits ([#385](https://github.com/EVEShipFit/eveship.fit/pull/385))
+
+- Explain why Personal Fittings is empty, and offer what to do about it ([#384](https://github.com/EVEShipFit/eveship.fit/pull/384))
+
+### Patch Changes
+
+- Updated dependencies [[`3f66531`](https://github.com/EVEShipFit/eveship.fit/commit/3f66531ebffe2c17fa523b795b134018c82fbb7e), [`edfe0d6`](https://github.com/EVEShipFit/eveship.fit/commit/edfe0d6180a79b223cf95f1bda6d3ba83769c4c3), [`b0c0345`](https://github.com/EVEShipFit/eveship.fit/commit/b0c03456e0f8a2ed744157e049ac982dc24a236c)]:
+  - @eveshipfit/react-hooks@3.0.0
+  - @eveshipfit/fitting@2.10.2
+
 ## 2.1.2
 
 ### Patch Changes

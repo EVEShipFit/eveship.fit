@@ -1,5 +1,20 @@
 # @eveshipfit/react-hooks
 
+## 3.0.0
+
+### Major Changes
+
+- `usePersonalFits` returns the fits of all logged-in characters with their `owners`; `remove` takes the owner ([#385](https://github.com/EVEShipFit/eveship.fit/pull/385))
+
+### Minor Changes
+
+- Keep a character loading until its fittings are in, and let `useFitSaving` save to any owner ([#384](https://github.com/EVEShipFit/eveship.fit/pull/384))
+
+### Patch Changes
+
+- Updated dependencies [[`b0c0345`](https://github.com/EVEShipFit/eveship.fit/commit/b0c03456e0f8a2ed744157e049ac982dc24a236c)]:
+  - @eveshipfit/fitting@2.10.2
+
 ## 2.11.1
 
 ### Patch Changes

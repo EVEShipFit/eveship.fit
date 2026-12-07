@@ -1,5 +1,11 @@
 # @eveshipfit/fitting
 
+## 2.10.2
+
+### Patch Changes
+
+- Read unpublished skills, like Polaris, in a skill list with `parseSkillList` ([#382](https://github.com/EVEShipFit/eveship.fit/pull/382))
+
 ## 2.10.1
 
 ### Patch Changes
