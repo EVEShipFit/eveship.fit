@@ -34,7 +34,10 @@ export class FitStore {
   #character: Character;
   #damageProfile: DamageProfile | undefined;
   #snapshot: Snapshot | undefined;
-  /** Oldest first; an edit goes at the end, also after going back. */
+  /**
+   * Oldest first, each fit once; an edit goes at the end, also after going back,
+   * unless it makes a fit already in here: then it goes back to that one.
+   */
   readonly #history: Fit[];
   #position: number;
   readonly #listeners = new Set<() => void>();
@@ -257,6 +260,13 @@ export class FitStore {
 
   #commit(fit: Fit) {
     if (fit === this.#snapshot?.fit) return;
+
+    // Like turning a module off and on again: back to where it was, not a new step.
+    const existing = this.#history.findIndex((entry) => equal(entry, fit));
+    if (existing !== -1) {
+      this.goTo(existing);
+      return;
+    }
 
     this.#history.push(fit);
     if (this.#history.length > HISTORY_LIMIT) this.#history.shift();

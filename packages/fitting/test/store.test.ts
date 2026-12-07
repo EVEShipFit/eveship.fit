@@ -730,6 +730,43 @@ describe("history", () => {
     expect(fit.getSnapshot().fit.items).toEqual([]);
   });
 
+  test("turning a module off and on again does not grow the history", () => {
+    const fit = rifter();
+    const gun = fit.fit(id("200mm AutoCannon II"))!;
+    const listener = vi.fn<() => void>();
+    fit.subscribe(listener);
+
+    for (let i = 0; i < 5; i++) {
+      fit.setState(gun, "offline");
+      fit.setState(gun, "active");
+    }
+    expect(fit.historyLength).toBe(3);
+    expect(fit.historyPosition).toBe(1);
+    expect(fit.getSnapshot().fit.items).toMatchObject([{ state: "active" }]);
+    expect(listener).toHaveBeenCalledTimes(10);
+  });
+
+  test("an edit back to an older fit goes to it in the history", () => {
+    const fit = rifter();
+    const gun = fit.fit(id("200mm AutoCannon II"))!;
+    fit.fit(id("Damage Control II"));
+    fit.setName("Brawler");
+    const older = fit.getSnapshot().fit;
+    fit.setCharge(gun, id("EMP S"));
+    fit.setState(gun, "offline");
+
+    fit.setState(gun, "active");
+    fit.setCharge(gun, undefined);
+    expect(fit.historyLength).toBe(6);
+    expect(fit.historyPosition).toBe(3);
+    expect(fit.getSnapshot().fit).toBe(older);
+    expect(fit.canRedo).toBe(true);
+
+    fit.setName("Kiter");
+    expect(fit.historyLength).toBe(7);
+    expect(fit.historyPosition).toBe(6);
+  });
+
   test("removing several items is one step", () => {
     const fit = rifter();
     fit.fit(id("Nanite Repair Paste"), { type: "cargo" });
