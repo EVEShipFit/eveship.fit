@@ -1,6 +1,8 @@
 import type {
   CharacterFitting,
+  CharacterInfo,
   CharacterSkills,
+  CorporationHistoryEntry,
   DynamicItem,
   Killmail,
   MarketPrice,
@@ -53,6 +55,18 @@ export class Esi {
   async dynamicItem(typeId: number, itemId: number): Promise<DynamicItem> {
     const response = await this.#get(`/dogma/dynamic/items/${typeId}/${itemId}`);
     return (await response.json()) as DynamicItem;
+  }
+
+  /** A character's public information. */
+  async character(characterId: number): Promise<CharacterInfo> {
+    const response = await this.#get(`/characters/${characterId}`);
+    return (await response.json()) as CharacterInfo;
+  }
+
+  /** The corporations a character has been in, newest first. */
+  async characterCorporationHistory(characterId: number): Promise<CorporationHistoryEntry[]> {
+    const response = await this.#get(`/characters/${characterId}/corporationhistory`);
+    return (await response.json()) as CorporationHistoryEntry[];
   }
 
   /** A character's skills; needs the `esi-skills.read_skills.v1` scope. */

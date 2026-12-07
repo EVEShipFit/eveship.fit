@@ -1,8 +1,19 @@
-import { useCharacters, type CharacterChoice, type EsiCharacter } from "@eveshipfit/react-hooks";
+import {
+  findSkillLink,
+  useCharacters,
+  type CharacterChoice,
+  type EsiCharacter,
+  type EsiCharacters,
+  type ImportedCharacter,
+} from "@eveshipfit/react-hooks";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { ago } from "./ago";
+import { takeSkillLink } from "./data";
 import { keepCanSave, keepCharacter, keptCanSave } from "./character";
-import { CloseIcon, RefreshIcon } from "./icons";
+import { CloseIcon, RefreshIcon, ShareIcon } from "./icons";
+import { ImportCharacter } from "./ImportCharacter";
+import { ShareSkills } from "./ShareSkills";
 import styles from "./Skills.module.css";
 
 const descriptions: Record<string, string> = {
@@ -20,14 +31,31 @@ const warnings = {
   failed: "Could not load skills",
 };
 
+export interface SkillsProps {
+  loginError?: string;
+  /** The logged-in characters, to share their skills. */
+  esiCharacters?: EsiCharacters;
+  /** A skill link the page opened with, to import. */
+  skillLink?: string;
+}
+
 /** The button to pick which character flies the fit, and the card it pops up. */
-export function Skills({ loginError }: { loginError?: string }) {
+export function Skills({ loginError, esiCharacters, skillLink }: SkillsProps) {
   const id = useId();
   const card = useRef<HTMLDialogElement>(null);
-  const { characters, current, select, login, refresh, remove } = useCharacters();
+  const { characters, current, select, login, refresh, remove, add } = useCharacters();
   const shown = characters.find((character) => character.id === current);
   const own = characters.filter((character) => character.login !== undefined);
-  const generic = characters.filter((character) => character.login === undefined);
+  const imported = characters.filter((character) => character.imported !== undefined);
+  const generic = characters.filter((character) => character.login === undefined && character.imported === undefined);
+  const [importing, setImporting] = useState(add === undefined ? undefined : skillLink);
+  const [sharing, setSharing] = useState<{ id: number; name: string }>();
+  const startImport =
+    add &&
+    (() => {
+      card.current?.hidePopover();
+      setImporting("");
+    });
 
   const [error, setError] = useState(loginError);
   const [open, setOpen] = useState(false);
@@ -45,6 +73,31 @@ export function Skills({ loginError }: { loginError?: string }) {
     if (loginError !== undefined) card.current?.showPopover();
   }, [loginError]);
 
+  useEffect(() => {
+    if (add === undefined) return;
+    const onPaste = (event: ClipboardEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.isContentEditable) return;
+      if (target instanceof Element && target.closest("input, textarea, select, dialog")) return;
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      if (findSkillLink(text) === undefined) return;
+      event.preventDefault();
+      setImporting(text.trim());
+    };
+    // A link opened in a tab already on the site only changes the hash.
+    const onHashChange = () => {
+      const link = takeSkillLink();
+      if (link !== undefined) setImporting(link);
+    };
+    // Before the item browser's listener, which opens pasted fits.
+    document.addEventListener("paste", onPaste, { capture: true });
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      document.removeEventListener("paste", onPaste, { capture: true });
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, [add]);
+
   const row = (character: CharacterChoice) => (
     <li key={character.id} className={character.id === current ? `${styles.row} ${styles.current}` : styles.row}>
       <button
@@ -58,7 +111,13 @@ export function Skills({ loginError }: { loginError?: string }) {
       >
         <span className={styles.name}>{character.name}</span>
         <small className={styles.detail}>
-          {character.login === undefined ? descriptions[character.name] : <Status login={character.login} now={now} />}
+          {character.login !== undefined ? (
+            <Status login={character.login} now={now} />
+          ) : character.imported !== undefined ? (
+            <Imported character={character.imported} now={now} />
+          ) : (
+            descriptions[character.name]
+          )}
         </small>
       </button>
       {character.id === current && <span className={styles.check}>✓</span>}
@@ -75,6 +134,20 @@ export function Skills({ loginError }: { loginError?: string }) {
             Allow saving
           </button>
         )}
+      {character.login?.status === "ready" && character.login.skills !== undefined && esiCharacters !== undefined && (
+        <button
+          type="button"
+          className={styles.refresh}
+          aria-label={`Share ${character.name}'s skills`}
+          title="Share skills"
+          onClick={() => {
+            card.current?.hidePopover();
+            setSharing({ id: Number(character.id), name: character.name });
+          }}
+        >
+          <ShareIcon />
+        </button>
+      )}
       {character.login !== undefined && character.login.status !== "expired" && (
         <button
           type="button"
@@ -87,12 +160,12 @@ export function Skills({ loginError }: { loginError?: string }) {
           <RefreshIcon />
         </button>
       )}
-      {character.login !== undefined && (
+      {(character.login !== undefined || character.imported !== undefined) && (
         <button
           type="button"
           className={styles.remove}
-          aria-label={`Log out ${character.name}`}
-          title="Log out"
+          aria-label={`${character.login === undefined ? "Remove" : "Log out"} ${character.name}`}
+          title={character.login === undefined ? "Remove" : "Log out"}
           onClick={() => remove(character.id)}
         >
           <CloseIcon />
@@ -133,8 +206,17 @@ export function Skills({ loginError }: { loginError?: string }) {
             <hr className={styles.rule} />
           </>
         )}
+        {imported.length > 0 && (
+          <>
+            <h2 className={styles.group}>Other characters</h2>
+            <ul className={styles.list}>{imported.map(row)}</ul>
+            <ImportButton onClick={startImport} />
+            <hr className={styles.rule} />
+          </>
+        )}
         <h2 className={styles.group}>Generic</h2>
         <ul className={styles.list}>{generic.map(row)}</ul>
+        {imported.length === 0 && add !== undefined && <ImportButton onClick={startImport} />}
         {own.length === 0 && login && (
           <>
             <hr className={styles.rule} />
@@ -147,6 +229,10 @@ export function Skills({ loginError }: { loginError?: string }) {
         )}
       </dialog>
       <span className={styles.separator} />
+      <ImportCharacter open={importing !== undefined} text={importing ?? ""} onClose={() => setImporting(undefined)} />
+      {esiCharacters !== undefined && (
+        <ShareSkills characters={esiCharacters} character={sharing} onClose={() => setSharing(undefined)} />
+      )}
     </>
   );
 }
@@ -219,12 +305,15 @@ function Status({ login, now }: { login: EsiCharacter; now: number }) {
   }
 }
 
-function ago(elapsed: number): string {
-  const seconds = Math.floor(elapsed / 1000);
-  if (seconds < 10) return "just now";
-  if (seconds < 60) return `${Math.floor(seconds / 10) * 10} sec ago`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
-  return `${Math.floor(minutes / (24 * 60))} d ago`;
+function ImportButton({ onClick }: { onClick: (() => void) | undefined }) {
+  if (onClick === undefined) return null;
+  return (
+    <button type="button" className={styles.add} onClick={onClick}>
+      + Import someone's skills
+    </button>
+  );
+}
+
+function Imported({ character, now }: { character: ImportedCharacter; now: number }) {
+  return `${character.characterId === undefined ? "Pasted" : "Shared"} ${ago(now - character.updated)}`;
 }

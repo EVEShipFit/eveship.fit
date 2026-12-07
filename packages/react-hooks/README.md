@@ -123,6 +123,28 @@ characters.loadAll();
 <EveShipFitProvider engine={engine} localFits={localFits} characters={characters} character={character}>
 ```
 
+To fly with someone else's skills, pass an `ImportedCharacters` to the provider; `useCharacters().add` adds one
+from a skill link or a skill list, and flies the fit with it. Imported characters are kept in `localStorage` and do
+not update; one from a link replaces the one of the same EVE character.
+
+Skill links use SkillQ's share format, so a link works on both sites: `https://eveship.fit/#skills:<characterId>/<data>`
+and `https://skillq.net/share/<characterId>#<data>`. `EsiCharacters.shareLink` makes one for a logged-in character,
+with its skill queue; `findSkillLink` finds one in pasted text, `skillLinkUrl` and `skillqUrl` give its address, and
+`readSkillLink` reads its skills, with what the queue finished since. Like SkillQ, it refuses links over 30 days
+old, and links whose signature no longer matches the character's corporation, which it asks ESI for.
+`parseSkillList` of `@eveshipfit/fitting` reads a list with a skill and its level on each line.
+
+```tsx
+const importedCharacters = new ImportedCharacters();
+const link = findSkillLink(pasted);
+if (link !== undefined) {
+  const shared = await readSkillLink(esi, link);
+  importedCharacters.add({ name: shared.name, characterId: shared.characterId, skills: shared.skills, updated: shared.shared });
+}
+
+<EveShipFitProvider engine={engine} importedCharacters={importedCharacters}>
+```
+
 ### Price
 
 `useFitPrice` gives the fit's estimated price in ISK, at the prices of the engine's `esi`; `undefined` without one, or until they are in. A type costs ESI's average price, else its adjusted price, else the price of the provider's `zkillboard`, asked only for what is fitted. Like `useAttribute`, it says whether a preview makes it `"better"` (cheaper) or `"worse"`. Its `items` list what the price adds up.

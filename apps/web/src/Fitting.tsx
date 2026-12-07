@@ -47,6 +47,7 @@ export function Fitting({ data, layout, skills, onScale }: FittingProps) {
       fit={data.fit}
       localFits={data.localFits}
       characters={data.characters}
+      importedCharacters={data.importedCharacters}
       character={data.character}
       beforeLogin={() => {
         if (data.fit.hasFit) keepFit(data.fit.getSnapshot().fit);
@@ -56,7 +57,11 @@ export function Fitting({ data, layout, skills, onScale }: FittingProps) {
       <ImagesProvider images={data.images}>
         <HologramProvider hologram={data.hologram}>
           <TextsProvider texts={data.texts}>
-            {skills !== null && createPortal(<Skills loginError={data.login.error} />, skills)}
+            {skills !== null &&
+              createPortal(
+                <Skills loginError={data.login.error} esiCharacters={data.characters} skillLink={data.skillLink} />,
+                skills,
+              )}
             {data.linkError !== undefined && (
               <div className={styles.contents} style={scale}>
                 <LinkError error={data.linkError} />

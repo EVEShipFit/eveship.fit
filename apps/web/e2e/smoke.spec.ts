@@ -49,6 +49,27 @@ test("No skills flags the skills the fit misses, also after a reload", async ({ 
   await expect(page.getByRole("button", { name: "Character All L0" })).toBeVisible({ timeout: 30_000 });
 });
 
+test("a pasted skill list flies the fit, also after a reload", async ({ page }) => {
+  await page.goto(RIFTER);
+  await expect(page.getByText("Rifter", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Character All L5" }).click();
+  await page.getByRole("button", { name: "+ Import someone's skills" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Import Character" });
+  await dialog
+    .getByRole("textbox", { name: /Paste a share link/ })
+    .fill("Spaceship Command 1\nMinmatar Frigate 1\nNot a skill 5");
+  await expect(dialog.getByText("2 skills found.")).toBeVisible();
+  await expect(dialog.getByText("Skipped, not a skill: Not a skill 5")).toBeVisible();
+  await dialog.getByRole("textbox", { name: "Name" }).fill("Newbro");
+  await dialog.getByRole("button", { name: "Add character" }).click();
+
+  await expect(page.getByRole("button", { name: "Character Newbro" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Missing Skills/ })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Character Newbro" })).toBeVisible({ timeout: 30_000 });
+});
+
 test("the UI scale defaults to 100%, and keeps what is picked after a reload", async ({ page }) => {
   await page.setViewportSize({ width: 2400, height: 1400 });
   await page.goto(RIFTER);

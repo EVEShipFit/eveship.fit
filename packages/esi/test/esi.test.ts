@@ -47,6 +47,24 @@ test("an error carries ESI's reason and status", async () => {
   });
 });
 
+test("a character's public information and corporation history need no login", async () => {
+  fetch.mockResolvedValueOnce(Response.json({ name: "Pilot", corporation_id: 1000001 }));
+  fetch.mockResolvedValueOnce(
+    Response.json([{ corporation_id: 1000001, record_id: 7, start_date: "2026-01-02T03:04:05Z" }]),
+  );
+
+  const character = await esi().character(90000001);
+  const history = await esi().characterCorporationHistory(90000001);
+
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+    "https://esi.evetech.net/characters/90000001",
+    "https://esi.evetech.net/characters/90000001/corporationhistory",
+  ]);
+  expect(fetch.mock.calls[0]![1]!.headers).not.toHaveProperty("Authorization");
+  expect(character).toMatchObject({ name: "Pilot", corporation_id: 1000001 });
+  expect(history[0]).toMatchObject({ corporation_id: 1000001, start_date: "2026-01-02T03:04:05Z" });
+});
+
 test("a mutated item by its type ID and item ID", async () => {
   fetch.mockResolvedValue(Response.json({ source_type_id: 3841, mutator_type_id: 47807, dogma_attributes: [] }));
 

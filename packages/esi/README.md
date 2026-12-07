@@ -38,6 +38,8 @@ const later = await sso.refresh(login.refreshToken);
 await sso.revoke(later.refreshToken);
 ```
 
+`character` and `characterCorporationHistory` give a character's public information, without a login.
+
 A failed login throws an `SsoError` with the OAuth `error`; `invalid_grant` means the refresh token is no longer valid.
 
 Every request goes to an unversioned route with a fixed `X-Compatibility-Date`. The user agent goes in both `User-Agent`

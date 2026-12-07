@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "vitest";
 
-import { missingSkills, typesInUse, type Engine, type Fit } from "../src/index.js";
+import { missingSkills, parseSkillList, typesInUse, type Engine, type Fit } from "../src/index.js";
 import { testEngine, typeIdOf } from "./engine.js";
 
 let engine: Engine;
@@ -63,4 +63,21 @@ test("the cargo needs no skills", () => {
     items: [{ type_id: emp, slot: { type: "cargo" }, quantity: 100, state: "offline" }],
   };
   expect(typesInUse(fit)).toEqual([rifter]);
+});
+
+test("a skill list reads a skill and its level from each line", () => {
+  const gunnery = typeIdOf(engine, "Gunnery");
+  const drones = typeIdOf(engine, "Drones");
+  const navigation = typeIdOf(engine, "Navigation");
+  const command = typeIdOf(engine, "Spaceship Command");
+  const list = parseSkillList(
+    engine.sde,
+    ["Gunnery 5", "drones: IV", "Navigation\tLevel 3", "Spaceship Command V (in training)"].join("\n"),
+  );
+  expect(list).toEqual({ skills: { [gunnery]: 5, [drones]: 4, [navigation]: 3, [command]: 5 }, unknown: [] });
+});
+
+test("a skill list skips headings and keeps the lines it cannot read", () => {
+  const list = parseSkillList(engine.sde, "Gunnery\n  Gunnery 2\r\n\nNot A Skill 4\nRifter 5\n");
+  expect(list).toEqual({ skills: { [typeIdOf(engine, "Gunnery")]: 2 }, unknown: ["Not A Skill 4", "Rifter 5"] });
 });
