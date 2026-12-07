@@ -56,6 +56,18 @@
   padding-left: calc(16 * var(--menu-unit));
 }
 
+.arrow {
+  flex: none;
+  height: calc(10 * var(--menu-unit));
+  margin: 0 calc(-8 * var(--menu-unit)) 0 auto;
+  padding-left: calc(16 * var(--menu-unit));
+  width: calc(10 * var(--menu-unit));
+}
+
+.menu > button[aria-expanded="true"] {
+  background: var(--esf-menu-hover);
+}
+
 .separator {
   border: none;
   border-top: var(--menu-unit) solid var(--esf-border);

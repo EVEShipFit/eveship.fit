@@ -132,6 +132,7 @@ export function HullsAndFits() {
 
   const fitMenu = (event: MouseEvent<HTMLElement>, { fit, kind, owners }: Listed) => {
     const deletable = owners.filter(canSaveFits);
+    const deleteFrom = (owner?: EsiCharacter) => () => setDeleting({ fit, owner });
     open(event, [
       { label: "Simulate Fitting", onSelect: () => store.replace(fit) },
       "separator",
@@ -149,13 +150,20 @@ export function HullsAndFits() {
       { label: "Copy as EFT", onSelect: () => copy(fit, "eft") },
       { label: "Copy as esf/1", onSelect: () => copy(fit, "esf") },
       "separator",
-      kind === "fits-browser" && { label: "Delete Fitting", onSelect: () => setDeleting({ fit, owner: undefined }) },
-      ...(owners.length === 1
-        ? deletable.map((owner) => ({ label: "Delete Fitting", onSelect: () => setDeleting({ fit, owner }) }))
-        : deletable.map((owner) => ({
-            label: `Delete from ${owner.name}`,
-            onSelect: () => setDeleting({ fit, owner }),
-          }))),
+      kind === "fits-browser" && { label: "Delete Fitting", onSelect: deleteFrom() },
+      owners.length === 1 && deletable.length === 1 && { label: "Delete Fitting", onSelect: deleteFrom(deletable[0]) },
+      owners.length > 1 && {
+        label: "Delete Fitting",
+        submenu: owners.map((owner) =>
+          canSaveFits(owner)
+            ? { label: `From ${owner.name}`, onSelect: deleteFrom(owner) }
+            : login !== undefined && {
+                label: `From ${owner.name}`,
+                note: owner.status === "expired" ? "Log in again" : "Allow saving",
+                onSelect: () => login(true),
+              },
+        ),
+      },
     ]);
   };
 

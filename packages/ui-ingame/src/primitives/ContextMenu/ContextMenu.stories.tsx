@@ -70,3 +70,63 @@ export const NothingToShow: Story = {
     await expect(canvas.queryByRole("menu")).toBeNull();
   },
 };
+
+/** An item with a submenu opens it on hover, click or the right arrow; the left arrow goes back. */
+export const Submenu: Story = {
+  args: {
+    entries: [
+      { label: "Simulate Fitting", onSelect: fn() },
+      {
+        label: "Delete Fitting",
+        submenu: [
+          { label: "From Kiwi Pilot", onSelect: fn() },
+          { label: "From Other Pilot", onSelect: fn() },
+          "separator",
+          { label: "From All", onSelect: fn() },
+        ],
+      },
+    ],
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    await fireEvent.contextMenu(canvas.getByRole("button", { name: "Right click me" }));
+    const opener = canvas.getByRole("menuitem", { name: "Delete Fitting" });
+    await expect(opener).toHaveAttribute("aria-haspopup", "menu");
+    await expect(opener).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.hover(opener);
+    const submenu = await waitFor(() => canvas.getByRole("menu", { name: "Delete Fitting" }));
+    await expect(opener).toHaveAttribute("aria-expanded", "true");
+    await expect(submenu).toBeVisible();
+    const box = submenu.getBoundingClientRect();
+    await expect(box.left).toBeGreaterThanOrEqual(canvas.getAllByRole("menu")[0]!.getBoundingClientRect().right - 1);
+
+    await userEvent.hover(canvas.getByRole("menuitem", { name: "Simulate Fitting" }));
+    await waitFor(() => expect(canvas.queryByRole("menu", { name: "Delete Fitting" })).toBeNull());
+
+    await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+    await waitFor(() => expect(canvas.getByRole("menuitem", { name: "From Kiwi Pilot" })).toHaveFocus());
+    await userEvent.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(canvas.queryByRole("menu", { name: "Delete Fitting" })).toBeNull());
+    await expect(opener).toHaveFocus();
+
+    await userEvent.keyboard("{Enter}{End}{Enter}");
+    const submenuEntries = (args.entries[1] as { submenu: { onSelect: () => void }[] }).submenu;
+    await expect(submenuEntries[3]!.onSelect).toHaveBeenCalledOnce();
+    await expect(submenuEntries[0]!.onSelect).not.toHaveBeenCalled();
+    await waitFor(() => expect(canvas.queryByRole("menu")).toBeNull());
+  },
+};
+
+/** A submenu with nothing in it leaves its item out. */
+export const EmptySubmenu: Story = {
+  args: {
+    entries: [
+      { label: "Show Info", onSelect: fn() },
+      { label: "Delete Fitting", submenu: [false, "separator"] },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await fireEvent.contextMenu(canvas.getByRole("button", { name: "Right click me" }));
+    await expect(canvas.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Show Info"]);
+  },
+};
