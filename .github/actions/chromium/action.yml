@@ -1,0 +1,24 @@
+name: Install Chromium
+description: Install Playwright's headless Chromium, cached per Playwright version.
+
+runs:
+  using: composite
+  steps:
+    - name: Find the Playwright version
+      id: version
+      shell: bash
+      run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Chromium
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.version.outputs.version }}-chromium-headless-shell
+
+    # Only the headless shell: Vitest and Playwright both run headless.
+    # No --with-deps: the runner image already has Chrome's system libraries, and apt is what made this step slow.
+    - name: Install Chromium
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm exec playwright install --only-shell chromium
