@@ -1,5 +1,11 @@
 # @eveshipfit/esi
 
+## 1.4.0
+
+### Minor Changes
+
+- Add `character` and `characterCorporationHistory`, a character's public information ([#376](https://github.com/EVEShipFit/eveship.fit/pull/376))
+
 ## 1.3.0
 
 ### Minor Changes

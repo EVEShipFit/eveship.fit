@@ -1,5 +1,17 @@
 # @eveshipfit/react-hooks
 
+## 2.11.0
+
+### Minor Changes
+
+- Fly fits with someone else's skills, imported from a SkillQ-compatible share link or a skill list ([#376](https://github.com/EVEShipFit/eveship.fit/pull/376))
+
+### Patch Changes
+
+- Updated dependencies [[`79401fa`](https://github.com/EVEShipFit/eveship.fit/commit/79401fa07b780bf5cea7f444ccf1d93400930c24), [`79401fa`](https://github.com/EVEShipFit/eveship.fit/commit/79401fa07b780bf5cea7f444ccf1d93400930c24)]:
+  - @eveshipfit/esi@1.4.0
+  - @eveshipfit/fitting@2.10.0
+
 ## 2.10.0
 
 ### Minor Changes
