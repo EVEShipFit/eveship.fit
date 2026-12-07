@@ -29,9 +29,12 @@ const SKILL_LINE = /^(.+?)(?:\s*[:=\t]\s*|\s+)(?:level\s*)?(0|1|2|3|4|5|i|ii|iii
  * Lines without a level, like headings, are skipped; text in brackets at the end of a line is left out.
  */
 export function parseSkillList(sde: Sde, text: string): SkillList {
-  const byName = new Map<string, number>();
+  // Unpublished skills, like Polaris, can be trained too; when names clash, the published one wins.
+  const byName = new Map<string, SdeType>();
   for (const type of sde.typesInCategory(Category.Skill)) {
-    if (type.published) byName.set(type.name.toLowerCase(), type.id);
+    const name = type.name.toLowerCase();
+    const existing = byName.get(name);
+    if (existing === undefined || (!existing.published && type.published)) byName.set(name, type);
   }
 
   const skills: Record<number, number> = {};
@@ -40,7 +43,7 @@ export function parseSkillList(sde: Sde, text: string): SkillList {
     const line = raw.replace(/\s*[([][^)\]]*[)\]]\s*$/, "").trim();
     const match = SKILL_LINE.exec(line);
     if (match === null) continue;
-    const skillId = byName.get(match[1]!.trim().toLowerCase());
+    const skillId = byName.get(match[1]!.trim().toLowerCase())?.id;
     if (skillId === undefined) {
       unknown.push(raw.trim());
       continue;
