@@ -1,5 +1,5 @@
 import type { Fit } from "@eveshipfit/fitting";
-import { useEngine, useFitSaving, type FitSavingValue } from "@eveshipfit/react-hooks";
+import { useEngine, useFitSaving, type EsiCharacter, type FitSavingValue } from "@eveshipfit/react-hooks";
 import { useId, useState, type ReactNode } from "react";
 
 import { Dialog } from "../../primitives/Dialog/Dialog";
@@ -7,14 +7,18 @@ import styles from "./ItemBrowser.module.css";
 
 const MAX_ESI_NAME = 50;
 
-interface SaveCallbacks {
+interface SaveOptions {
+  /** Saves to this character instead of where saves go. */
+  to?: EsiCharacter;
   /** The fit is about to be saved, with its final name. */
   onStart?: (fit: Fit) => void;
   onSaved?: () => void;
 }
 
-interface Job extends SaveCallbacks {
+interface Job extends Omit<SaveOptions, "to"> {
   fit: Fit;
+  /** The character to save to; undefined for the browser. */
+  to: EsiCharacter | undefined;
 }
 
 type Asking =
@@ -24,27 +28,27 @@ type Asking =
 
 /** Saves a fit to where saves go, asking what it needs first; render `dialog` once. */
 export function useSaveFit(): Pick<FitSavingValue, "characters" | "target" | "pick"> & {
-  save: (fit: Fit, callbacks?: SaveCallbacks) => void;
+  save: (fit: Fit, options?: SaveOptions) => void;
   saving: boolean;
   dialog: ReactNode;
 } {
   const engine = useEngine();
   const typeName = (typeId: number) => engine.sde.type(typeId)?.name ?? String(typeId);
-  const { characters, target, fits, pick, save: saveToTarget } = useFitSaving();
+  const { characters, target, fitsOf, pick, save: saveTo } = useFitSaving();
   const [asking, setAsking] = useState<Asking>();
   const [notice, setNotice] = useState<string>();
   const [saving, setSaving] = useState(false);
 
-  const finish = ({ fit, onStart, onSaved }: Job, replace = false) => {
+  const finish = ({ fit, to, onStart, onSaved }: Job, replace = false) => {
     setAsking(undefined);
     onStart?.(fit);
-    if (target === undefined) {
-      void saveToTarget(fit);
+    if (to === undefined) {
+      void saveTo(fit, false, "browser");
       onSaved?.();
       return;
     }
     setSaving(true);
-    saveToTarget(fit, replace)
+    saveTo(fit, replace, to.id)
       .then(
         () => onSaved?.(),
         (error: unknown) => {
@@ -56,9 +60,11 @@ export function useSaveFit(): Pick<FitSavingValue, "characters" | "target" | "pi
   };
 
   const askReplace = (job: Job) => {
-    const existing = fits.find((one) => one.ship.type_id === job.fit.ship.type_id && one.name === job.fit.name);
+    const existing = fitsOf(job.to?.id ?? "browser").find(
+      (one) => one.ship.type_id === job.fit.ship.type_id && one.name === job.fit.name,
+    );
     if (existing === undefined) return finish(job);
-    if (target === undefined) {
+    if (job.to === undefined) {
       if (JSON.stringify(existing) === JSON.stringify(job.fit)) return finish(job);
     } else if (JSON.stringify(engine.saveEsiFitting(existing)) === JSON.stringify(engine.saveEsiFitting(job.fit))) {
       setAsking(undefined);
@@ -71,7 +77,7 @@ export function useSaveFit(): Pick<FitSavingValue, "characters" | "target" | "pi
 
   const askMutated = (job: Job) => {
     const modules =
-      target === undefined
+      job.to === undefined
         ? []
         : job.fit.items.flatMap(({ type_id, mutation }) =>
             mutation === undefined ? [] : [`${typeName(type_id)} → ${typeName(mutation.base)}`],
@@ -80,19 +86,20 @@ export function useSaveFit(): Pick<FitSavingValue, "characters" | "target" | "pi
     else askReplace(job);
   };
 
-  const save = (fit: Fit, callbacks?: SaveCallbacks) => {
+  const save = (fit: Fit, options?: SaveOptions) => {
     if (saving) return;
-    if (target !== undefined && engine.saveEsiFitting(fit).items.length === 0) {
+    const job: Job = { ...options, fit, to: options?.to ?? target };
+    if (job.to !== undefined && engine.saveEsiFitting(fit).items.length === 0) {
       setNotice("EVE can't save an empty hull. Fit a module first.");
       return;
     }
-    const job = { fit, ...callbacks };
-    if (!fit.name || (target !== undefined && fit.name.length > MAX_ESI_NAME)) setAsking({ kind: "name", job });
+    if (!fit.name || (job.to !== undefined && fit.name.length > MAX_ESI_NAME)) setAsking({ kind: "name", job });
     else askMutated(job);
   };
 
   const close = () => setAsking(undefined);
   const name = asking?.job.fit.name;
+  const to = asking?.job.to;
 
   return {
     characters,
@@ -106,7 +113,7 @@ export function useSaveFit(): Pick<FitSavingValue, "characters" | "target" | "pi
           {asking?.kind === "name" && (
             <NameForm
               fit={asking.job.fit}
-              maxLength={target === undefined ? undefined : MAX_ESI_NAME}
+              maxLength={to === undefined ? undefined : MAX_ESI_NAME}
               onCancel={close}
               onSave={(named) => askMutated({ ...asking.job, fit: named })}
             />
@@ -123,16 +130,16 @@ export function useSaveFit(): Pick<FitSavingValue, "characters" | "target" | "pi
         </Dialog>
         <Dialog
           open={asking?.kind === "replace"}
-          title={target === undefined ? "Overwrite Fit?" : "Replace Fit?"}
+          title={to === undefined ? "Overwrite Fit?" : "Replace Fit?"}
           onClose={close}
         >
           <Confirm
             text={
-              target === undefined
+              to === undefined
                 ? `A fit named "${name}" is already saved for this hull. Overwrite it?`
-                : `${target.name} already has a fit named "${name}" for this hull. Replace it?`
+                : `${to.name} already has a fit named "${name}" for this hull. Replace it?`
             }
-            action={target === undefined ? "Overwrite" : "Replace"}
+            action={to === undefined ? "Overwrite" : "Replace"}
             onCancel={close}
             onConfirm={() => asking && finish(asking.job, true)}
           />

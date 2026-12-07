@@ -50,6 +50,12 @@
   width: calc(16 * var(--menu-unit));
 }
 
+.note {
+  color: var(--esf-text-muted);
+  margin-left: auto;
+  padding-left: calc(16 * var(--menu-unit));
+}
+
 .separator {
   border: none;
   border-top: var(--menu-unit) solid var(--esf-border);

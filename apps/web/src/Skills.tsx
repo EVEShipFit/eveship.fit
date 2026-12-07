@@ -28,7 +28,7 @@ const accessLevels = [
 
 const warnings = {
   expired: "Login expired",
-  failed: "Could not load skills",
+  failed: "Could not reach EVE",
 };
 
 export interface SkillsProps {

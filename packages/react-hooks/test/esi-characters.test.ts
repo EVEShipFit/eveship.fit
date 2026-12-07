@@ -189,6 +189,20 @@ test("a login returns before the skills are in", async () => {
   expect(store.list()[0]!.status).toBe("ready");
 });
 
+test("a character stays loading until its fittings are in", async () => {
+  const { promise, resolve } = Promise.withResolvers<CharacterFitting[]>();
+  esi.characterFittings.mockReturnValue(promise);
+  const store = characters();
+  await store.login();
+  await store.finishLogin("code", "state");
+  await vi.runAllTimersAsync();
+  expect(store.list()[0]).toMatchObject({ status: "loading", skills: { [GUNNERY]: 3 } });
+
+  resolve([]);
+  await vi.runAllTimersAsync();
+  expect(store.list()[0]!.status).toBe("ready");
+});
+
 test("skills the queue finished count as trained", async () => {
   esi.characterSkillQueue.mockResolvedValue([
     { skill_id: GUNNERY, finished_level: 4, queue_position: 0, finish_date: "2026-10-03T11:00:00Z" },
@@ -423,14 +437,14 @@ test("a fitting the engine cannot read is left out", async () => {
   expect(localFits.setCharacterFits).toHaveBeenCalledExactlyOnceWith(PILOT, new Map([[2, fit("Fleet Rifter")]]));
 });
 
-test("fittings that fail to load keep the fits from before", async () => {
+test("fittings that fail to load keep the fits from before, and mark the character failed", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   esi.characterFittings.mockRejectedValue(new Error("503"));
 
   const store = await loggedIn();
 
   expect(localFits.setCharacterFits).not.toHaveBeenCalled();
-  expect(store.list()[0]!.status).toBe("ready");
+  expect(store.list()[0]).toMatchObject({ status: "failed", skills: { [GUNNERY]: 3 } });
 });
 
 test("a login from before fittings were asked for cannot read them", async () => {
