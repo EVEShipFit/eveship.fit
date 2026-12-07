@@ -1,5 +1,16 @@
 # @eveshipfit/fitting
 
+## 2.10.0
+
+### Minor Changes
+
+- Add `parseSkillList`, which reads a skill and its level from each line ([#376](https://github.com/EVEShipFit/eveship.fit/pull/376))
+
+### Patch Changes
+
+- Updated dependencies [[`79401fa`](https://github.com/EVEShipFit/eveship.fit/commit/79401fa07b780bf5cea7f444ccf1d93400930c24)]:
+  - @eveshipfit/esi@1.4.0
+
 ## 2.9.2
 
 ### Patch Changes
