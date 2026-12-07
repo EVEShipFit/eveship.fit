@@ -184,8 +184,8 @@ export function HullsAndFits() {
           onPressedChange={setPersonalFits}
         />
         <FilterToggle icon="fits-corporation" label="Corporation Fittings" />
-        <FilterToggle icon="fits-alliance" label="Alliance Fittings" />
         <FilterToggle icon="fits-community" label="Community Fittings" />
+        <FilterToggle icon="fits-alliance" label="Alliance Fittings" />
         <FilterToggle
           icon="current-hull"
           label="Current Hull"
