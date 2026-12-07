@@ -1,0 +1,449 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fireEvent, waitFor, within } from "storybook/test";
+
+import { ItemBrowser } from "../ItemBrowser/ItemBrowser";
+import { ShipStatistics } from "../ShipStatistics/ShipStatistics";
+import { dragAndDrop, refuses } from "./dragAndDrop";
+import { FittingWindow } from "./FittingWindow";
+import { keepstar, nyx, rifter, types } from "./storyFits";
+
+const meta = {
+  component: FittingWindow,
+} satisfies Meta<typeof FittingWindow>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Anything dropped on the cargo hold goes in it, and drones on the drone bay; a charge nothing loads goes nowhere else. */
+export const DropOnBays: Story = {
+  args: { browser: <ItemBrowser /> },
+  parameters: { fit: { ship: { type_id: types.Tristan }, items: [] } },
+  play: async ({ canvas, userEvent }) => {
+    const hold = canvas.getByRole("button", { name: "Cargo Hold" });
+    const droneBay = canvas.getByRole("button", { name: "Drone Bay" });
+    const history = within(canvas.getByRole("group", { name: "Simulation History" }));
+    const step = () => history.getByRole("button", { current: true });
+    await userEvent.click(canvas.getByRole("tab", { name: "Modules" }));
+    const search = canvas.getByRole("searchbox", { name: "Search" });
+
+    await userEvent.type(search, "hobgoblin ii");
+    const hobgoblin = canvas.getByRole("button", { name: "Hobgoblin II" });
+    const dragged = new DataTransfer();
+    await fireEvent.dragStart(hobgoblin, { dataTransfer: dragged });
+    await waitFor(async () => {
+      await fireEvent.dragEnter(droneBay, { dataTransfer: dragged });
+      await expect(droneBay).toHaveTextContent("5.0/40.0m3");
+    });
+    await fireEvent.dragLeave(droneBay, { dataTransfer: dragged });
+    await expect(droneBay).toHaveTextContent("0.0/40.0m3");
+    await fireEvent.dragEnd(hobgoblin, { dataTransfer: dragged });
+
+    await dragAndDrop(canvas.getByRole("button", { name: "Hobgoblin II" }), droneBay);
+    await expect(droneBay).toHaveTextContent("5.0/40.0m3");
+    await dragAndDrop(canvas.getByRole("button", { name: "Hobgoblin II" }), hold);
+    await expect(step()).toHaveAccessibleName("3 of 3");
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "damage control ii");
+    const damageControl = canvas.getByRole("button", { name: "Damage Control II" });
+    await refuses(damageControl, droneBay);
+    await dragAndDrop(damageControl, hold);
+
+    await userEvent.click(canvas.getByRole("tab", { name: "Charges" }));
+    const chargeSearch = canvas.getByRole("searchbox", { name: "Search" });
+    await userEvent.type(chargeSearch, "emp s");
+    await userEvent.dblClick(canvas.getByRole("button", { name: "EMP S" }));
+    await expect(step()).toHaveAccessibleName("4 of 4");
+    await dragAndDrop(canvas.getByRole("button", { name: "EMP S" }), hold);
+    await expect(step()).toHaveAccessibleName("5 of 5");
+
+    await userEvent.click(hold);
+    const list = await canvas.findByRole("list", { name: "Cargo Hold" });
+    await expect(
+      within(list)
+        .getAllByRole("spinbutton")
+        .map((count) => count.getAttribute("aria-label")),
+    ).toEqual(["Number of Damage Control II", "Number of EMP S", "Number of Hobgoblin II"]);
+  },
+};
+
+/** Clicking the cargo hold lists what is in it, if anything; each count, removal and Remove All is one step. */
+export const CargoHold: Story = {
+  parameters: {
+    fit: {
+      ...rifter,
+      items: [
+        ...rifter.items,
+        { type_id: types["EMP S"], slot: { type: "cargo" }, quantity: 200, state: "offline" },
+        { type_id: types["Hobgoblin II"], slot: { type: "cargo" }, quantity: 2, state: "offline" },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const hold = canvas.getByRole("button", { name: "Cargo Hold" });
+    const history = within(canvas.getByRole("group", { name: "Simulation History" }));
+    await userEvent.click(hold);
+    const list = await canvas.findByRole("list", { name: "Cargo Hold" });
+    await expect(list).toBeVisible();
+    await expect(
+      within(list)
+        .getAllByRole("spinbutton")
+        .map((count) => [count.getAttribute("aria-label"), (count as HTMLInputElement).valueAsNumber]),
+    ).toEqual([
+      ["Number of EMP S", 200],
+      ["Number of Hobgoblin II", 2],
+      ["Number of Nanite Repair Paste", 30],
+    ]);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Hobgoblin II" }));
+    await expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    await expect(canvas.getByRole("button", { name: "Remove Nanite Repair Paste" })).toHaveFocus();
+    await expect(history.getByRole("button", { current: true })).toHaveAccessibleName("2 of 2");
+
+    const emp = canvas.getByRole("spinbutton", { name: "Number of EMP S" });
+    await userEvent.tripleClick(emp);
+    await userEvent.keyboard("50{Enter}");
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(emp).toHaveValue(51);
+    await expect(history.getByRole("button", { current: true })).toHaveAccessibleName("4 of 4");
+
+    await userEvent.tripleClick(emp);
+    await userEvent.keyboard("0{Enter}");
+    await userEvent.tripleClick(emp);
+    await userEvent.keyboard("70{Escape}");
+    await expect(emp).toHaveValue(51);
+    await userEvent.tripleClick(emp);
+    await userEvent.keyboard("60");
+    await userEvent.tab();
+    await expect(emp).toHaveValue(60);
+    await userEvent.click(emp);
+    await userEvent.click(canvas.getByRole("button", { name: "One fewer EMP S" }));
+    await expect(emp).toHaveValue(59);
+    await expect(history.getByRole("button", { current: true })).toHaveAccessibleName("6 of 6");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove All" }));
+    await expect(canvas.queryByRole("list", { name: "Cargo Hold" })).toBeNull();
+    await expect(hold).toHaveFocus();
+    await expect(hold).toHaveTextContent("0.0/140.0m3");
+    await expect(history.getByRole("button", { current: true })).toHaveAccessibleName("7 of 7");
+
+    await userEvent.click(hold);
+    await expect(await canvas.findByText("No Cargo Items Simulated")).toBeVisible();
+  },
+};
+
+/** Drones mutate per row of the bay; the window changes the drones selected in it. */
+export const MutateDrones: Story = {
+  parameters: {
+    fit: {
+      ship: { type_id: types.Tristan },
+      items: [{ type_id: types["Hobgoblin II"], slot: { type: "drone_bay" }, quantity: 3, state: "active" }],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const bay = canvas.getByRole("button", { name: "Drone Bay" });
+    await userEvent.click(bay);
+    const row = () => canvas.getByRole("listitem");
+    await fireEvent.contextMenu(row());
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Mutate" }));
+    const window = await canvas.findByRole("region", { name: "Mutate Hobgoblin II" });
+    await expect(window).toBeVisible();
+    await expect(within(window).getByText("Fitted · Drone Bay")).toBeVisible();
+
+    const chip = (index: number) => within(window).getByRole("button", { name: new RegExp(`^Drone ${index}`) });
+    await expect(chip(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(chip(3)).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(chip(2));
+    await expect(chip(1)).toHaveAttribute("aria-pressed", "false");
+    await expect(chip(2)).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(within(window).getByRole("button", { name: "Roll" }));
+    await waitFor(() => expect(chip(2)).not.toHaveTextContent(/^Drone 2\s*0%$/));
+    await expect(chip(1)).toHaveTextContent(/^Drone 1\s*0%$/);
+
+    await userEvent.keyboard("{Control>}");
+    await userEvent.click(chip(1));
+    await userEvent.keyboard("{/Control}");
+    await expect(chip(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(chip(3)).toHaveAttribute("aria-pressed", "false");
+
+    const setAll = () => canvas.getByRole("menuitem", { name: "Set All Drones to Selected" });
+    await userEvent.click(within(window).getByRole("button", { name: "More Rolls" }));
+    await expect(setAll()).toBeDisabled();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(chip(2));
+    await userEvent.click(within(window).getByRole("button", { name: "More Rolls" }));
+    await userEvent.click(setAll());
+    await waitFor(() => expect(chip(3)).not.toHaveTextContent(/^Drone 3\s*0%$/));
+    await expect(chip(1).textContent.slice("Drone 1".length)).toBe(chip(3).textContent.slice("Drone 3".length));
+
+    await userEvent.click(chip(1));
+    await userEvent.click(chip(1));
+    await expect(chip(3)).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(within(window).getByRole("button", { name: "More Rolls" }));
+    await userEvent.click(within(window).getByRole("menuitem", { name: "Best Roll" }));
+    await userEvent.click(within(window).getByRole("button", { name: "Close" }));
+
+    await userEvent.click(bay);
+    await expect(row()).toHaveTextContent("Mutated Hobgoblin II");
+    await fireEvent.contextMenu(row());
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Remove Mutation" }));
+    await waitFor(() => expect(row()).not.toHaveTextContent("Mutated"));
+  },
+};
+
+export const DroneTooltip: Story = {
+  parameters: {
+    fit: {
+      ship: { type_id: types.Tristan },
+      items: [{ type_id: types["Hobgoblin II"], slot: { type: "drone_bay" }, quantity: 2, state: "active" }],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Drone Bay" }));
+    const range = canvas.getByText("Optimal range within 2,625 m");
+    await userEvent.hover(canvas.getByRole("group", { name: "Active Hobgoblin II" }));
+    await expect(range).not.toBeVisible();
+    await userEvent.hover(canvas.getByRole("listitem").querySelector<HTMLElement>("[draggable=true]")!);
+    await expect(range).toBeVisible();
+  },
+};
+
+/** Clicking the drone bay lists its drones, with boxes for how many are active; each change is one step. */
+export const DroneBay: Story = {
+  parameters: {
+    fit: {
+      ship: { type_id: types.Tristan },
+      items: [
+        { type_id: types["Warrior II"], slot: { type: "drone_bay" }, quantity: 2, state: "active" },
+        { type_id: types["Hobgoblin II"], slot: { type: "drone_bay" }, quantity: 1, state: "active" },
+        { type_id: types["Hobgoblin II"], slot: { type: "drone_bay" }, quantity: 2, state: "offline" },
+        { type_id: types["Hammerhead II"], slot: { type: "drone_bay" }, quantity: 3, state: "offline" },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const bay = canvas.getByRole("button", { name: "Drone Bay" });
+    const history = within(canvas.getByRole("group", { name: "Simulation History" }));
+    const step = () => history.getByRole("button", { current: true });
+    const header = () => canvas.getByText(/^Active drones:/);
+    await userEvent.click(bay);
+    const list = await canvas.findByRole("list", { name: "Drone Bay" });
+    await expect(list).toBeVisible();
+    await expect(header()).toHaveTextContent("Active drones: 3 / 5");
+    await expect(canvas.getByRole("spinbutton", { name: "Number of Hobgoblin II" })).toHaveValue(3);
+    await expect(canvas.getByRole("spinbutton", { name: "Number of Warrior II" })).toHaveValue(2);
+
+    const hobgoblins = within(canvas.getByRole("group", { name: "Active Hobgoblin II" }));
+    const boxes = () => hobgoblins.getAllByRole("button").map((box) => box.dataset.state);
+    await expect(boxes()).toEqual(["active", "open", "open", "none", "none"]);
+    await expect(hobgoblins.getByRole("button", { pressed: true })).toHaveAccessibleName("1 active");
+    const hammerheads = within(canvas.getByRole("group", { name: "Active Hammerhead II" }));
+    await expect(hammerheads.getAllByRole("button").map((box) => box.dataset.state)).toEqual([
+      "open",
+      "over",
+      "over",
+      "none",
+      "none",
+    ]);
+    await expect(hammerheads.getByRole("button", { name: "1 active" })).toBeEnabled();
+    await expect(hammerheads.getByRole("button", { name: "2 active" })).toBeDisabled();
+
+    await userEvent.click(hobgoblins.getByRole("button", { name: "3 active" }));
+    await expect(boxes()).toEqual(["active", "active", "active", "none", "none"]);
+    await expect(hobgoblins.getByRole("button", { pressed: true })).toHaveAccessibleName("3 active");
+    await expect(header()).toHaveTextContent("Active drones: 5 / 5");
+    await expect(step()).toHaveAccessibleName("2 of 2");
+
+    await userEvent.click(hobgoblins.getByRole("button", { name: "3 active" }));
+    await expect(boxes()).toEqual(["active", "active", "open", "none", "none"]);
+    await expect(step()).toHaveAccessibleName("3 of 3");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Warrior II" }));
+    await expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    await expect(canvas.getByRole("button", { name: "Remove Hobgoblin II" })).toHaveFocus();
+    await expect(header()).toHaveTextContent("Active drones: 2 / 5");
+    await expect(step()).toHaveAccessibleName("4 of 4");
+
+    const count = canvas.getByRole("spinbutton", { name: "Number of Hobgoblin II" });
+    await userEvent.tripleClick(count);
+    await userEvent.keyboard("6{Enter}");
+    await expect(count).toHaveValue(6);
+    await expect(header()).toHaveTextContent("Active drones: 5 / 5");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(count).toHaveValue(5);
+    await expect(step()).toHaveAccessibleName("6 of 6");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove All" }));
+    await userEvent.click(bay);
+    await expect(await canvas.findByText("No Drones Simulated")).toBeVisible();
+  },
+};
+
+/** Service modules go in a row below the wheel; the ammo hold has no limit, and fighters go in the fighter bay. */
+export const Keepstar: Story = {
+  args: { statistics: <ShipStatistics /> },
+  parameters: { fit: keepstar },
+  play: async ({ canvas, userEvent }) => {
+    const services = canvas.getAllByRole("button", { name: /^Standup (Market Hub|Cloning Center) I/ });
+    await expect(services.map((service) => service.getAttribute("aria-label"))).toEqual([
+      "Standup Market Hub I, online",
+      "Standup Cloning Center I, offline",
+    ]);
+    await expect(canvas.getByRole("group", { name: "Structure Services" }).children).toHaveLength(8);
+    await expect(canvas.getByRole("button", { name: "Ammo Hold" })).toHaveTextContent("8.0/0.0m3");
+    await expect(canvas.getByRole("button", { name: "Ammo Hold" })).not.toHaveAttribute("data-over");
+    await expect(canvas.getByRole("button", { name: "Fighter Bay" })).toHaveTextContent("18,000.0/400,000.0m3");
+    await expect(canvas.queryByRole("button", { name: "Cargo Hold" })).toBeNull();
+    await expect(canvas.queryByRole("img", { name: /^Fitting/ })).toBeNull();
+    const history = canvas.getByRole("group", { name: "Simulation History" }).getBoundingClientRect();
+    const rack = canvas.getByRole("group", { name: "Structure Services" }).getBoundingClientRect();
+    await expect(history.top).toBeGreaterThanOrEqual(rack.bottom);
+    const wheel = canvas.getByRole("region", { name: "Fitting" }).getBoundingClientRect();
+    await expect(rack.left + rack.width / 2).toBeCloseTo(wheel.left + wheel.width / 2, 0);
+    await expect(canvas.getByRole("region", { name: "Fitting Window" }).getBoundingClientRect().height).toBe(694);
+
+    await userEvent.hover(services[1]!);
+    await expect(canvas.getByText("Offline Passive Module")).toBeVisible();
+    await userEvent.click(services[1]!);
+    await expect(canvas.getByRole("button", { name: "Standup Cloning Center I, online" })).toBeInTheDocument();
+    const actions = within(canvas.getByRole("group", { name: "Standup Market Hub I" }));
+    services[0]!.focus();
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(actions.getByRole("button", { name: "Put Offline" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    canvas.getByRole("button", { name: "Standup Market Hub I, offline" }).focus();
+    await userEvent.tab();
+    await expect(actions.getByRole("button", { name: "Unfit Module" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.queryByRole("button", { name: /^Standup Market Hub I/ })).toBeNull();
+
+    const steps = within(canvas.getByRole("group", { name: "Simulation History" }));
+    await expect(steps.getByRole("button", { current: true })).toHaveAccessibleName("4 of 4");
+  },
+};
+
+/** Dragging a service module to a service slot fits it there, and moves a fitted one. */
+export const DragServiceModule: Story = {
+  args: { browser: <ItemBrowser /> },
+  parameters: { fit: { ship: { type_id: types.Keepstar }, items: [] } },
+  play: async ({ canvas, userEvent }) => {
+    const slots = () => canvas.getByRole("group", { name: "Structure Services" }).children;
+    await userEvent.click(canvas.getByRole("tab", { name: "Modules" }));
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "standup market hub i");
+
+    await dragAndDrop(await canvas.findByRole("button", { name: "Standup Market Hub I" }), slots()[3]!);
+    await expect(slots()[3]!).toHaveAttribute("data-state", "online");
+
+    await dragAndDrop(canvas.getByRole("button", { name: "Standup Market Hub I, online" }), slots()[5]!);
+    await expect(slots()[3]!).toHaveAttribute("data-state", "empty");
+    await expect(slots()[5]!).toHaveAttribute("data-state", "online");
+  },
+};
+
+/** The squadrons in the fighter tubes, full or not. */
+export const FighterSquadrons: Story = {
+  args: { statistics: <ShipStatistics /> },
+  parameters: {
+    fit: {
+      ship: { type_id: types.Keepstar },
+      items: [
+        { type_id: types["Standup Templar I"], slot: { type: "fighter_tube", index: 0 }, quantity: 9, state: "online" },
+        { type_id: types["Standup Templar I"], slot: { type: "fighter_tube", index: 1 }, quantity: 4, state: "online" },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region", { name: "Fighters" })).toHaveTextContent(
+      "1 Full Squadrons1 Partial Squadrons",
+    );
+  },
+};
+
+/** A carrier has a fighter bay for a drone bay: its tubes above what is in it; each change is one step. */
+export const FighterBay: Story = {
+  args: { statistics: <ShipStatistics /> },
+  parameters: { fit: nyx },
+  play: async ({ canvas, userEvent }) => {
+    const bay = canvas.getByRole("button", { name: "Fighter Bay" });
+    const step = () =>
+      within(canvas.getByRole("group", { name: "Simulation History" })).getByRole("button", { current: true });
+    await expect(canvas.queryByRole("button", { name: "Drone Bay" })).toBeNull();
+    await expect(bay).toHaveTextContent("24,000.0/137,500.0m3");
+    await expect(canvas.getByRole("region", { name: "Fighters" })).toHaveTextContent(
+      "1 Full Squadrons1 Partial Squadrons",
+    );
+
+    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+    const tubes = await canvas.findByRole("group", { name: "Fighter Tubes" });
+    await expect(tubes).toBeVisible();
+    await expect(canvas.getByLabelText("Light Fighters: 0 of 3")).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Heavy Fighters: 2 of 4")).toBeInTheDocument();
+    await expect(canvas.queryByLabelText(/^Support Fighters/)).toBeNull();
+    await expect([...tubes.children].map((tube) => tube.getAttribute("data-state"))).toEqual([
+      "launched",
+      "open",
+      "launched",
+      "open",
+      "open",
+    ]);
+    await expect(
+      within(canvas.getByRole("list", { name: "Fighter Bay" }))
+        .getAllByRole("spinbutton")
+        .map((count) => [count.getAttribute("aria-label"), (count as HTMLInputElement).valueAsNumber]),
+    ).toEqual([
+      ["Number of Gungnir II", 6],
+      ["Number of Templar II", 12],
+    ]);
+
+    await userEvent.click(canvas.getByRole("button", { name: "One more Cyclops II" }));
+    await expect(within(tubes).getAllByRole("meter")[1]).toHaveAttribute("aria-valuetext", "4 of 6");
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Antaeus II" }));
+    await expect(tubes.children[0]).toHaveAttribute("data-state", "open");
+    await expect(canvas.getByLabelText("Heavy Fighters: 1 of 4")).toBeInTheDocument();
+    await expect(step()).toHaveAccessibleName("3 of 3");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove All" }));
+    await expect(step()).toHaveAccessibleName("4 of 4");
+    await userEvent.click(bay);
+    await expect(await canvas.findByText("No Fighters Simulated in Fighter Bay")).toBeVisible();
+    await expect([...tubes.children].map((tube) => tube.getAttribute("data-state"))).toEqual([
+      "open",
+      "open",
+      "open",
+      "open",
+      "open",
+    ]);
+    await expect(canvas.queryByRole("button", { name: "Remove All" })).toBeNull();
+  },
+};
+
+/** Hovering a fighter shows it in the tube it would launch from; dropping it on a tube launches it there. */
+export const LaunchFighters: Story = {
+  args: { browser: <ItemBrowser /> },
+  parameters: { fit: { ship: { type_id: types.Nyx }, items: [] } },
+  play: async ({ canvas, userEvent }) => {
+    const bay = canvas.getByRole("button", { name: "Fighter Bay" });
+    await userEvent.click(canvas.getByRole("tab", { name: "Modules" }));
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "cyclops ii");
+    const cyclops = await canvas.findByRole("button", { name: "Cyclops II" });
+
+    await userEvent.click(bay);
+    const tubes = await canvas.findByRole("group", { name: "Fighter Tubes" });
+    await userEvent.hover(cyclops);
+    await expect(tubes.children[0]).toHaveAttribute("data-preview");
+    await userEvent.unhover(cyclops);
+    await expect(tubes.children[0]).toHaveAttribute("data-state", "open");
+
+    await dragAndDrop(cyclops, tubes.children[3]!);
+    await expect(tubes.children[3]).toHaveAttribute("data-state", "launched");
+    await dragAndDrop(canvas.getByRole("button", { name: "Cyclops II" }), bay);
+    await userEvent.dblClick(canvas.getByRole("button", { name: "Cyclops II" }));
+    await expect(tubes.children[0]).toHaveAttribute("data-state", "launched");
+    if (!tubes.closest("[popover]")!.matches(":popover-open")) await userEvent.click(bay);
+    await expect(await canvas.findByRole("spinbutton", { name: "Number of Cyclops II" })).toHaveValue(6);
+  },
+};
