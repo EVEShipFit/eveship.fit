@@ -54,8 +54,8 @@ function ShareForm({ characters, character }: { characters: EsiCharacters; chara
   return (
     <div className={styles.form}>
       <p className={styles.hint}>
-        Anyone with this link can see {character.name}'s skills as they are now, and fly fits with them. The link works
-        for 30 days, on EVEShip.fit and on SkillQ.
+        Anyone with this link can see {character.name}'s skills as they are now. The link works for 30 days, on
+        EVEShip.fit and on SkillQ.
       </p>
       <label htmlFor={id} className={styles.visuallyHidden}>
         Link
