@@ -2,7 +2,13 @@ import { EsiError, SsoError, type CharacterFitting, type Esi, type Sso, type Sso
 import type { Engine, Fit } from "@eveshipfit/fitting";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 
-import { EsiCharacters, type CharacterLocks, type CharacterStorage, type LocalFits } from "../src/index.js";
+import {
+  EsiCharacters,
+  readSkillLink,
+  type CharacterLocks,
+  type CharacterStorage,
+  type LocalFits,
+} from "../src/index.js";
 
 const PILOT = 90000001;
 const RIFTER = 587;
@@ -207,6 +213,84 @@ test("the queue does not raise a skill an Alpha clone is capped at", async () =>
   const store = await loggedIn();
 
   expect(store.list()[0]!.skills).toEqual({ [GUNNERY]: 4 });
+});
+
+test("a share link has the skills and what is left of the queue", async () => {
+  esi.characterSkills.mockResolvedValue({
+    skills: [{ skill_id: GUNNERY, active_skill_level: 3, trained_skill_level: 3, skillpoints_in_skill: 0 }],
+    total_sp: 250000,
+  });
+  esi.characterSkillQueue.mockResolvedValue([
+    {
+      skill_id: GUNNERY,
+      finished_level: 4,
+      queue_position: 0,
+      start_date: "2026-10-03T11:00:00Z",
+      finish_date: "2026-10-04T00:00:00Z",
+    },
+  ]);
+  const publicEsi = {
+    character: vi.fn<Esi["character"]>(async () => ({ name: "Pilot", corporation_id: 1000001, birthday: "" })),
+    characterCorporationHistory: vi.fn<Esi["characterCorporationHistory"]>(async () => [
+      { corporation_id: 1000001, record_id: 1, start_date: "2026-01-01T00:00:00Z" },
+    ]),
+  };
+  Object.assign(esi, publicEsi);
+  const store = await loggedIn();
+
+  const link = await store.shareLink(PILOT);
+
+  expect(link.characterId).toBe(PILOT);
+  expect(link.data.split(".")[2]).toBe((250000).toString(36));
+  const now = Date.now();
+  await expect(readSkillLink(esi as unknown as Esi, link, now)).resolves.toMatchObject({ skills: { [GUNNERY]: 3 } });
+  await expect(readSkillLink(esi as unknown as Esi, link, now + 86_400_000)).resolves.toMatchObject({
+    skills: { [GUNNERY]: 4 },
+  });
+});
+
+test("a share link counts what finished since loading, but not what an Alpha clone cannot use", async () => {
+  esi.characterSkills.mockResolvedValue({
+    skills: [
+      { skill_id: GUNNERY, active_skill_level: 3, trained_skill_level: 3, skillpoints_in_skill: 0 },
+      { skill_id: NAVIGATION, active_skill_level: 2, trained_skill_level: 4, skillpoints_in_skill: 0 },
+    ],
+    total_sp: 0,
+  });
+  esi.characterSkillQueue.mockResolvedValue([
+    {
+      skill_id: GUNNERY,
+      finished_level: 4,
+      queue_position: 0,
+      start_date: "2026-10-03T11:00:00Z",
+      finish_date: "2026-10-03T13:00:00Z",
+    },
+    {
+      skill_id: NAVIGATION,
+      finished_level: 5,
+      queue_position: 1,
+      start_date: "2026-10-03T13:00:00Z",
+      finish_date: "2026-10-03T14:00:00Z",
+    },
+  ]);
+  Object.assign(esi, {
+    character: vi.fn<Esi["character"]>(async () => ({ name: "Pilot", corporation_id: 1000001, birthday: "" })),
+    characterCorporationHistory: vi.fn<Esi["characterCorporationHistory"]>(async () => [
+      { corporation_id: 1000001, record_id: 1, start_date: "2026-01-01T00:00:00Z" },
+    ]),
+  });
+  const store = await loggedIn();
+  vi.setSystemTime(new Date("2026-10-03T15:00:00Z"));
+
+  const link = await store.shareLink(PILOT);
+
+  await expect(readSkillLink(esi as unknown as Esi, link)).resolves.toMatchObject({
+    skills: { [GUNNERY]: 4, [NAVIGATION]: 2 },
+  });
+});
+
+test("a character without skills yet cannot be shared", async () => {
+  await expect(characters().shareLink(PILOT)).rejects.toThrow("not loaded");
 });
 
 test("skills load without the queue when it fails", async () => {

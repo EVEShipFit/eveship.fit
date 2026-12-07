@@ -7,6 +7,7 @@ import { createContext, useContext, type Context, type Dispatch, type SetStateAc
 
 import type { DamageProfiles } from "./damage-profiles.js";
 import type { EsiCharacters } from "./esi-characters.js";
+import type { ImportedCharacters } from "./imported-characters.js";
 import type { FitOwner, LocalFits } from "./local-fits.js";
 
 export type DragItem =
@@ -112,6 +113,7 @@ export const CharacterContext = createContext<CharacterState | undefined>(undefi
 export const DamageProfileContext = createContext<DamageProfileState | undefined>(undefined);
 export const DamageProfilesContext = createContext<DamageProfiles | undefined>(undefined);
 export const EsiCharactersContext = createContext<EsiCharacters | undefined>(undefined);
+export const ImportedCharactersContext = createContext<ImportedCharacters | undefined>(undefined);
 export const LocalFitsContext = createContext<LocalFits | undefined>(undefined);
 export const ImagesContext = createContext<Images | undefined>(undefined);
 export const HologramContext = createContext<Hologram | undefined>(undefined);

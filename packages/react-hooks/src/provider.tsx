@@ -13,6 +13,7 @@ import {
   EngineContext,
   EsiCharactersContext,
   FitContext,
+  ImportedCharactersContext,
   LocalFitsContext,
   MutateContext,
   PreviewContext,
@@ -26,6 +27,7 @@ import {
 } from "./context.js";
 import { DamageProfiles } from "./damage-profiles.js";
 import type { EsiCharacters } from "./esi-characters.js";
+import type { ImportedCharacters } from "./imported-characters.js";
 import { ALL_SKILLS_V, useFlyCharacter } from "./hooks/characters.js";
 import { useApplyDamageProfile } from "./hooks/damage-profiles.js";
 import { LocalFits, type FitOwner } from "./local-fits.js";
@@ -40,6 +42,8 @@ export interface EveShipFitProviderProps {
   localFits?: LocalFits;
   /** Characters logged in through EVE's login. */
   characters?: EsiCharacters;
+  /** Characters imported from a share link or a skill list. */
+  importedCharacters?: ImportedCharacters;
   /** Who flies the fit at first, as `useCharacters` lists it; All L5 when left out. */
   character?: string;
   /** Called just before the browser leaves for EVE's login. */
@@ -56,6 +60,7 @@ export function EveShipFitProvider({
   fit,
   localFits,
   characters,
+  importedCharacters,
   character: firstCharacter,
   beforeLogin,
   damageProfiles,
@@ -86,7 +91,7 @@ export function EveShipFitProvider({
   const [mutating, setMutating] = useState<ShownMutation>();
   const [character, setCharacter] = useState(firstCharacter ?? ALL_SKILLS_V);
   const [saveTo, setSaveTo] = useState<FitOwner>();
-  useFlyCharacter(engine, fit ?? ownFit, characters, character, firstCharacter !== undefined);
+  useFlyCharacter(engine, fit ?? ownFit, characters, importedCharacters, character, firstCharacter !== undefined);
   const [damageProfile, setDamageProfile] = useState<string>();
   useApplyDamageProfile(fit ?? ownFit, damageProfiles ?? ownDamageProfiles, damageProfile);
 
@@ -95,25 +100,29 @@ export function EveShipFitProvider({
       <FitContext value={fit ?? ownFit}>
         <LocalFitsContext value={localFits ?? ownLocalFits}>
           <EsiCharactersContext value={characters}>
-            <CharacterContext value={{ current: character, setCurrent: setCharacter, beforeLogin, saveTo, setSaveTo }}>
-              <PreviewContext value={previewState}>
-                <DragContext value={{ dragging, setDragging }}>
-                  <BrowseContext value={{ request: browse, setRequest: setBrowse }}>
-                    <RefusalContext value={{ refusal, setRefusal }}>
-                      <InfoContext value={{ shown: info, setShown: setInfo }}>
-                        <MutateContext value={{ shown: mutating, setShown: setMutating }}>
-                          <DamageProfilesContext value={damageProfiles ?? ownDamageProfiles}>
-                            <DamageProfileContext value={{ current: damageProfile, setCurrent: setDamageProfile }}>
-                              <ZKillboardContext value={zkillboard}>{children}</ZKillboardContext>
-                            </DamageProfileContext>
-                          </DamageProfilesContext>
-                        </MutateContext>
-                      </InfoContext>
-                    </RefusalContext>
-                  </BrowseContext>
-                </DragContext>
-              </PreviewContext>
-            </CharacterContext>
+            <ImportedCharactersContext value={importedCharacters}>
+              <CharacterContext
+                value={{ current: character, setCurrent: setCharacter, beforeLogin, saveTo, setSaveTo }}
+              >
+                <PreviewContext value={previewState}>
+                  <DragContext value={{ dragging, setDragging }}>
+                    <BrowseContext value={{ request: browse, setRequest: setBrowse }}>
+                      <RefusalContext value={{ refusal, setRefusal }}>
+                        <InfoContext value={{ shown: info, setShown: setInfo }}>
+                          <MutateContext value={{ shown: mutating, setShown: setMutating }}>
+                            <DamageProfilesContext value={damageProfiles ?? ownDamageProfiles}>
+                              <DamageProfileContext value={{ current: damageProfile, setCurrent: setDamageProfile }}>
+                                <ZKillboardContext value={zkillboard}>{children}</ZKillboardContext>
+                              </DamageProfileContext>
+                            </DamageProfilesContext>
+                          </MutateContext>
+                        </InfoContext>
+                      </RefusalContext>
+                    </BrowseContext>
+                  </DragContext>
+                </PreviewContext>
+              </CharacterContext>
+            </ImportedCharactersContext>
           </EsiCharactersContext>
         </LocalFitsContext>
       </FitContext>

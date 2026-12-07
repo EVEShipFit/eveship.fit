@@ -1,13 +1,17 @@
-import type { EsiCharacters } from "@eveshipfit/react-hooks";
+import type { EsiCharacters, ImportedCharacters } from "@eveshipfit/react-hooks";
 
 const KEY = "eveshipfit.character";
 const CAN_SAVE_KEY = "eveshipfit.login-can-save";
 
-/** The character last picked, as `useCharacters` lists it; undefined when it is no longer logged in. */
-export function keptCharacter(characters: EsiCharacters | undefined): string | undefined {
+/** The character last picked, as `useCharacters` lists it; undefined when it is no longer logged in or imported. */
+export function keptCharacter(
+  characters: EsiCharacters | undefined,
+  imported: ImportedCharacters | undefined,
+): string | undefined {
   try {
     const kept = localStorage.getItem(KEY);
     if (kept === null) return undefined;
+    if (kept.includes(":")) return imported?.list().some((character) => character.id === kept) ? kept : undefined;
     if (!/^\d+$/.test(kept)) return kept;
     return characters?.list().some((character) => String(character.id) === kept) ? kept : undefined;
   } catch (error) {

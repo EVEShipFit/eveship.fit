@@ -11,6 +11,7 @@ import {
 import type { Character, Engine, Fit } from "@eveshipfit/fitting";
 
 import type { LocalFits } from "./local-fits.js";
+import { writeSkillLink, type SkillLink } from "./skill-links.js";
 
 /** The part of the Web Storage API this needs. */
 export type CharacterStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -59,6 +60,9 @@ interface Stored {
   refreshToken: string | undefined;
   scopes?: readonly string[];
   skills?: Record<number, number>;
+  /** The skill queue when `skills` were loaded. */
+  queue?: SkillQueueEntry[];
+  totalSp?: number;
   updated?: number;
   /** When a fitting was last saved or deleted, in milliseconds since the epoch. */
   fitsChanged?: number;
@@ -233,6 +237,24 @@ export class EsiCharacters {
     });
   }
 
+  /** A link to the character's skills and skill queue, as last loaded; anyone with it can see them for 30 days. */
+  async shareLink(id: number): Promise<SkillLink> {
+    const character = this.#read().find((one) => one.id === id);
+    if (character?.skills === undefined) throw new Error("This character's skills are not loaded yet");
+    const now = Date.now();
+    const skills = { ...character.skills };
+    for (const { skill_id, finished_level, finish_date } of character.queue ?? []) {
+      if (finish_date !== undefined && Date.parse(finish_date) <= now) {
+        skills[skill_id] = Math.max(skills[skill_id] ?? 0, finished_level);
+      }
+    }
+    return writeSkillLink(
+      this.#esi,
+      { characterId: id, skills, queue: character.queue, totalSp: character.totalSp },
+      now,
+    );
+  }
+
   /** Forgets the character and its fittings, and revokes its login at EVE. */
   remove(id: number) {
     const refreshToken = this.#stored.find((character) => character.id === id)?.refreshToken;
@@ -320,7 +342,20 @@ export class EsiCharacters {
       ]);
       const now = Date.now();
       this.#status.delete(characterId);
-      this.#update(characterId, { skills: trainedLevels(skills, queue, now), updated: now });
+      this.#update(characterId, {
+        skills: trainedLevels(skills, queue, now),
+        queue: uncappedQueue(skills, queue).map(
+          ({ skill_id, finished_level, queue_position, start_date, finish_date }) => ({
+            skill_id,
+            finished_level,
+            queue_position,
+            start_date,
+            finish_date,
+          }),
+        ),
+        totalSp: skills.total_sp,
+        updated: now,
+      });
     } catch (error) {
       console.error(error);
       this.#setStatus(characterId, "failed");
@@ -392,6 +427,14 @@ function fitOf(engine: Engine, fitting: CharacterFitting, character: Character):
     console.error(error);
     return [];
   }
+}
+
+/** The queue without the skills an Alpha clone cannot train further. */
+function uncappedQueue({ skills }: CharacterSkills, queue: readonly SkillQueueEntry[]): SkillQueueEntry[] {
+  const capped = new Set(
+    skills.filter((skill) => skill.active_skill_level < skill.trained_skill_level).map((skill) => skill.skill_id),
+  );
+  return queue.filter((entry) => !capped.has(entry.skill_id));
 }
 
 /** The level of every skill, counting what the queue finished since the character was last in game. */

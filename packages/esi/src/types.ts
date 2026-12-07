@@ -51,6 +51,22 @@ export interface MarketPrice {
   adjusted_price?: number;
 }
 
+/** A character's public information, as `GET /characters/{character_id}` gives it. */
+export interface CharacterInfo {
+  name: string;
+  corporation_id: number;
+  alliance_id?: number;
+  birthday: string;
+}
+
+/** A corporation a character was in, as `GET /characters/{character_id}/corporationhistory` gives it. */
+export interface CorporationHistoryEntry {
+  corporation_id: number;
+  record_id: number;
+  start_date: string;
+  is_deleted?: boolean;
+}
+
 /** A character's skills, as `GET /characters/{character_id}/skills` gives it. */
 export interface CharacterSkills {
   skills: CharacterSkill[];

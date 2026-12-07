@@ -66,7 +66,7 @@
   position-anchor: --skills;
   position-area: bottom span-left;
   position-try-fallbacks: flip-inline;
-  width: 320px;
+  width: 340px;
 }
 
 .error {

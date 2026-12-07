@@ -1,4 +1,11 @@
-export { allSkills, missingSkills, typesInUse, type MissingSkill } from "./character.js";
+export {
+  allSkills,
+  missingSkills,
+  parseSkillList,
+  typesInUse,
+  type MissingSkill,
+  type SkillList,
+} from "./character.js";
 export { emptyFit } from "./edits.js";
 export { createEngine, Engine, type EngineOptions } from "./engine.js";
 export { fitPrice, fitPriceItems, type FitPriceItem } from "./price.js";

@@ -45,3 +45,18 @@ export function CloseIcon() {
     </svg>
   );
 }
+
+export function ShareIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden>
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M8 10V2M5 5l3-3 3 3M3 9v4.5h10V9"
+      />
+    </svg>
+  );
+}

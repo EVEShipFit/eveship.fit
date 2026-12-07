@@ -7,7 +7,7 @@ import { loadImages, type Images } from "@eveshipfit/images";
 import imagesUrl from "@eveshipfit/images/dist/images.dat?url";
 import sdeUrl from "@eveshipfit/sde/dist/sde.dat?url";
 import textsUrl from "@eveshipfit/sde/dist/texts.dat?url";
-import { EsiCharacters, LocalFits } from "@eveshipfit/react-hooks";
+import { EsiCharacters, findSkillLink, ImportedCharacters, LocalFits } from "@eveshipfit/react-hooks";
 import { loadSde, loadTexts, type Sde, type Texts } from "@eveshipfit/sde-loader";
 
 import { keptCharacter } from "./character";
@@ -24,11 +24,15 @@ export interface Data {
   fit: FitStore;
   localFits: LocalFits;
   characters?: EsiCharacters;
+  /** Undefined where the browser blocks storage. */
+  importedCharacters?: ImportedCharacters;
   /** Who flies the fit at first, as `useCharacters` lists it. */
   character?: string;
   login: Login;
   /** Why the fit in the link could not load. */
   linkError?: string;
+  /** The skill link the page opened with, to import. */
+  skillLink?: string;
 }
 
 /** Everything the fitting window needs; null when any of it failed to load. */
@@ -37,6 +41,8 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
     const localFits = new LocalFits();
     moveV1Fits(localFits).catch(console.error);
     const characters = loadCharacters(esi, game.engine, localFits);
+    const importedCharacters = loadImportedCharacters();
+    const skillLink = takeSkillLink();
     const login = finishLogin(characters).then((result) => {
       characters?.loadAll();
       return result;
@@ -51,7 +57,7 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
     const [linked, loggedIn] = await Promise.all([loadLinkedFit(engine), login]);
     const fit = linked.fit ?? keptFit(engine, loggedIn.fit) ?? engine.createFit();
     keepInUrl(engine, fit, linked.error !== undefined);
-    const character = loggedIn.character ?? keptCharacter(characters);
+    const character = loggedIn.character ?? keptCharacter(characters, importedCharacters);
     return {
       engine,
       sde,
@@ -61,9 +67,11 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
       fit,
       localFits,
       characters,
+      importedCharacters,
       character,
       login: loggedIn,
       linkError: linked.error,
+      skillLink,
     };
   } catch (error) {
     console.error(error);
@@ -112,6 +120,25 @@ function loadCharacters(esi: Esi, engine: Promise<Engine>, localFits: LocalFits)
     console.error(error);
     return undefined;
   }
+}
+
+function loadImportedCharacters(): ImportedCharacters | undefined {
+  try {
+    return new ImportedCharacters();
+  } catch (error) {
+    console.error(error);
+    return undefined;
+  }
+}
+
+/** The skill link in `#skills:`, taken out of the URL so a reload does not ask again. */
+export function takeSkillLink(): string | undefined {
+  if (!location.hash.startsWith("#skills:") || findSkillLink(location.href) === undefined) return undefined;
+  const link = location.href;
+  const url = new URL(location.href);
+  url.hash = "";
+  history.replaceState(history.state, "", url);
+  return link;
 }
 
 function keptFit(engine: Engine, fit: Fit | undefined): FitStore | undefined {

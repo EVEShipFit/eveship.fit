@@ -15,6 +15,7 @@ import {
   EsiCharacters,
   EveShipFitProvider,
   HologramProvider,
+  ImportedCharacters,
   ImagesProvider,
   LocalFits,
   TextsProvider,
@@ -461,6 +462,37 @@ test("a character without skills flies the fit worse", () => {
   act(() => result.current.characters.select("no-skills"));
   expect(result.current.characters.current).toBe("no-skills");
   expect(result.current.cpu.value).toBeLessThan(withSkills);
+});
+
+test("an imported character flies the fit, until it is removed", () => {
+  const importedCharacters = new ImportedCharacters({ storage: memoryStorage() });
+  const { result } = render(() => ({ characters: useCharacters(), missingSkills: useMissingSkills() }), {
+    importedCharacters,
+  });
+  const frigate = engine.sde.typeByName("Minmatar Frigate")!.id;
+
+  act(() => result.current.characters.add!({ name: "Friend", skills: { [frigate]: 1 }, updated: 0 }));
+  const friend = result.current.characters.characters.find((character) => character.name === "Friend")!;
+  expect(friend.imported).toMatchObject({ skills: { [frigate]: 1 } });
+  expect(result.current.characters.characters.map((character) => character.name)).toEqual([
+    "Friend",
+    "All L5",
+    "All L0",
+  ]);
+  expect(result.current.characters.current).toBe(friend.id);
+  expect(result.current.missingSkills([RIFTER])).not.toContainEqual(expect.objectContaining({ type_id: frigate }));
+  expect(result.current.missingSkills([RIFTER])).toContainEqual(
+    expect.objectContaining({ type_id: engine.sde.typeByName("Spaceship Command")!.id }),
+  );
+
+  act(() => result.current.characters.remove(friend.id));
+  expect(result.current.characters.current).toBe("all-skills-v");
+  expect(importedCharacters.list()).toEqual([]);
+});
+
+test("without imported characters, none can be added", () => {
+  const { result } = render(() => useCharacters());
+  expect(result.current.add).toBeUndefined();
 });
 
 test("missing skills follow the character", () => {

@@ -13,6 +13,43 @@ export function allSkills(sde: Sde, level: number): Character {
   return { skills };
 }
 
+/** What `parseSkillList` read. */
+export interface SkillList {
+  /** Levels by skill type ID. */
+  readonly skills: Record<number, number>;
+  /** The lines with a level whose skill is not known. */
+  readonly unknown: readonly string[];
+}
+
+const LEVELS: Record<string, number> = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, i: 1, ii: 2, iii: 3, iv: 4, v: 5 };
+const SKILL_LINE = /^(.+?)(?:\s*[:=\t]\s*|\s+)(?:level\s*)?(0|1|2|3|4|5|i|ii|iii|iv|v)(?:\s*\/\s*5)?$/i;
+
+/**
+ * The skills in a list with a skill and its level on each line, like `Gunnery 5`, `Gunnery: V` or `Gunnery\tLevel 5`.
+ * Lines without a level, like headings, are skipped; text in brackets at the end of a line is left out.
+ */
+export function parseSkillList(sde: Sde, text: string): SkillList {
+  const byName = new Map<string, number>();
+  for (const type of sde.typesInCategory(Category.Skill)) {
+    if (type.published) byName.set(type.name.toLowerCase(), type.id);
+  }
+
+  const skills: Record<number, number> = {};
+  const unknown: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\s*[([][^)\]]*[)\]]\s*$/, "").trim();
+    const match = SKILL_LINE.exec(line);
+    if (match === null) continue;
+    const skillId = byName.get(match[1]!.trim().toLowerCase());
+    if (skillId === undefined) {
+      unknown.push(raw.trim());
+      continue;
+    }
+    skills[skillId] = Math.max(skills[skillId] ?? 0, LEVELS[match[2]!.toLowerCase()]!);
+  }
+  return { skills, unknown };
+}
+
 /** A skill trained below the level something asks of it. */
 export interface MissingSkill {
   readonly type_id: number;
