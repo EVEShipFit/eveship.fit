@@ -1,5 +1,17 @@
 # @eveshipfit/ui-ingame
 
+## 2.3.0
+
+### Minor Changes
+
+- Ask which character to delete a fit from, in a "Delete from" submenu ([#392](https://github.com/EVEShipFit/eveship.fit/pull/392))
+
+### Patch Changes
+
+- Show the Community Fittings filter before the Alliance Fittings filter, matching the order of the fit counts ([#390](https://github.com/EVEShipFit/eveship.fit/pull/390))
+
+- Make the fit source icons recognisable, and give the browser icon a tooltip ([#388](https://github.com/EVEShipFit/eveship.fit/pull/388))
+
 ## 2.2.0
 
 ### Minor Changes
