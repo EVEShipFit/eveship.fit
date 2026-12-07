@@ -81,3 +81,8 @@ test("a skill list skips headings and keeps the lines it cannot read", () => {
   const list = parseSkillList(engine.sde, "Gunnery\n  Gunnery 2\r\n\nNot A Skill 4\nRifter 5\n");
   expect(list).toEqual({ skills: { [typeIdOf(engine, "Gunnery")]: 2 }, unknown: ["Not A Skill 4", "Rifter 5"] });
 });
+
+test("a skill list reads unpublished skills, like Polaris", () => {
+  const list = parseSkillList(engine.sde, "Polaris 5");
+  expect(list).toEqual({ skills: { [typeIdOf(engine, "Polaris")]: 5 }, unknown: [] });
+});
