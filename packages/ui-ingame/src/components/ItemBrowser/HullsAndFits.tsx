@@ -359,11 +359,13 @@ function Count({ icon, label, count }: { icon: IconName; label: string; count: n
 /** In front of a fit saved in the browser; framed like a portrait, so the names line up. */
 function BrowserTile() {
   return (
-    <span className={styles.kind}>
-      <span className={styles.tile}>
-        <Icon name="fits-browser" />
+    <Tooltip label="This browser">
+      <span className={styles.kind}>
+        <span className={styles.tile}>
+          <Icon name="fits-browser" />
+        </span>
       </span>
-    </span>
+    </Tooltip>
   );
 }
 

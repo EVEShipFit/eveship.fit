@@ -297,6 +297,14 @@
   width: calc(12 * var(--browser-unit));
 }
 
+/* These icons are 64px with a 12px empty border, which at 12px leaves too small a symbol to recognise; enlarge them past that border. */
+.count > img[data-icon="fits-browser"],
+.count > img[data-icon="fits-personal"],
+.count > img[data-icon="fits-corporation"],
+.tile > img {
+  scale: 1.35;
+}
+
 .portrait {
   background: var(--esf-surface);
   border: var(--browser-unit) solid rgb(255 255 255 / 35%);
