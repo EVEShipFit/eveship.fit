@@ -129,8 +129,8 @@ export const Filters: Story = {
       "Browser Fittings",
       "Personal Fittings",
       "Corporation Fittings",
-      "Alliance Fittings",
       "Community Fittings",
+      "Alliance Fittings",
       "Current Hull",
       "Skills",
     ];
