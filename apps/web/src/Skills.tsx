@@ -198,35 +198,40 @@ export function Skills({ loginError, esiCharacters, skillLink }: SkillsProps) {
         }}
       >
         {error !== undefined && <p className={styles.error}>{error}</p>}
-        {own.length > 0 && (
+        {(own.length > 0 || login) && (
           <>
             <h2 className={styles.group}>Your characters</h2>
-            <ul className={styles.list}>{own.map(row)}</ul>
-            {login && <LoginButton kind={styles.add} label="+ Add character" onLogin={login} />}
+            {own.length > 0 ? (
+              <ul className={styles.list}>{own.map(row)}</ul>
+            ) : (
+              <p className={styles.intro}>
+                Log in with EVE Online to use your own skills and fittings. Only those are read, and everything stays in
+                your browser.
+              </p>
+            )}
+            {login &&
+              (own.length > 0 ? (
+                <LoginButton kind={styles.add} label="+ Add character" onLogin={login} />
+              ) : (
+                <LoginButton kind={styles.sso} label="Log in with EVE Online" onLogin={login} />
+              ))}
             <hr className={styles.rule} />
           </>
         )}
-        {imported.length > 0 && (
+        {(imported.length > 0 || add !== undefined) && (
           <>
             <h2 className={styles.group}>Other characters</h2>
-            <ul className={styles.list}>{imported.map(row)}</ul>
+            {imported.length > 0 ? (
+              <ul className={styles.list}>{imported.map(row)}</ul>
+            ) : (
+              <p className={styles.intro}>Use someone else's skills, from a share link or a skill list.</p>
+            )}
             <ImportButton onClick={startImport} />
             <hr className={styles.rule} />
           </>
         )}
         <h2 className={styles.group}>Generic</h2>
         <ul className={styles.list}>{generic.map(row)}</ul>
-        {imported.length === 0 && add !== undefined && <ImportButton onClick={startImport} />}
-        {own.length === 0 && login && (
-          <>
-            <hr className={styles.rule} />
-            <p className={styles.intro}>
-              <strong>Use your own skills and fittings</strong>
-              Log in with EVE Online. Only your skills and fittings are used. Everything stays in your browser.
-            </p>
-            <LoginButton kind={styles.sso} label="Log in with EVE Online" onLogin={login} />
-          </>
-        )}
       </dialog>
       <span className={styles.separator} />
       <ImportCharacter open={importing !== undefined} text={importing ?? ""} onClose={() => setImporting(undefined)} />

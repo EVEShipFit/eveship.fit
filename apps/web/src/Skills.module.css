@@ -370,12 +370,6 @@
   padding: 4px 8px;
 }
 
-.intro strong {
-  color: var(--esf-text);
-  display: block;
-  margin-bottom: 4px;
-}
-
 @media (max-width: 640px) {
   .label {
     clip-path: inset(50%);
