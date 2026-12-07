@@ -1,10 +1,11 @@
-import type { Fit } from "@eveshipfit/fitting";
-import { useContext, useSyncExternalStore } from "react";
+import type { Engine, Fit } from "@eveshipfit/fitting";
+import { useContext, useMemo, useSyncExternalStore } from "react";
 
 import { CharacterContext, EsiCharactersContext, LocalFitsContext, useRequiredContext } from "../context.js";
 import type { EsiCharacter } from "../esi-characters.js";
 import type { FitOwner } from "../local-fits.js";
 import { useEsiCharacters } from "./characters.js";
+import { useEngine } from "./sde.js";
 
 export interface LocalFitsControls {
   readonly fits: readonly Fit[];
@@ -12,13 +13,20 @@ export interface LocalFitsControls {
   readonly remove: (fit: Fit) => void;
 }
 
+/** A fit in EVE, and the characters that have it. */
+export interface PersonalFit {
+  readonly fit: Fit;
+  /** By name; at least one. */
+  readonly owners: readonly EsiCharacter[];
+}
+
 export interface PersonalFitsValue {
-  /** The fittings of the character flying the fit. */
-  readonly fits: readonly Fit[];
-  /** The logged-in character flying the fit; undefined for All L5 and All L0. */
-  readonly character: EsiCharacter | undefined;
-  /** Deletes one of `fits` in EVE; undefined when `character` may not. */
-  readonly remove: ((fit: Fit) => Promise<void>) | undefined;
+  /** The fittings of every logged-in character, each fit once, however many characters have it. */
+  readonly fits: readonly PersonalFit[];
+  /** The logged-in characters, by name; empty without the provider's `characters`. */
+  readonly characters: readonly EsiCharacter[];
+  /** Deletes the fit of `owner` in EVE; see `canSaveFits` for who may. */
+  readonly remove: (fit: Fit, owner: EsiCharacter) => Promise<void>;
 }
 
 export interface FitSavingValue {
@@ -37,6 +45,21 @@ export interface FitSavingValue {
 }
 
 const noFits: readonly Fit[] = [];
+const esiKeys = new WeakMap<Fit, string>();
+
+/** The fit as EVE keeps it, so a fit two characters saved is one, whatever skills each loaded it with. */
+function esiKey(engine: Engine, fit: Fit): string {
+  let key = esiKeys.get(fit);
+  if (key === undefined) {
+    try {
+      key = JSON.stringify(engine.saveEsiFitting(fit));
+    } catch {
+      key = JSON.stringify(fit);
+    }
+    esiKeys.set(fit, key);
+  }
+  return key;
+}
 
 export function useLocalFits(): LocalFitsControls {
   const localFits = useRequiredContext(LocalFitsContext);
@@ -75,20 +98,30 @@ export function useFitSaving(): FitSavingValue {
 }
 
 export function usePersonalFits(): PersonalFitsValue {
+  const engine = useEngine();
   const localFits = useRequiredContext(LocalFitsContext);
-  const { current } = useRequiredContext(CharacterContext);
   const esiCharacters = useContext(EsiCharactersContext);
-  const character = useEsiCharacters(esiCharacters).find((login) => String(login.id) === current);
-  const fits = useSyncExternalStore(localFits.subscribe, () =>
-    character === undefined ? noFits : localFits.list(character.id),
-  );
+  const characters = useEsiCharacters(esiCharacters);
+  const lists = useSyncExternalStore(localFits.subscribe, localFits.lists);
+  const fits = useMemo(() => {
+    const byKey = new Map<string, { fit: Fit; owners: EsiCharacter[] }>();
+    for (const character of characters) {
+      for (const fit of lists.get(character.id) ?? noFits) {
+        const key = esiKey(engine, fit);
+        const known = byKey.get(key);
+        if (known === undefined) byKey.set(key, { fit, owners: [character] });
+        else if (!known.owners.includes(character)) known.owners.push(character);
+      }
+    }
+    return [...byKey.values()];
+  }, [engine, characters, lists]);
 
   return {
     fits,
-    character,
-    remove:
-      character !== undefined && canSaveFits(character)
-        ? (fit) => esiCharacters!.deleteFit(character.id, fit)
-        : undefined,
+    characters,
+    remove: (fit, owner) => {
+      const own = (lists.get(owner.id) ?? noFits).find((one) => esiKey(engine, one) === esiKey(engine, fit)) ?? fit;
+      return esiCharacters!.deleteFit(owner.id, own);
+    },
   };
 }

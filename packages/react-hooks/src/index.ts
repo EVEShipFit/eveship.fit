@@ -45,6 +45,7 @@ export {
   usePersonalFits,
   type FitSavingValue,
   type LocalFitsControls,
+  type PersonalFit,
   type PersonalFitsValue,
 } from "./hooks/local-fits.js";
 export { useMutate, type Mutate } from "./hooks/mutate.js";

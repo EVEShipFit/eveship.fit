@@ -255,8 +255,7 @@
   min-width: calc(39 * var(--browser-unit));
 }
 
-.count > img,
-.kind > img {
+.count > img {
   display: block;
   height: calc(12 * var(--browser-unit));
   width: calc(12 * var(--browser-unit));
@@ -271,10 +270,49 @@
   width: 1px;
 }
 
+/* As wide for one portrait as for several, so the names line up; the others peek out to the left. */
 .kind {
   display: inline-block;
-  margin-right: calc(5 * var(--browser-unit));
+  flex: none;
+  height: calc(16 * var(--browser-unit));
+  position: relative;
   vertical-align: middle;
+  width: calc(16 * var(--browser-unit));
+}
+
+.tile {
+  align-items: center;
+  background: var(--esf-bg);
+  border: var(--browser-unit) solid rgb(255 255 255 / 25%);
+  box-sizing: border-box;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  width: 100%;
+}
+
+.tile > img {
+  display: block;
+  height: calc(12 * var(--browser-unit));
+  width: calc(12 * var(--browser-unit));
+}
+
+.portrait {
+  background: var(--esf-surface);
+  border: var(--browser-unit) solid rgb(255 255 255 / 35%);
+  box-shadow: calc(-1 * var(--browser-unit)) 0 0 var(--esf-bg);
+  box-sizing: border-box;
+  display: block;
+  height: calc(16 * var(--browser-unit));
+  position: absolute;
+  right: calc(var(--behind) * 7 * var(--browser-unit));
+  top: 0;
+  width: calc(16 * var(--browser-unit));
+}
+
+.portrait[data-stale] {
+  filter: grayscale(1);
+  opacity: 0.45;
 }
 
 .flyable {

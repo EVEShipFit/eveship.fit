@@ -176,6 +176,10 @@ export interface TreeLeafProps {
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
   /** Shown at the end of the row, like a count or an action. */
   after?: ReactNode;
+  /** Read out after the label, not shown. */
+  description?: string;
+  /** Shown in front of the label, free to reach past its left edge. */
+  icon?: ReactNode;
 }
 
 /** Activates on double click, as EVE's own lists do, unless `activateOnClick` is set. */
@@ -191,7 +195,10 @@ export function TreeLeaf({
   onDragEnd,
   onContextMenu,
   after,
+  description,
+  icon,
 }: TreeLeafProps) {
+  const descriptionId = useId();
   return (
     <li className={`${styles.head} ${styles.leaf}`}>
       <Tooltip label={renderTooltip}>
@@ -201,6 +208,7 @@ export function TreeLeaf({
           tabIndex={0}
           className={styles.row}
           title={title}
+          aria-describedby={description !== undefined ? descriptionId : undefined}
           draggable={onDragStart !== undefined}
           onClick={activateOnClick ? onActivate : undefined}
           onDoubleClick={activateOnClick ? undefined : onActivate}
@@ -216,7 +224,13 @@ export function TreeLeaf({
           onContextMenu={onContextMenu}
         >
           {typeId !== undefined && <RowIcon typeId={typeId} />}
+          {icon}
           <span className={styles.label}>{label}</span>
+          {description !== undefined && (
+            <span id={descriptionId} hidden>
+              {description}
+            </span>
+          )}
         </div>
       </Tooltip>
       {after}

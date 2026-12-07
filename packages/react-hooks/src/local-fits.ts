@@ -38,6 +38,9 @@ export class LocalFits {
   /** The fits of `owner`; the browser's when left out. */
   list = (owner: FitOwner = "browser"): readonly Fit[] => this.#lists.get(owner) ?? noFits;
 
+  /** The fits of every owner; the same map until the fits change. */
+  lists = (): ReadonlyMap<FitOwner, readonly Fit[]> => this.#lists;
+
   subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
