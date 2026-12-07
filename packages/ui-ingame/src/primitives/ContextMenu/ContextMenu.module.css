@@ -50,8 +50,14 @@
   width: calc(16 * var(--menu-unit));
 }
 
-.note {
+/* An item with a note needs something first, so it is muted and its note stands out, as in the Save menu. */
+.menu > button[data-noted] {
   color: var(--esf-text-muted);
+}
+
+.note {
+  color: var(--esf-button-active-edge);
+  font-size: 0.9em;
   margin-left: auto;
   padding-left: calc(16 * var(--menu-unit));
 }

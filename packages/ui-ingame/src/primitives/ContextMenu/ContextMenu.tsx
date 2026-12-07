@@ -15,7 +15,7 @@ interface ItemBase {
   label: string;
   icon?: IconName;
   disabled?: boolean;
-  /** Muted text after the label, like what selecting the item takes first. */
+  /** What selecting the item takes first, after its label; the item itself is muted. */
   note?: string;
 }
 
@@ -229,6 +229,7 @@ function Panel({ panelRef, entries, at, focusFirst, onClose, closeAll, back, lab
             role="menuitem"
             tabIndex={-1}
             disabled={entry.disabled}
+            data-noted={entry.note === undefined ? undefined : true}
             data-label={entry.label}
             aria-haspopup={entry.submenu === undefined ? undefined : "menu"}
             aria-expanded={entry.submenu === undefined ? undefined : submenu?.label === entry.label}

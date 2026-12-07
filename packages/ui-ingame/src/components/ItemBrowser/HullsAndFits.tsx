@@ -130,40 +130,37 @@ export function HullsAndFits() {
     ]);
   };
 
+  /** Each character gets the item, also one that cannot write fits yet, which then says how to allow it. */
+  const perCharacter = (label: string, character: EsiCharacter, allow: string, onSelect: () => void) =>
+    canSaveFits(character)
+      ? { label, onSelect }
+      : {
+          label,
+          note: character.status === "expired" ? "Log in again" : allow,
+          disabled: login === undefined,
+          onSelect: () => login?.(true),
+        };
+
   const fitMenu = (event: MouseEvent<HTMLElement>, { fit, kind, owners }: Listed) => {
-    const deletable = owners.filter(canSaveFits);
-    const deleteFrom = (owner?: EsiCharacter) => () => setDeleting({ fit, owner });
     open(event, [
       { label: "Simulate Fitting", onSelect: () => store.replace(fit) },
       "separator",
       ...(kind === "fits-browser"
         ? (logins ?? []).map((character) =>
-            canSaveFits(character)
-              ? { label: `Save to ${character.name}`, onSelect: () => saveFit(fit, { to: character }) }
-              : login !== undefined && {
-                  label: `Save to ${character.name}`,
-                  note: character.status === "expired" ? "Log in again" : "Allow saving",
-                  onSelect: () => login(true),
-                },
+            perCharacter(`Save to ${character.name}`, character, "Allow saving", () => saveFit(fit, { to: character })),
           )
         : []),
       { label: "Copy as EFT", onSelect: () => copy(fit, "eft") },
       { label: "Copy as esf/1", onSelect: () => copy(fit, "esf") },
       "separator",
-      kind === "fits-browser" && { label: "Delete Fitting", onSelect: deleteFrom() },
-      owners.length === 1 && deletable.length === 1 && { label: "Delete Fitting", onSelect: deleteFrom(deletable[0]) },
-      owners.length > 1 && {
-        label: "Delete Fitting",
-        submenu: owners.map((owner) =>
-          canSaveFits(owner)
-            ? { label: `From ${owner.name}`, onSelect: deleteFrom(owner) }
-            : login !== undefined && {
-                label: `From ${owner.name}`,
-                note: owner.status === "expired" ? "Log in again" : "Allow saving",
-                onSelect: () => login(true),
-              },
-        ),
-      },
+      kind === "fits-browser"
+        ? { label: "Delete Fitting", onSelect: () => setDeleting({ fit, owner: undefined }) }
+        : {
+            label: "Delete from",
+            submenu: owners.map((owner) =>
+              perCharacter(owner.name, owner, "Allow deleting", () => setDeleting({ fit, owner })),
+            ),
+          },
     ]);
   };
 
