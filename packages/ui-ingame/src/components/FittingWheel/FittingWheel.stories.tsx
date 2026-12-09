@@ -19,6 +19,8 @@ const types = {
   "Synth Exile Booster": 28676,
   "Synth Drop Booster": 28674,
   Astrahus: 35832,
+  "Giant Secure Container": 11489,
+  "Small Mobile Siphon Unit": 33477,
 };
 
 const rifter = {
@@ -296,6 +298,21 @@ export const AugmentationsReadOnly: Story = {
 /** A structure shows no implants or boosters. */
 export const StructureWithoutAugmentations: Story = {
   parameters: { fit: { ship: types.Astrahus } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[data-kind]")).toBeNull();
+  },
+};
+
+/** Nor does a container or a deployable: no pilot flies them. */
+export const ContainerWithoutAugmentations: Story = {
+  parameters: { fit: { ship: types["Giant Secure Container"] } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[data-kind]")).toBeNull();
+  },
+};
+
+export const DeployableWithoutAugmentations: Story = {
+  parameters: { fit: { ship: types["Small Mobile Siphon Unit"] } },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector("[data-kind]")).toBeNull();
   },

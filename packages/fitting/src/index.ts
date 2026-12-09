@@ -18,6 +18,7 @@ export {
   acceptsCharge,
   baseValue,
   canFit,
+  isPiloted,
   canMutate,
   clampToRange,
   chargesFor,

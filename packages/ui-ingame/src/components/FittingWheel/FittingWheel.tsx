@@ -67,7 +67,7 @@ export function FittingWheel({
 }: FittingWheelProps) {
   const ship = useShownSnapshot().fit.ship.type_id;
   const { turret, launcher } = useHardpoints();
-  const { structure } = useStats();
+  const { piloted } = useStats();
   const [view, setView] = useHullView();
   const [centre, setCentre] = useState<HTMLDivElement | null>(null);
   // A wheel that cannot be changed stays as it shows elsewhere, like in a picture of the fit.
@@ -89,7 +89,7 @@ export function FittingWheel({
         <FittingRack key={rack} rack={rack} readOnly={readOnly} />
       ))}
       <FittingModes readOnly={readOnly} />
-      {!structure && <FittingAugmentations readOnly={readOnly} />}
+      {piloted && <FittingAugmentations readOnly={readOnly} />}
       {!hideStats && (
         <>
           <WheelHardpoints turrets={turret} launchers={launcher} />

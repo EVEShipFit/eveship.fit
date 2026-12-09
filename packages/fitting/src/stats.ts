@@ -2,6 +2,7 @@ import type { Sde } from "@eveshipfit/sde-loader";
 
 import { Category, Effect } from "./ids.js";
 import { fighterKind, kindTubes, type FighterKind } from "./rules/fighters.js";
+import { isPiloted } from "./rules/filters.js";
 import type { Calculation, Fit, ItemResult, Rack, State, Violation } from "./types.js";
 
 export interface Usage {
@@ -52,6 +53,15 @@ const rackAttributes: Record<Rack, string> = {
   service: "serviceSlots",
 };
 
+/** Implants and boosters need a pilot to plug into; the engine fits them to any hull. */
+function augmentationViolations(fit: Fit): Violation[] {
+  return fit.items.flatMap((item, index): Violation[] =>
+    item.slot.type === "implant" || item.slot.type === "booster"
+      ? [{ target: { type: "item", index }, rule: { type: "ship_restricted" } }]
+      : [],
+  );
+}
+
 /** A calculation of a fit, with named access and the totals a fitting window shows. */
 export class Stats {
   readonly calculation: Calculation;
@@ -74,6 +84,8 @@ export class Stats {
   readonly fighterTubes: Readonly<Record<"all" | FighterKind, Usage>>;
   /** An Upwell structure. */
   readonly structure: boolean;
+  /** Flown by a pilot, so it takes implants and boosters. */
+  readonly piloted: boolean;
   /** Fuel blocks an hour the online service modules use. */
   readonly fuel: number;
 
@@ -88,10 +100,15 @@ export class Stats {
       attributes: new Attributes(sde, item),
       charge: item.charge && new Attributes(sde, item.charge),
     }));
-    this.structure = sde.type(fit.ship.type_id)?.categoryId === Category.Structure;
-    this.violations = (calculation.violations ?? []).filter(
-      ({ rule }) => !(this.structure && rule.type === "resource" && rule.resource === "cargo_bay"),
-    );
+    const ship = sde.type(fit.ship.type_id);
+    this.structure = ship?.categoryId === Category.Structure;
+    this.piloted = ship !== undefined && isPiloted(ship);
+    this.violations = [
+      ...(calculation.violations ?? []).filter(
+        ({ rule }) => !(this.structure && rule.type === "resource" && rule.resource === "cargo_bay"),
+      ),
+      ...(this.piloted ? [] : augmentationViolations(fit)),
+    ];
 
     const used = {
       high: 0,

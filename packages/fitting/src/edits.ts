@@ -62,6 +62,7 @@ export function fitType(sde: Sde, fit: Fit, stats: Stats, typeId: number, slot?:
     case "subsystem":
     case "implant":
     case "booster":
+      if (placement.type !== "subsystem" && !stats.piloted) return nowhere;
       if (slot !== undefined && !sameSlot(slot, placement)) return nowhere;
       return refit(fit, { type_id: typeId, slot: placement, state: "active" });
 

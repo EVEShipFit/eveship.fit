@@ -12,6 +12,11 @@ const racks = new Set(["high", "medium", "low", "rig", "subsystem", "service"]);
 
 const CAPITAL_VOLUME = 3500;
 
+/** Whether a pilot flies `ship`, so it takes implants and boosters; structures, containers and deployables have none. */
+export function isPiloted(ship: SdeType): boolean {
+  return ship.categoryId === Category.Ship;
+}
+
 /** Whether `module` can load `charge`: the right group, the right size, and room for at least one. */
 export function acceptsCharge(sde: Sde, module: SdeType, charge: SdeType): boolean {
   if (charge.categoryId !== Category.Charge) return false;
@@ -46,6 +51,8 @@ export function canFit(sde: Sde, type: SdeType, ship: SdeType): boolean {
   if (hull !== undefined && hull !== ship.id) return false;
 
   const placement = placementOf(sde, type)?.type;
+  if ((placement === "implant" || placement === "booster") && !isPiloted(ship)) return false;
+
   const fitted = placement !== undefined && racks.has(placement);
   const fighter = placement === "fighter_bay";
   const structure = ship.categoryId === Category.Structure;

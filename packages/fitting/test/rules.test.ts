@@ -73,6 +73,15 @@ describe("filters", () => {
     expect(canFit(engine.sde, type("EMP S"), type("Astrahus"))).toBe(true);
   });
 
+  test("implants and boosters need a pilot", () => {
+    for (const augmentation of ["High-grade Snake Alpha", "Standard Blue Pill Booster"]) {
+      expect(canFit(engine.sde, type(augmentation), type("Rifter"))).toBe(true);
+      for (const hull of ["Astrahus", "Giant Secure Container", "Small Mobile Siphon Unit"]) {
+        expect(canFit(engine.sde, type(augmentation), type(hull))).toBe(false);
+      }
+    }
+  });
+
   test("fighters need a tube of their kind", () => {
     expect(canFit(engine.sde, type("Templar II"), type("Archon"))).toBe(true);
     expect(canFit(engine.sde, type("Cyclops II"), type("Archon"))).toBe(false);
