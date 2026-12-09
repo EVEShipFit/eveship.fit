@@ -62,6 +62,7 @@ test("a violation says what is wrong, and with what", () => {
   expect(text(charge(0), { type: "charge_size", module: 1, charge: 2 })).toBe("Type 185: wrong size for Type 2889");
   expect(text(item(0), { type: "skill", type_id: 3300, required: 4, level: 0 })).toBe("Type 3300 IV");
   expect(text(item(1), { type: "not_a_module" })).toBe("Type 31670: not a module");
+  expect(text(item(1), { type: "no_pilot" })).toBe("Type 31670: only works on a ship");
   expect(text(ship, { type: "not_a_hull" })).toBe("Type 587: not a ship, structure, container or deployable");
   expect(text(ship, { type: "not_a_mode" })).toBe("Type 34317: not a mode of this ship");
   expect(text(ship, { type: "not_a_skill", type_id: 2889 })).toBe("Type 2889: not a skill");

@@ -2,6 +2,7 @@ import type { Sde } from "@eveshipfit/sde-loader";
 
 import { Category, Effect } from "./ids.js";
 import { fighterKind, kindTubes, type FighterKind } from "./rules/fighters.js";
+import { isPiloted } from "./rules/filters.js";
 import type { Calculation, Fit, ItemResult, Rack, State, Violation } from "./types.js";
 
 export interface Usage {
@@ -74,6 +75,8 @@ export class Stats {
   readonly fighterTubes: Readonly<Record<"all" | FighterKind, Usage>>;
   /** An Upwell structure. */
   readonly structure: boolean;
+  /** Flown by a pilot, so it takes implants and boosters. */
+  readonly piloted: boolean;
   /** Fuel blocks an hour the online service modules use. */
   readonly fuel: number;
 
@@ -88,7 +91,10 @@ export class Stats {
       attributes: new Attributes(sde, item),
       charge: item.charge && new Attributes(sde, item.charge),
     }));
-    this.structure = sde.type(fit.ship.type_id)?.categoryId === Category.Structure;
+    const ship = sde.type(fit.ship.type_id);
+    this.structure = ship?.categoryId === Category.Structure;
+    // An unknown hull is `not_a_hull` already; its implants are not also to blame.
+    this.piloted = ship === undefined || isPiloted(ship);
     this.violations = (calculation.violations ?? []).filter(
       ({ rule }) => !(this.structure && rule.type === "resource" && rule.resource === "cargo_bay"),
     );

@@ -140,6 +140,34 @@ test("a deployable is a hull, with only cargo", () => {
   expect(rules).toEqual(["not_a_hull"]);
 });
 
+test("only a ship has a pilot to take implants and boosters", () => {
+  const ship = engine.createFit({ ship: id("Rifter") });
+  expect(ship.getSnapshot().stats.piloted).toBe(true);
+  expect(ship.fit(id("High-grade Snake Alpha"))).toBe(0);
+
+  for (const hull of ["Astrahus", "Giant Secure Container", "Small Mobile Siphon Unit"]) {
+    const fit = engine.createFit({ ship: id(hull) });
+    expect(fit.getSnapshot().stats.piloted).toBe(false);
+    expect(fit.fit(id("High-grade Snake Alpha"))).toBeUndefined();
+    expect(fit.fit(id("Standard Blue Pill Booster"))).toBeUndefined();
+  }
+});
+
+test("an implant or booster without a pilot breaks the fit", () => {
+  const fit = engine.createFit({
+    ship: { type_id: id("Giant Secure Container") },
+    items: [
+      { type_id: id("High-grade Snake Alpha"), slot: { type: "implant", index: 1 }, state: "active" },
+      { type_id: id("Hydrocarbons"), slot: { type: "cargo" }, quantity: 1, state: "offline" },
+      { type_id: id("Standard Blue Pill Booster"), slot: { type: "booster", index: 1 }, state: "active" },
+    ],
+  });
+  expect(fit.getSnapshot().stats.violations).toEqual([
+    { target: { type: "item", index: 0 }, rule: { type: "no_pilot" } },
+    { target: { type: "item", index: 2 }, rule: { type: "no_pilot" } },
+  ]);
+});
+
 test("an offline rig gives no bonus", () => {
   const fit = engine.createFit({ ship: id("Rifter") });
   const armor = () => fit.getSnapshot().stats.ship.get("armorHP");

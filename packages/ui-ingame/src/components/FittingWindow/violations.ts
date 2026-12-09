@@ -16,6 +16,7 @@ const byRule: Record<Exclude<Rule["type"], "resource">, ViolationKind> = {
   slot_taken: "error",
   wrong_slot_index: "error",
   subsystem_taken: "error",
+  no_pilot: "error",
   rig_size: "error",
   ship_restricted: "error",
   capital_item: "error",
@@ -138,6 +139,8 @@ export function violationText({ target, rule }: Violation, fit: Fit, names: Name
       return `${subject}: goes in ${item?.slot.type} slot ${rule.expected}`;
     case "subsystem_taken":
       return `${subject}: another subsystem covers the same part of the ship`;
+    case "no_pilot":
+      return `${subject}: only works on a ship`;
     case "rig_size":
       return `${subject}: rig size does not match the ship`;
     case "ship_restricted":

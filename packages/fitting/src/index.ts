@@ -24,6 +24,7 @@ export {
   droneRoom,
   fighterKind,
   firstFreeIndex,
+  isPiloted,
   modesOf,
   mutaplasmidsOf,
   mutatedDronesOf,

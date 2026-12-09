@@ -22,12 +22,15 @@ import { allowDrop } from "./fittingSlot";
 import { TypeRow } from "./ModuleTooltip";
 import styles from "./ModuleTooltip.module.css";
 
-/** The implants and boosters of the fit, on tracks outside the wheel. */
-export function FittingAugmentations({ readOnly }: { readOnly: boolean }) {
+/**
+ * The implants and boosters of the fit, on tracks outside the wheel. With `fittedOnly`, as when read-only,
+ * there is no empty booster slot, and no implants when there are none.
+ */
+export function FittingAugmentations({ readOnly, fittedOnly = readOnly }: { readOnly: boolean; fittedOnly?: boolean }) {
   const implants = useImplants();
   const boosters = useBoosters();
-  const showImplants = !readOnly || implants.some((slot) => slot.item !== undefined);
-  const boosterSlots: (SlotContent | undefined)[] = readOnly ? [...boosters] : [...boosters, undefined];
+  const showImplants = !fittedOnly || implants.some((slot) => slot.item !== undefined);
+  const boosterSlots: (SlotContent | undefined)[] = fittedOnly ? [...boosters] : [...boosters, undefined];
 
   return (
     <>

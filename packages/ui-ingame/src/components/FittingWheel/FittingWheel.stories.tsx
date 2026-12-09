@@ -19,6 +19,8 @@ const types = {
   "Synth Exile Booster": 28676,
   "Synth Drop Booster": 28674,
   Astrahus: 35832,
+  "Giant Secure Container": 11489,
+  "Small Mobile Siphon Unit": 33477,
 };
 
 const rifter = {
@@ -296,6 +298,36 @@ export const AugmentationsReadOnly: Story = {
 /** A structure shows no implants or boosters. */
 export const StructureWithoutAugmentations: Story = {
   parameters: { fit: { ship: types.Astrahus } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[data-kind]")).toBeNull();
+  },
+};
+
+/** Nor does a container or a deployable: no pilot flies them. */
+export const ContainerWithoutAugmentations: Story = {
+  parameters: { fit: { ship: types["Giant Secure Container"] } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[data-kind]")).toBeNull();
+  },
+};
+
+/** Implants an import left on a container still show, so they can be removed, but no empty slot for more. */
+export const ContainerWithLeftoverImplant: Story = {
+  parameters: {
+    fit: { ship: { type_id: types["Giant Secure Container"] }, items: [augmented.items[0]!] },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(filled(canvasElement, "implant")).toHaveLength(1);
+    await expect(canvasElement.querySelectorAll("[data-kind=booster]")).toHaveLength(0);
+
+    await fireEvent.contextMenu(filled(canvasElement, "implant")[0]!);
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Unfit" }));
+    await expect(canvasElement.querySelector("[data-kind]")).toBeNull();
+  },
+};
+
+export const DeployableWithoutAugmentations: Story = {
+  parameters: { fit: { ship: types["Small Mobile Siphon Unit"] } },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector("[data-kind]")).toBeNull();
   },
