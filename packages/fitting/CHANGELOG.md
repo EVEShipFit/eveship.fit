@@ -1,5 +1,11 @@
 # @eveshipfit/fitting
 
+## 2.11.0
+
+### Minor Changes
+
+- Only fit implants and boosters to a ship ([#399](https://github.com/EVEShipFit/eveship.fit/pull/399))
+
 ## 2.10.3
 
 ### Patch Changes

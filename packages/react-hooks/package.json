@@ -1,6 +1,6 @@
 {
   "name": "@eveshipfit/react-hooks",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "React provider and hooks for EVEShip.fit",
   "license": "MIT",
   "author": "EVEShipFit Team <info@eveship.fit>",
