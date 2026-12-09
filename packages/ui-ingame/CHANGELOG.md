@@ -1,5 +1,16 @@
 # @eveshipfit/ui-ingame
 
+## 2.3.3
+
+### Patch Changes
+
+- Only fit implants and boosters to a ship ([#399](https://github.com/EVEShipFit/eveship.fit/pull/399))
+
+- Text along the wheel's rim no longer wobbles at small sizes ([#400](https://github.com/EVEShipFit/eveship.fit/pull/400))
+- Updated dependencies [[`c467045`](https://github.com/EVEShipFit/eveship.fit/commit/c467045d4be808448f7d9c64689f7d0f564f2bf1)]:
+  - @eveshipfit/fitting@2.11.0
+  - @eveshipfit/react-hooks@3.0.2
+
 ## 2.3.2
 
 ### Patch Changes
