@@ -7,7 +7,7 @@ catalog:
   "@changesets/changelog-github": 2.0.0
   "@changesets/cli": ^3.1.0
   "@cloudflare/workers-types": ^5.20261201.1
-  "@eveshipfit/dogma-engine": ^15.2.1
+  "@eveshipfit/dogma-engine": ^15.2.2
   "@eveshipfit/hologram": ^1.3772124.0
   "@eveshipfit/images": ^3.3766037.1
   "@eveshipfit/sde": ^14.3772124.1

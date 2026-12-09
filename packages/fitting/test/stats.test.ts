@@ -129,6 +129,17 @@ test("violations are what the engine reports", () => {
   expect(rules).toContain("skill");
 });
 
+test("a deployable is a hull, with only cargo", () => {
+  const fit = engine.createFit({ ship: id("Small Mobile Siphon Unit") });
+  const ore = fit.fit(id("Hydrocarbons"), { type: "cargo" })!;
+  fit.setQuantity(ore, 104);
+  expect(fit.getSnapshot().stats.violations).toEqual([]);
+
+  const commodity = engine.createFit({ ship: id("Hydrocarbons") });
+  const rules = commodity.getSnapshot().stats.violations.map((violation) => violation.rule.type);
+  expect(rules).toEqual(["not_a_hull"]);
+});
+
 test("an offline rig gives no bonus", () => {
   const fit = engine.createFit({ ship: id("Rifter") });
   const armor = () => fit.getSnapshot().stats.ship.get("armorHP");
