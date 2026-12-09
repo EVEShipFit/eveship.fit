@@ -1,5 +1,14 @@
 # @eveshipfit/ui-ingame
 
+## 2.3.2
+
+### Patch Changes
+
+- Accept a deployable, like a Small Mobile Siphon Unit, as a hull ([#397](https://github.com/EVEShipFit/eveship.fit/pull/397))
+- Updated dependencies [[`de81388`](https://github.com/EVEShipFit/eveship.fit/commit/de813882cc4b4d5f87f2117e450fa9763a95c809)]:
+  - @eveshipfit/fitting@2.10.3
+  - @eveshipfit/react-hooks@3.0.1
+
 ## 2.3.1
 
 ### Patch Changes

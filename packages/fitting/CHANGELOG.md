@@ -1,5 +1,11 @@
 # @eveshipfit/fitting
 
+## 2.10.3
+
+### Patch Changes
+
+- Accept a deployable, like a Small Mobile Siphon Unit, as a hull ([#397](https://github.com/EVEShipFit/eveship.fit/pull/397))
+
 ## 2.10.2
 
 ### Patch Changes
