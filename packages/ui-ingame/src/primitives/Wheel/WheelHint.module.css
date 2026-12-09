@@ -12,4 +12,6 @@
   fill: #cdcdcd;
   font-size: 11px;
   letter-spacing: 0.05em;
+  /* Keeps Chromium from snapping each glyph on the arc to the pixel grid, which makes small text wobble. */
+  text-rendering: geometricPrecision;
 }
