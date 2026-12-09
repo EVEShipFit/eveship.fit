@@ -102,7 +102,8 @@ export class Stats {
     }));
     const ship = sde.type(fit.ship.type_id);
     this.structure = ship?.categoryId === Category.Structure;
-    this.piloted = ship !== undefined && isPiloted(ship);
+    // An unknown hull is `not_a_hull` already; its implants are not also to blame.
+    this.piloted = ship === undefined || isPiloted(ship);
     this.violations = [
       ...(calculation.violations ?? []).filter(
         ({ rule }) => !(this.structure && rule.type === "resource" && rule.resource === "cargo_bay"),

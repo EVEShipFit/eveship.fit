@@ -89,7 +89,8 @@ export function FittingWheel({
         <FittingRack key={rack} rack={rack} readOnly={readOnly} />
       ))}
       <FittingModes readOnly={readOnly} />
-      {piloted && <FittingAugmentations readOnly={readOnly} />}
+      {/* A hull without a pilot only shows the implants and boosters an import left, so they can be removed. */}
+      <FittingAugmentations readOnly={readOnly} fittedOnly={readOnly || !piloted} />
       {!hideStats && (
         <>
           <WheelHardpoints turrets={turret} launchers={launcher} />

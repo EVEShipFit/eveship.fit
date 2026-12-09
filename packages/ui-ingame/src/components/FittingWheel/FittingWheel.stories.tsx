@@ -311,6 +311,21 @@ export const ContainerWithoutAugmentations: Story = {
   },
 };
 
+/** Implants an import left on a container still show, so they can be removed, but no empty slot for more. */
+export const ContainerWithLeftoverImplant: Story = {
+  parameters: {
+    fit: { ship: { type_id: types["Giant Secure Container"] }, items: [augmented.items[0]!] },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(filled(canvasElement, "implant")).toHaveLength(1);
+    await expect(canvasElement.querySelectorAll("[data-kind=booster]")).toHaveLength(0);
+
+    await fireEvent.contextMenu(filled(canvasElement, "implant")[0]!);
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Unfit" }));
+    await expect(canvasElement.querySelector("[data-kind]")).toBeNull();
+  },
+};
+
 export const DeployableWithoutAugmentations: Story = {
   parameters: { fit: { ship: types["Small Mobile Siphon Unit"] } },
   play: async ({ canvasElement }) => {
