@@ -153,7 +153,7 @@ export function violationText({ target, rule }: Violation, fit: Fit, names: Name
     case "max_type":
       return `${subject}: only ${rule.allowed} can be fitted`;
     case "not_a_hull":
-      return `${names.type(fit.ship.type_id)}: not a ship, structure or container`;
+      return `${names.type(fit.ship.type_id)}: not a ship, structure, container or deployable`;
     case "not_a_mode":
       return `${fit.ship.mode === undefined ? "" : names.type(fit.ship.mode)}: not a mode of this ship`;
     case "not_a_skill":
