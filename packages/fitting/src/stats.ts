@@ -53,15 +53,6 @@ const rackAttributes: Record<Rack, string> = {
   service: "serviceSlots",
 };
 
-/** Implants and boosters need a pilot to plug into; the engine fits them to any hull. */
-function augmentationViolations(fit: Fit): Violation[] {
-  return fit.items.flatMap((item, index): Violation[] =>
-    item.slot.type === "implant" || item.slot.type === "booster"
-      ? [{ target: { type: "item", index }, rule: { type: "ship_restricted" } }]
-      : [],
-  );
-}
-
 /** A calculation of a fit, with named access and the totals a fitting window shows. */
 export class Stats {
   readonly calculation: Calculation;
@@ -104,12 +95,9 @@ export class Stats {
     this.structure = ship?.categoryId === Category.Structure;
     // An unknown hull is `not_a_hull` already; its implants are not also to blame.
     this.piloted = ship === undefined || isPiloted(ship);
-    this.violations = [
-      ...(calculation.violations ?? []).filter(
-        ({ rule }) => !(this.structure && rule.type === "resource" && rule.resource === "cargo_bay"),
-      ),
-      ...(this.piloted ? [] : augmentationViolations(fit)),
-    ];
+    this.violations = (calculation.violations ?? []).filter(
+      ({ rule }) => !(this.structure && rule.type === "resource" && rule.resource === "cargo_bay"),
+    );
 
     const used = {
       high: 0,

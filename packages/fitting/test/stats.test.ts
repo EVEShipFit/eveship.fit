@@ -163,8 +163,8 @@ test("an implant or booster without a pilot breaks the fit", () => {
     ],
   });
   expect(fit.getSnapshot().stats.violations).toEqual([
-    { target: { type: "item", index: 0 }, rule: { type: "ship_restricted" } },
-    { target: { type: "item", index: 2 }, rule: { type: "ship_restricted" } },
+    { target: { type: "item", index: 0 }, rule: { type: "no_pilot" } },
+    { target: { type: "item", index: 2 }, rule: { type: "no_pilot" } },
   ]);
 });
 
