@@ -9,8 +9,9 @@ on:
 permissions:
   contents: read
 
+# Only cancel superseded pull request runs; every main commit finishes its CI.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -101,29 +102,43 @@ jobs:
     needs: [lint, test, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # One deploy at a time, without cancelling the one in progress.
+    concurrency: deploy-next
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # A run for an older commit can reach this point after a newer one has deployed.
+      - name: Skip if main has moved on
+        id: latest
+        run: |
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$head" = "$GITHUB_SHA" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; else echo "main is at $head; not deploying"; fi
+
       - name: Set up
+        if: steps.latest.outputs.deploy
         uses: ./.github/actions/setup
 
       - name: Build Storybook
+        if: steps.latest.outputs.deploy
         run: pnpm --filter @eveshipfit/storybook build
 
       - name: Download website
+        if: steps.latest.outputs.deploy
         uses: actions/download-artifact@v8
         with:
           name: web
           path: apps/web/dist
 
       - name: Deploy next.eveship.fit
+        if: steps.latest.outputs.deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm exec wrangler deploy --config apps/web/wrangler.jsonc
 
       - name: Deploy storybook.eveship.fit
+        if: steps.latest.outputs.deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
