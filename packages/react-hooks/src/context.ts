@@ -11,7 +11,12 @@ import type { ImportedCharacters } from "./imported-characters.js";
 import type { FitOwner, LocalFits } from "./local-fits.js";
 
 export type DragItem =
-  | { type: "type"; typeId: number }
+  | {
+      type: "type";
+      typeId: number;
+      /** Taken from the cargo, so fitting it moves it out of there. */
+      fromCargo?: boolean;
+    }
   | { type: "hull"; typeId: number }
   | { type: "item"; ref: number };
 

@@ -44,6 +44,7 @@ import {
   useFighterTubeUsage,
   useHardpoints,
   useHasFit,
+  useFitRefuses,
   useHasRoom,
   useHologram,
   useHullRefuses,
@@ -1085,6 +1086,18 @@ test("the fit has room for a module while its rack has a free slot, and for a ch
   });
   expect(result.current.hasRoom(byName("Gyrostabilizer II"))).toBe(false);
   expect(result.current.hasRoom(byName("EMP S"))).toBe(true);
+});
+
+test("fitting fails when the hull refuses a type or the fit has no room for it", () => {
+  const { result } = render(() => ({ store: useFitStore(), fails: useFitRefuses() }));
+  expect(result.current.fails(byName("Damage Control II"))).toBe(false);
+  expect(result.current.fails(byName("Hobgoblin II"))).toBe(true);
+  expect(result.current.fails(byName("EMP S"))).toBe(true);
+
+  act(() => {
+    for (let index = 0; index < 4; index++) result.current.store.fit(byName("Damage Control II").id);
+  });
+  expect(result.current.fails(byName("Damage Control II"))).toBe(true);
 });
 
 test("a carrier takes fighters of the kinds it has tubes for", () => {

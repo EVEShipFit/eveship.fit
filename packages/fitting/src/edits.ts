@@ -102,6 +102,48 @@ export function fitType(sde: Sde, fit: Fit, stats: Stats, typeId: number, slot?:
   }
 }
 
+/**
+ * Like `fitType`, for a type taken from the cargo: it leaves the cargo, as in
+ * EVE, and what it replaces goes back in. A charge stays there, as the reload
+ * for what it loaded into. A squadron of fighters takes no more than the cargo
+ * has. Without such a stack, to the cargo itself, or when nothing changes, it goes nowhere.
+ */
+export function fitFromCargo(sde: Sde, fit: Fit, stats: Stats, typeId: number, slot?: Slot): Placed {
+  const nowhere = { fit, ref: undefined };
+  const type = sde.type(typeId);
+  const stack = cargoStack(fit, typeId);
+  if (slot?.type === "cargo" || type === undefined || stack === -1) return nowhere;
+  const placed = fitType(sde, fit, stats, typeId, slot);
+  if (placed.ref === undefined || placed.fit === fit) return nowhere;
+  if (placementOf(sde, type)?.type === "charge") return placed;
+
+  const ref = placed.ref;
+  const inCargo = fit.items[stack]!.quantity ?? 1;
+  let next = placed.fit;
+  let taken = 1;
+  if (placementOf(sde, type)?.type === "fighter_bay") {
+    taken = Math.min(next.items[ref]!.quantity ?? 1, inCargo);
+    next = setQuantity(next, ref, taken);
+  }
+
+  // Fitting into a slot replaces what is there in place, so the refs stay the same.
+  const replaced = fit.items[ref];
+  if (replaced !== undefined && sameSlot(replaced.slot, next.items[ref]!.slot)) {
+    const { charge: _, ...item } = replaced;
+    const unfitted: FitItem = { ...item, slot: { type: "cargo" }, quantity: item.quantity ?? 1, state: "offline" };
+    next = unfitted.mutation === undefined ? addToStack(next, unfitted).fit : append(next, unfitted).fit;
+  }
+
+  if (inCargo > taken) return { fit: setQuantity(next, stack, inCargo - taken), ref };
+  return { fit: remove(next, stack), ref: ref > stack ? ref - 1 : ref };
+}
+
+function cargoStack(fit: Fit, typeId: number): ItemRef {
+  return fit.items.findIndex(
+    (item) => item.slot.type === "cargo" && item.type_id === typeId && item.mutation === undefined,
+  );
+}
+
 const bays: readonly SlotType[] = ["cargo", "drone_bay", "fighter_bay"];
 
 const movableRacks: readonly SlotType[] = ["high", "medium", "low", "rig", "service", "fighter_tube"];

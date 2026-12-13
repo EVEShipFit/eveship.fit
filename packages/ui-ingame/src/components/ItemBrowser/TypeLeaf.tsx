@@ -3,9 +3,8 @@ import {
   formatNumber,
   useDrag,
   useFitStore,
+  useFitRefuses,
   useHasFit,
-  useHasRoom,
-  useHullRefuses,
   useImages,
   useMutate,
   usePreview,
@@ -48,8 +47,7 @@ export function useTypeActions(): {
   const store = useFitStore();
   const noHullSelected = !useHasFit();
   const sde = useSde();
-  const refuses = useHullRefuses();
-  const hasRoom = useHasRoom();
+  const refuses = useFitRefuses();
   const { refuse, hold, release } = useRefusal();
   const { show, clear } = usePreview();
   const { start, end } = useDrag();
@@ -61,7 +59,7 @@ export function useTypeActions(): {
 
   const refused = (typeId: number) => {
     const type = sde.type(typeId);
-    return type !== undefined && (refuses(type) || !hasRoom(type));
+    return type !== undefined && refuses(type);
   };
 
   const actions: TypeActions = {

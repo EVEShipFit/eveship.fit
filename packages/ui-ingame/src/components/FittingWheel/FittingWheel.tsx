@@ -41,7 +41,7 @@ import { WheelRackMarker, type MarkedRack } from "../../primitives/Wheel/WheelRa
 import { WheelSlot } from "../../primitives/Wheel/WheelSlot";
 import { FittingAugmentations } from "./FittingAugmentations";
 import { useFitLink } from "./fitLink";
-import { allowDrop, copyKey, useFittingSlot } from "./fittingSlot";
+import { allowDrop, copyKey, fitDragged, useFittingSlot, type TypeDrag } from "./fittingSlot";
 import styles from "./FittingWheel.module.css";
 import { useHullView } from "./hullView";
 
@@ -145,8 +145,9 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
   const { hold, release } = useRefusal();
   const { show: showInfo } = useShowInfo();
   const { open, menu } = useContextMenu();
-  const type = dragging?.type === "type" ? sde.type(dragging.typeId) : undefined;
-  const fits = type !== undefined && canFit(type) && placesSomewhere(store, type.id);
+  const dragged = dragging?.type === "type" ? dragging : undefined;
+  const type = dragged && sde.type(dragged.typeId);
+  const fits = type !== undefined && canFit(type) && placesSomewhere(store, dragged!);
   const full = type !== undefined && canFit(type) && !hasRoom(type);
   const takes = (item: DragItem | undefined): item is DragItem => {
     if (item === undefined) return false;
@@ -184,7 +185,7 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
         onDragEnter={() => {
           if (full) hold(type.id);
           if (!fits) return;
-          show((draft) => void draft.fit(type.id), "centre");
+          show((draft) => void fitDragged(draft, dragged!), "centre");
         }}
         onDragLeave={() => {
           clear("centre");
@@ -197,7 +198,7 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
           if (!takes(dragging)) return;
           event.preventDefault();
           clear("centre");
-          if (dragging.type === "type") store.fit(dragging.typeId);
+          if (dragging.type === "type") fitDragged(store, dragging);
           else if (dragging.type === "hull") store.replace({ ship: { type_id: dragging.typeId }, items: [] });
           else store.remove(dragging.ref);
           end();
@@ -290,10 +291,10 @@ function FittingSlot({ rack, index, content, available, readOnly }: FittingSlotP
   );
 }
 
-function placesSomewhere(store: FitStore, typeId: number): boolean {
+function placesSomewhere(store: FitStore, dragged: TypeDrag): boolean {
   let placed = false;
   store.preview((draft) => {
-    placed = draft.fit(typeId) !== undefined;
+    placed = fitDragged(draft, dragged) !== undefined;
   });
   return placed;
 }

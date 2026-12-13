@@ -4,8 +4,10 @@ import {
   mutationRollOf,
   rollMutation,
   type Fit,
+  type FitStore,
   type ItemRef,
   type Rack,
+  type Slot,
 } from "@eveshipfit/fitting";
 import {
   useBrowse,
@@ -205,8 +207,8 @@ export function useFittingSlot(
         showItem(dragging.ref, copies(event));
         return;
       }
-      const { typeId } = dragging;
-      show((draft) => void draft.fit(typeId, { type: rack, index }), target);
+      const dragged = dragging;
+      show((draft) => void fitDragged(draft, dragged, { type: rack, index }), target);
     },
     onDragLeave: (event) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
@@ -224,7 +226,7 @@ export function useFittingSlot(
       if (!takes(dragging)) return;
       event.preventDefault();
       clear(target);
-      if (dragging.type === "type") store.fit(dragging.typeId, { type: rack, index });
+      if (dragging.type === "type") fitDragged(store, dragging, { type: rack, index });
       else if (copies(event)) store.copy(dragging.ref, { type: rack, index });
       else store.move(dragging.ref, { type: rack, index });
       end();
@@ -239,7 +241,15 @@ export function useFittingSlot(
 
 export function allowDrop(event: DragEvent, dragging: DragItem) {
   event.preventDefault();
-  event.dataTransfer.dropEffect = dragging.type === "item" ? "move" : "copy";
+  event.dataTransfer.dropEffect =
+    dragging.type === "item" || (dragging.type === "type" && dragging.fromCargo) ? "move" : "copy";
+}
+
+export type TypeDrag = Extract<DragItem, { type: "type" }>;
+
+/** Fits a dragged type where `slot` says, else where EVE would; one taken from the cargo leaves it. */
+export function fitDragged(store: FitStore, { typeId, fromCargo }: TypeDrag, slot?: Slot): ItemRef | undefined {
+  return fromCargo ? store.fitFromCargo(typeId, slot) : store.fit(typeId, slot);
 }
 
 /** Whether a fitted item can move to this slot. */
