@@ -15,7 +15,7 @@ import {
 import { FighterTube } from "../../primitives/FighterTube/FighterTube";
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
-import { fitDragged } from "../FittingWheel/fittingSlot";
+import { copies, fitDragged, movesOut, useDropPreview } from "../FittingWheel/fittingSlot";
 import styles from "./BayContents.module.css";
 import { FighterTooltip } from "./FighterTooltip";
 
@@ -76,6 +76,7 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
   const canFit = useCanFit();
   const { dragging, start, end } = useDrag();
   const { show, clear } = usePreview();
+  const dropPreview = useDropPreview(`fighter-tube-${index}`);
   const item = content?.item;
   const type = useType(item?.type_id);
   const ref = content?.ref;
@@ -120,24 +121,27 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
         start({ type: "item", ref });
       }}
       onDragEnd={end}
-      onDragEnter={() => {
-        if (taken) show((draft) => void fitDragged(draft, dragged!, slot), target);
+      onDragEnter={(event) => {
+        if (taken) dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged!, slot, copy));
         if (movedRef !== undefined) show((draft) => draft.move(movedRef, slot), target);
       }}
       onDragLeave={(event) => {
         if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+        dropPreview.clear();
         clear(target);
       }}
       onDragOver={(event) => {
         if (!taken && movedRef === undefined) return;
         event.preventDefault();
-        event.dataTransfer.dropEffect = taken && !dragged?.fromCargo ? "copy" : "move";
+        event.dataTransfer.dropEffect = taken && !movesOut(event, dragged!) ? "copy" : "move";
+        if (taken) dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged!, slot, copy));
       }}
       onDrop={(event) => {
         if (!taken && movedRef === undefined) return;
         event.preventDefault();
+        dropPreview.clear();
         clear(target);
-        if (taken) fitDragged(store, dragged!, slot);
+        if (taken) fitDragged(store, dragged!, slot, copies(event));
         else store.move(movedRef!, slot);
         end();
       }}

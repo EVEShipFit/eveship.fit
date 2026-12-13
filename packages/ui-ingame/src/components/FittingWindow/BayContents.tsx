@@ -1,4 +1,4 @@
-import { canMutate, mutaplasmidsOf, mutatedDronesOf, rollMutation } from "@eveshipfit/fitting";
+import { canMutate, mutaplasmidsOf, mutatedDronesOf, rollMutation, type BaySlotType } from "@eveshipfit/fitting";
 import {
   useBayContents,
   useDrag,
@@ -23,6 +23,8 @@ import { DroneTooltip } from "./DroneTooltip";
 import { FighterTubes } from "./FighterTubes";
 
 export type Bay = "cargo" | "droneBay" | "fighterBay";
+
+const baySlotTypes: Record<Bay, BaySlotType> = { cargo: "cargo", droneBay: "drone_bay", fighterBay: "fighter_bay" };
 
 const emptyText: Record<Bay, string> = {
   cargo: "No Cargo Items Simulated",
@@ -74,7 +76,7 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
     if (!cargo || mutatedFrom !== undefined || place === undefined || place === "cargo") return undefined;
     return () => {
       if (refuses(type)) refuse(type.id);
-      else store.fitFromCargo(type.id);
+      else store.fitFrom("cargo", type.id);
     };
   };
 
@@ -124,9 +126,9 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
               onDragStart: (event: DragEvent<HTMLElement>) => {
                 const icon = event.currentTarget.closest("li")!.querySelector(`.${styles.icon}`)!;
                 event.dataTransfer.setDragImage(icon, 0, 0);
-                event.dataTransfer.effectAllowed = cargo ? "move" : "copy";
+                event.dataTransfer.effectAllowed = "copyMove";
                 event.dataTransfer.setData("text/plain", type.name);
-                start({ type: "type", typeId: type.id, ...(cargo && { fromCargo: true }) });
+                start({ type: "type", typeId: type.id, from: baySlotTypes[bay] });
               },
               onDragEnd: end,
               onDoubleClick: fitter(content),

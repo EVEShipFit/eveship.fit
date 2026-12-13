@@ -192,6 +192,80 @@ export const FitFromCargo: Story = {
   },
 };
 
+/** Dragging what is in a bay to another bay or a fighter tube moves it there; with the copy key held, it copies. */
+export const MoveBetweenBays: Story = {
+  parameters: {
+    fit: {
+      ship: { type_id: types.Tristan },
+      items: [
+        { type_id: types["Hobgoblin II"], slot: { type: "drone_bay" }, quantity: 3, state: "active" },
+        { type_id: types["Warrior II"], slot: { type: "cargo" }, quantity: 2, state: "offline" },
+      ],
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const hold = canvas.getByRole("button", { name: "Cargo Hold" });
+    const droneBay = canvas.getByRole("button", { name: "Drone Bay" });
+    const count = (name: string) => canvas.getByRole("spinbutton", { name: `Number of ${name}` });
+    const row = (list: string, name: string) =>
+      within(canvas.getByRole("list", { name: list }))
+        .getByRole("spinbutton", { name: `Number of ${name}` })
+        .closest("li")!
+        .querySelectorAll("[draggable=true]")[1]!;
+
+    await userEvent.click(droneBay);
+    await canvas.findByRole("list", { name: "Drone Bay" });
+    await refuses(row("Drone Bay", "Hobgoblin II"), droneBay);
+    await refuses(row("Drone Bay", "Hobgoblin II"), canvasElement.querySelector("[data-centre]")!);
+    await dragAndDrop(row("Drone Bay", "Hobgoblin II"), canvasElement.querySelector("[data-centre]")!, { copy: true });
+    await expect(count("Hobgoblin II")).toHaveValue(4);
+    await dragAndDrop(row("Drone Bay", "Hobgoblin II"), hold);
+    await expect(count("Hobgoblin II")).toHaveValue(3);
+    await dragAndDrop(row("Drone Bay", "Hobgoblin II"), hold);
+    await expect(count("Hobgoblin II")).toHaveValue(2);
+
+    await userEvent.click(hold);
+    await canvas.findByRole("list", { name: "Cargo Hold" });
+    await expect(count("Hobgoblin II")).toHaveValue(2);
+    await dragAndDrop(row("Cargo Hold", "Warrior II"), droneBay, { copy: true });
+    await expect(count("Warrior II")).toHaveValue(2);
+    await dragAndDrop(row("Cargo Hold", "Warrior II"), droneBay);
+    await expect(count("Warrior II")).toHaveValue(1);
+
+    await userEvent.click(droneBay);
+    await canvas.findByRole("list", { name: "Drone Bay" });
+    await expect(count("Warrior II")).toHaveValue(2);
+  },
+};
+
+/** Dragging a squadron out of the fighter bay onto a tube launches it from there. */
+export const LaunchFromFighterBay: Story = {
+  args: { statistics: <ShipStatistics /> },
+  parameters: {
+    fit: {
+      ...nyx,
+      items: nyx.items.map((item) => (item.type_id === types["Gungnir II"] ? { ...item, quantity: 12 } : item)),
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+    const tubes = await canvas.findByRole("group", { name: "Fighter Tubes" });
+    const count = () => canvas.getByRole("spinbutton", { name: "Number of Gungnir II" });
+    await expect(count()).toHaveValue(12);
+
+    const gungnir = count().closest("li")!.querySelectorAll("[draggable=true]")[1]!;
+    await dragAndDrop(gungnir, tubes.children[1]!);
+    await expect(tubes.children[1]).toHaveAttribute("data-state", "launched");
+    const launched = Number(
+      within(tubes.children[1] as HTMLElement)
+        .getByRole("meter")
+        .getAttribute("aria-valuenow"),
+    );
+    await expect(launched).toBeGreaterThan(1);
+    await expect(count()).toHaveValue(12 - launched);
+  },
+};
+
 /** Drones mutate per row of the bay; the window changes the drones selected in it. */
 export const MutateDrones: Story = {
   parameters: {

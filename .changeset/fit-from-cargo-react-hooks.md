@@ -2,4 +2,4 @@
 "@eveshipfit/react-hooks": minor
 ---
 
-Add `useFitRefuses`, and `fromCargo` on a dragged type
+Add `useFitRefuses`, and `from` on a dragged type

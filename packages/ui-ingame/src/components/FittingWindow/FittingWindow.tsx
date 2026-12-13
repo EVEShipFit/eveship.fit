@@ -1,4 +1,4 @@
-import type { Slot } from "@eveshipfit/fitting";
+import type { FitStore, Slot } from "@eveshipfit/fitting";
 import {
   useAttribute,
   useBayUsage,
@@ -37,7 +37,7 @@ import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { ServiceSlot } from "../../primitives/ServiceSlot/ServiceSlot";
 import { Tooltip, TooltipText } from "../../primitives/Tooltip/Tooltip";
 import { Wheel } from "../../primitives/Wheel/Wheel";
-import { allowDrop, fitDragged, useFittingSlot } from "../FittingWheel/fittingSlot";
+import { allowDrop, copies, fitDragged, movesOut, useDropPreview, useFittingSlot } from "../FittingWheel/fittingSlot";
 import { useFitLink } from "../FittingWheel/fitLink";
 import { FittingWheel } from "../FittingWheel/FittingWheel";
 import { useCopyText, useFlash } from "../ItemBrowser/copyFit";
@@ -541,7 +541,7 @@ const baySlots: Record<BayName, Slot> = {
 /**
  * Puts a type dragged onto a bay in it: anything in the cargo, drones in the
  * drone bay, fighters in the fighter bay; `open` shows the fighter tubes to drop on.
- * What comes from the cargo moves out of it, and the cargo does not take it back.
+ * What comes from another bay moves out of it, unless copied; a bay does not take back its own.
  */
 function useBayDrop(bay: BayName, open: () => void) {
   const store = useFitStore();
@@ -549,36 +549,35 @@ function useBayDrop(bay: BayName, open: () => void) {
   const placement = usePlacement();
   const canFit = useCanFit();
   const { dragging, end } = useDrag();
-  const { show, clear } = usePreview();
+  const preview = useDropPreview(`bay-${bay}`);
   const slot = baySlots[bay];
   const dragged = dragging?.type === "type" ? dragging : undefined;
   const type = dragged && sde.type(dragged.typeId);
   const takes =
     type !== undefined &&
-    (bay === "cargo"
-      ? !dragged!.fromCargo && placement(type) !== undefined
-      : placement(type)?.type === slot.type && canFit(type));
+    dragged!.from !== slot.type &&
+    (bay === "cargo" ? placement(type) !== undefined : placement(type)?.type === slot.type && canFit(type));
   const taken = takes ? type : undefined;
-
-  const target = `bay-${bay}`;
+  const fitPreview = (draft: FitStore, copy: boolean) => void fitDragged(draft, dragged!, slot, copy);
 
   return {
-    onDragEnter: () => {
+    onDragEnter: (event: DragEvent) => {
       if (!taken) return;
-      show((draft) => void fitDragged(draft, dragged!, slot), target);
+      preview.show(event, fitPreview);
       if (bay === "fighterBay") open();
     },
-    onDragLeave: () => clear(target),
+    onDragLeave: () => preview.clear(),
     onDragOver: (event: DragEvent) => {
       if (!taken) return;
       event.preventDefault();
-      event.dataTransfer.dropEffect = dragged!.fromCargo ? "move" : "copy";
+      event.dataTransfer.dropEffect = movesOut(event, dragged!) ? "move" : "copy";
+      preview.show(event, fitPreview);
     },
     onDrop: (event: DragEvent) => {
       if (!taken) return;
       event.preventDefault();
-      clear(target);
-      fitDragged(store, dragged!, slot);
+      preview.clear();
+      fitDragged(store, dragged!, slot, copies(event));
       end();
     },
   };

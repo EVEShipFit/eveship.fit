@@ -2,4 +2,4 @@
 "@eveshipfit/fitting": minor
 ---
 
-Add `FitStore.fitFromCargo`, which moves an item from the cargo onto the ship
+Add `FitStore.fitFrom`, which moves an item from a bay onto the ship

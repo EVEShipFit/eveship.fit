@@ -1,4 +1,4 @@
-import type { Engine, FitStore, ItemRef, Preview, Rack, Slot } from "@eveshipfit/fitting";
+import type { BaySlotType, Engine, FitStore, ItemRef, Preview, Rack, Slot } from "@eveshipfit/fitting";
 import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
 import type { Texts } from "@eveshipfit/sde-loader";
@@ -14,8 +14,8 @@ export type DragItem =
   | {
       type: "type";
       typeId: number;
-      /** Taken from the cargo, so fitting it moves it out of there. */
-      fromCargo?: boolean;
+      /** The bay it was taken from, so fitting it moves it out of there, unless copied. */
+      from?: BaySlotType;
     }
   | { type: "hull"; typeId: number }
   | { type: "item"; ref: number };

@@ -13,7 +13,6 @@ import {
   useHullRefuses,
   useModes,
   usePlacement,
-  usePreview,
   useRackUsage,
   useRefusal,
   useSde,
@@ -23,7 +22,7 @@ import {
   type DragItem,
   type SlotContent,
 } from "@eveshipfit/react-hooks";
-import { useEffect, useState, type Ref } from "react";
+import { useEffect, useState, type DragEvent, type Ref } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { rackSize, slotAngle, type WheelRack } from "../../primitives/Wheel/layout";
@@ -41,7 +40,7 @@ import { WheelRackMarker, type MarkedRack } from "../../primitives/Wheel/WheelRa
 import { WheelSlot } from "../../primitives/Wheel/WheelSlot";
 import { FittingAugmentations } from "./FittingAugmentations";
 import { useFitLink } from "./fitLink";
-import { allowDrop, copyKey, fitDragged, useFittingSlot, type TypeDrag } from "./fittingSlot";
+import { allowDrop, copies, copyKey, fitDragged, useDropPreview, useFittingSlot, type TypeDrag } from "./fittingSlot";
 import styles from "./FittingWheel.module.css";
 import { useHullView } from "./hullView";
 
@@ -137,7 +136,7 @@ const keptOnStrip = new Set(["subsystem", "rig", "implant", "booster", "cargo"])
 function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: boolean }) {
   const store = useFitStore();
   const fit = useFit();
-  const { show, clear } = usePreview();
+  const preview = useDropPreview("centre");
   const { dragging, end } = useDrag();
   const sde = useSde();
   const canFit = useCanFit();
@@ -147,13 +146,17 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
   const { open, menu } = useContextMenu();
   const dragged = dragging?.type === "type" ? dragging : undefined;
   const type = dragged && sde.type(dragged.typeId);
-  const fits = type !== undefined && canFit(type) && placesSomewhere(store, dragged!);
+  // Moved out of its bay, a drone or squadron might have nowhere else to go; copied, it goes in that bay again.
+  const fitsMoved = type !== undefined && canFit(type) && placesSomewhere(store, dragged!, false);
+  const fitsCopied = dragged?.from === undefined ? fitsMoved : canFit(type!) && placesSomewhere(store, dragged, true);
+  const fits = (event: DragEvent) => (copies(event) ? fitsCopied : fitsMoved);
   const full = type !== undefined && canFit(type) && !hasRoom(type);
-  const takes = (item: DragItem | undefined): item is DragItem => {
+  const takes = (item: DragItem | undefined, event: DragEvent): item is DragItem => {
     if (item === undefined) return false;
     if (item.type === "item") return fit.items[item.ref] !== undefined;
-    return item.type === "hull" || fits;
+    return item.type === "hull" || fits(event);
   };
+  const fitPreview = (draft: FitStore, copy: boolean) => void fitDragged(draft, dragged!, undefined, copy);
 
   return (
     <>
@@ -182,23 +185,27 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
             },
           ]);
         }}
-        onDragEnter={() => {
+        onDragEnter={(event) => {
           if (full) hold(type.id);
-          if (!fits) return;
-          show((draft) => void fitDragged(draft, dragged!), "centre");
+          if (fits(event)) preview.show(event, fitPreview);
         }}
         onDragLeave={() => {
-          clear("centre");
+          preview.clear();
           release();
         }}
         onDragOver={(event) => {
-          if (takes(dragging)) allowDrop(event, dragging);
+          if (!takes(dragging, event)) {
+            preview.clear();
+            return;
+          }
+          allowDrop(event, dragging);
+          if (dragging.type === "type") preview.show(event, fitPreview);
         }}
         onDrop={(event) => {
-          if (!takes(dragging)) return;
+          if (!takes(dragging, event)) return;
           event.preventDefault();
-          clear("centre");
-          if (dragging.type === "type") fitDragged(store, dragging);
+          preview.clear();
+          if (dragging.type === "type") fitDragged(store, dragging, undefined, copies(event));
           else if (dragging.type === "hull") store.replace({ ship: { type_id: dragging.typeId }, items: [] });
           else store.remove(dragging.ref);
           end();
@@ -211,12 +218,13 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
 
 const copiedRacks: string[] = ["high", "medium", "low", "rig", "service"];
 
-/** Tells how to copy a module while one is dragged. */
+/** Tells how to copy a module, or what is in a bay, while one is dragged. */
 function FittingCopyHint() {
   const fit = useFit();
   const { dragging } = useDrag();
   const slot = dragging?.type === "item" ? fit.items[dragging.ref]?.slot : undefined;
-  if (slot === undefined || !copiedRacks.includes(slot.type)) return null;
+  const fromBay = dragging?.type === "type" && dragging.from !== undefined;
+  if (!fromBay && (slot === undefined || !copiedRacks.includes(slot.type))) return null;
   return <WheelHint text={`hold ${copyKey} to copy`} />;
 }
 
@@ -291,10 +299,10 @@ function FittingSlot({ rack, index, content, available, readOnly }: FittingSlotP
   );
 }
 
-function placesSomewhere(store: FitStore, dragged: TypeDrag): boolean {
+function placesSomewhere(store: FitStore, dragged: TypeDrag, copy: boolean): boolean {
   let placed = false;
   store.preview((draft) => {
-    placed = fitDragged(draft, dragged) !== undefined;
+    placed = fitDragged(draft, dragged, undefined, copy) !== undefined;
   });
   return placed;
 }
