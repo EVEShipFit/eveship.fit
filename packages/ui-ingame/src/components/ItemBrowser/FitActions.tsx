@@ -1,4 +1,11 @@
-import { parseItemLink, parseMutationText, type Engine, type FitStore, type TextFormat } from "@eveshipfit/fitting";
+import {
+  failedLine,
+  parseItemLink,
+  parseMutationText,
+  type Engine,
+  type FitStore,
+  type TextFormat,
+} from "@eveshipfit/fitting";
 import {
   canSaveFits,
   useCharacters,
@@ -7,7 +14,7 @@ import {
   useHasFit,
   type EsiCharacter,
 } from "@eveshipfit/react-hooks";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Dialog } from "../../primitives/Dialog/Dialog";
 import { Icon } from "../../primitives/Icon/Icon";
@@ -19,6 +26,8 @@ import { useSaveFit } from "./saveFit";
 interface Draft {
   text: string;
   error?: string;
+  /** The line of `text`, from 1, that `error` is about. */
+  line?: number;
 }
 
 /** The buttons under the `ItemBrowser`: save the fit in the browser, import one, or copy it out. */
@@ -64,14 +73,14 @@ export function FitActions({ pasteToOpen }: { pasteToOpen: boolean }) {
       const item = engine.esi === undefined || noHullSelected ? undefined : parseItemLink(text);
       if (item !== undefined) {
         void fitMutated(engine, store, item.typeId, item.itemId).catch((failure: unknown) =>
-          setImporting({ text, error: failure instanceof Error ? failure.message : String(failure) }),
+          setImporting({ text, error: messageOf(failure) }),
         );
         return;
       }
       try {
         store.replace(engine.loadText(text, store.character));
       } catch (failure) {
-        setImporting({ text, error: failure instanceof Error ? failure.message : String(failure) });
+        setImporting({ text, error: messageOf(failure), line: failedLine(text, failure) });
       }
     };
     document.addEventListener("paste", onPaste);
@@ -222,8 +231,23 @@ function ImportForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
   const engine = useEngine();
   const store = useFitStore();
   const id = useId();
+  const area = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState(draft.text);
   const [error, setError] = useState(draft.error);
+  // An object per failure, so a failure on the same line selects it again.
+  const [failed, setFailed] = useState({ line: draft.line });
+
+  // Select the line the error is about, so it is the one to fix.
+  useEffect(() => {
+    const element = area.current;
+    const { line } = failed;
+    if (element === null || line === undefined) return;
+    const lines = element.value.split("\n");
+    if (line < 1 || line > lines.length) return;
+    const start = lines.slice(0, line - 1).reduce((offset, before) => offset + before.length + 1, 0);
+    element.focus();
+    element.setSelectionRange(start, start + lines[line - 1]!.length);
+  }, [failed]);
 
   useEffect(() => {
     if (draft.text !== "") return;
@@ -240,7 +264,8 @@ function ImportForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
       store.replace(engine.loadText(text, store.character));
       onDone();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(messageOf(failure));
+      setFailed({ line: failedLine(text, failure) });
     }
   };
 
@@ -252,9 +277,10 @@ function ImportForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
         load();
       }}
     >
-      <label htmlFor={id}>Paste a fit in EFT, DNA or esf/1 format.</label>
+      <label htmlFor={id}>Paste a fit in EFT, DNA or esf/1 format, or an ESI fitting or killmail.</label>
       <textarea
         id={id}
+        ref={area}
         rows={12}
         placeholder={"[Rifter, My Rifter]\nDamage Control II\n…"}
         value={text}
@@ -278,6 +304,10 @@ function ImportForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
       </div>
     </form>
   );
+}
+
+function messageOf(failure: unknown): string {
+  return failure instanceof Error ? failure.message : String(failure);
 }
 
 /** Fits a mutated item from the game in the first free slot of its rack, rolled as it is. */

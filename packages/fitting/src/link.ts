@@ -1,7 +1,8 @@
-import { load_dna, load_esf_link, load_killmail, load_link, save_esf_link } from "@eveshipfit/dogma-engine";
+import { load_dna, load_esi_killmail, load_link, save_esf_link } from "@eveshipfit/dogma-engine";
 import type { Esi, Killmail } from "@eveshipfit/esi";
 
 import { postLoad } from "./post-load.js";
+import { loadText } from "./text.js";
 import type { Character, Fit } from "./types.js";
 
 export async function loadLink(link: string, esi: Esi | undefined, character: Character): Promise<Fit> {
@@ -10,9 +11,9 @@ export async function loadLink(link: string, esi: Esi | undefined, character: Ch
   const version = link.slice(0, separator);
   const payload = link.slice(separator + 1);
 
-  if (version === "esf1") return load_esf_link(payload);
+  if (version === "esf1") return loadText(link, character);
   if (version === "dna") return postLoad(load_dna(payload), character);
-  if (version === "killmail") return load_killmail(await fetchKillmail(payload, esi));
+  if (version === "killmail") return postLoad(load_esi_killmail(await fetchKillmail(payload, esi)), character);
   const fit = load_link(version, await gunzip(payload));
   return version === "eft" ? postLoad(fit, character) : fit;
 }

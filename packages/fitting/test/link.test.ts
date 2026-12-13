@@ -104,6 +104,30 @@ test("a killmail link fetches the killmail from ESI", async () => {
   expect(fit.items).toContainEqual(expect.objectContaining({ type_id: cannon }));
 });
 
+test("a killmail link gets the states EVE gives an imported fit", async () => {
+  const base = await testEngine();
+  const esi = new Esi({ userAgent: "test" });
+  vi.spyOn(esi, "killmail").mockResolvedValue({
+    killmail_id: 123,
+    killmail_time: "2026-09-30T12:00:00Z",
+    solar_system_id: 30000142,
+    victim: {
+      ship_type_id: 587,
+      damage_taken: 1000,
+      items: [
+        { flag: 19, item_type_id: typeIdOf(base, "5MN Microwarpdrive II"), singleton: 0, quantity_destroyed: 1 },
+        { flag: 20, item_type_id: typeIdOf(base, "1MN Afterburner II"), singleton: 0, quantity_destroyed: 1 },
+      ],
+    },
+    attackers: [],
+  });
+  const engine = await createEngine(base.sde, { esi });
+
+  const fit = await engine.loadLink("killmail:123/abc");
+
+  expect(fit.items.map((item) => item.state)).toEqual(["active", "online"]);
+});
+
 test("a killmail link without ESI", async () => {
   const engine = await testEngine();
 
