@@ -563,6 +563,48 @@ describe("move to a bay", () => {
   });
 });
 
+describe("mutate in the cargo", () => {
+  test("mutating takes one off a stack, and turned back it goes onto the stack again", () => {
+    const fit = rifter();
+    for (let i = 0; i < 3; i++) fit.fit(id("Damage Control II"), { type: "cargo" });
+    const [best, worst] = rolls("Damage Control II");
+
+    const ref = fit.setBayItemMutation(0, best)!;
+    expect(ref).toBe(1);
+    expect(items(fit)).toMatchObject([
+      { type_id: id("Damage Control II"), slot: { type: "cargo" }, quantity: 2 },
+      { slot: { type: "cargo" }, quantity: 1, state: "offline", mutation: { base: id("Damage Control II") } },
+    ]);
+    const rolled = items(fit)[ref]!;
+
+    expect(fit.setBayItemMutation(ref, worst)).toBe(ref);
+    expect(items(fit)).toHaveLength(2);
+    expect(items(fit)[ref]!.mutation).not.toEqual(rolled.mutation);
+
+    expect(fit.setBayItemMutation(ref, undefined)).toBe(0);
+    expect(items(fit)).toEqual([
+      { type_id: id("Damage Control II"), slot: { type: "cargo" }, quantity: 3, state: "offline" },
+    ]);
+  });
+
+  test("a single one mutates where it is; only in the cargo, and only what that roll is for", () => {
+    const fit = rifter();
+    fit.fit(id("Damage Control II"), { type: "cargo" });
+    const [best] = rolls("Damage Control II");
+    expect(fit.setBayItemMutation(0, best)).toBe(0);
+    expect(items(fit)).toHaveLength(1);
+    expect(items(fit)[0]!.mutation).toBeDefined();
+
+    const module = fit.fit(id("Damage Control II"))!;
+    const paste = fit.fit(id("Nanite Repair Paste"), { type: "cargo" })!;
+    const before = fit.getSnapshot();
+    expect(fit.setBayItemMutation(module, best)).toBeUndefined();
+    expect(fit.setBayItemMutation(paste, best)).toBeUndefined();
+    expect(fit.setBayItemMutation(paste, undefined)).toBeUndefined();
+    expect(fit.getSnapshot().fit).toBe(before.fit);
+  });
+});
+
 describe("edits", () => {
   test("state, charge, quantity and removal", () => {
     const fit = rifter();

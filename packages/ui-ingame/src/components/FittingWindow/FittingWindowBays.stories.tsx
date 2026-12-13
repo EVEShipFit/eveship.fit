@@ -327,6 +327,45 @@ export const FitMutatedFromCargo: Story = {
   },
 };
 
+/** One of a stack in the cargo mutates on its own, and turned back goes onto the stack again. */
+export const MutateInCargo: Story = {
+  parameters: {
+    fit: {
+      ...rifter,
+      items: [
+        ...rifter.items,
+        { type_id: types["Damage Control II"], slot: { type: "cargo" }, quantity: 2, state: "offline" },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Cargo Hold" }));
+    const list = within(await canvas.findByRole("list", { name: "Cargo Hold" }));
+    const row = (name: string) => list.getByText(name).closest("li")!;
+    const count = (name: string) => canvas.getByRole("spinbutton", { name: `Number of ${name}` });
+
+    await fireEvent.contextMenu(row("Damage Control II"));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Mutate" }));
+    const window = await canvas.findByRole("region", { name: "Mutate Damage Control II" });
+    await expect(within(window).getByText("In Cargo")).toBeVisible();
+    await expect(count("Damage Control II")).toHaveValue(1);
+    await expect(count("Mutated Damage Control II")).toHaveValue(1);
+    await userEvent.click(within(window).getByRole("button", { name: "More Rolls" }));
+    await userEvent.click(within(window).getByRole("menuitem", { name: "Best Roll" }));
+    await userEvent.click(within(window).getByRole("button", { name: "Close" }));
+
+    await fireEvent.contextMenu(row("Mutated Damage Control II"));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Edit Mutation" }));
+    await expect(await canvas.findByRole("region", { name: "Mutate Damage Control II" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Close" }));
+
+    await fireEvent.contextMenu(row("Mutated Damage Control II"));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Remove Mutation" }));
+    await expect(list.queryByText("Mutated Damage Control II")).toBeNull();
+    await expect(count("Damage Control II")).toHaveValue(2);
+  },
+};
+
 /** A squadron goes back into the fighter bay by its menu, or by a drop on the bay. */
 export const UnloadToFighterBay: Story = {
   args: { statistics: <ShipStatistics /> },

@@ -1,4 +1,11 @@
-import { canMutate, mutaplasmidsOf, mutatedDronesOf, rollMutation, type BaySlotType } from "@eveshipfit/fitting";
+import {
+  canMutate,
+  mutaplasmidsOf,
+  mutatedDronesOf,
+  mutationRollOf,
+  rollMutation,
+  type BaySlotType,
+} from "@eveshipfit/fitting";
 import {
   useBayContents,
   useDrag,
@@ -116,9 +123,31 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
     }
   };
 
+  /** Fit to Ship, and mutating one of a row, as EVE does with a mutaplasmid on an item in the cargo. */
   const openCargoMenu = (event: MouseEvent, content: BayContent) => {
+    const { type, mutatedFrom, refs } = content;
     const fitOne = fitter(content);
-    if (fitOne) open(event, [{ label: "Fit to Ship", onSelect: fitOne }]);
+    const unmutated = mutatedFrom ?? type;
+    const mutable =
+      canMutate(sde, unmutated) &&
+      (mutatedFrom === undefined || mutationRollOf(sde, fit.items[refs[0]!]!) !== undefined);
+    // Beside the list, not over it, as the list stays open.
+    const anchor = { element: panel.current!, side: "right" } as const;
+    const edit = (ref: number | undefined) => {
+      if (ref !== undefined) showMutate({ type: "cargo" }, anchor, unmutated.id, ref);
+    };
+    const mutate = () =>
+      edit(
+        mutatedFrom
+          ? refs[0]
+          : store.setBayItemMutation(refs[0]!, rollMutation(sde, type.id, mutaplasmidsOf(sde, type.id)[0]!.id, "base")),
+      );
+    open(event, [
+      fitOne && { label: "Fit to Ship", onSelect: fitOne },
+      "separator",
+      mutable && { label: mutatedFrom ? "Edit Mutation" : "Mutate", onSelect: mutate },
+      mutatedFrom && { label: "Remove Mutation", onSelect: () => store.setBayItemMutation(refs[0]!, undefined) },
+    ]);
   };
 
   const openMenu = (event: MouseEvent, { type, mutatedFrom, refs }: BayContent) => {
