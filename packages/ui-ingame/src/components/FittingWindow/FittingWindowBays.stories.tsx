@@ -203,7 +203,7 @@ export const MoveBetweenBays: Story = {
       ],
     },
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const hold = canvas.getByRole("button", { name: "Cargo Hold" });
     const droneBay = canvas.getByRole("button", { name: "Drone Bay" });
     const count = (name: string) => canvas.getByRole("spinbutton", { name: `Number of ${name}` });
@@ -216,12 +216,17 @@ export const MoveBetweenBays: Story = {
     await userEvent.click(droneBay);
     await canvas.findByRole("list", { name: "Drone Bay" });
     await refuses(row("Drone Bay", "Hobgoblin II"), droneBay);
+    await refuses(row("Drone Bay", "Hobgoblin II"), canvasElement.querySelector("[data-centre]")!);
+    await dragAndDrop(row("Drone Bay", "Hobgoblin II"), canvasElement.querySelector("[data-centre]")!, { copy: true });
+    await expect(count("Hobgoblin II")).toHaveValue(4);
+    await dragAndDrop(row("Drone Bay", "Hobgoblin II"), hold);
+    await expect(count("Hobgoblin II")).toHaveValue(3);
     await dragAndDrop(row("Drone Bay", "Hobgoblin II"), hold);
     await expect(count("Hobgoblin II")).toHaveValue(2);
 
     await userEvent.click(hold);
     await canvas.findByRole("list", { name: "Cargo Hold" });
-    await expect(count("Hobgoblin II")).toHaveValue(1);
+    await expect(count("Hobgoblin II")).toHaveValue(2);
     await dragAndDrop(row("Cargo Hold", "Warrior II"), droneBay, { copy: true });
     await expect(count("Warrior II")).toHaveValue(2);
     await dragAndDrop(row("Cargo Hold", "Warrior II"), droneBay);

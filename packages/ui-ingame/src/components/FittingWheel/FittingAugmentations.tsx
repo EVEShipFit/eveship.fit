@@ -6,7 +6,6 @@ import {
   useFitStore,
   useImplants,
   usePlacement,
-  usePreview,
   useSde,
   useShowInfo,
   useType,
@@ -18,7 +17,7 @@ import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import type { Augmentation } from "../../primitives/Wheel/layout";
 import { WheelAugmentationSlot } from "../../primitives/Wheel/WheelAugmentationSlot";
 import { WheelAugmentationTrack } from "../../primitives/Wheel/WheelAugmentationTrack";
-import { allowDrop, copies, fitDragged } from "./fittingSlot";
+import { allowDrop, copies, fitDragged, useDropPreview } from "./fittingSlot";
 import { TypeRow } from "./ModuleTooltip";
 import styles from "./ModuleTooltip.module.css";
 
@@ -80,7 +79,6 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
   const store = useFitStore();
   const sde = useSde();
   const placement = usePlacement();
-  const { show, clear } = usePreview();
   const { dragging, start, end } = useDrag();
   const { browse } = useBrowse();
   const { show: showInfo } = useShowInfo();
@@ -89,7 +87,7 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
   const type = useType(item?.type_id);
   const ref = content?.ref;
 
-  const target = `${kind}-${content?.index ?? "empty"}`;
+  const preview = useDropPreview(`${kind}-${content?.index ?? "empty"}`);
   const slot: Slot | undefined = number === undefined ? undefined : { type: kind, index: number };
   const takes = (drop: DragItem | undefined): drop is Extract<DragItem, { type: "type" }> => {
     if (drop?.type !== "type") return false;
@@ -143,20 +141,22 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
         onDragEnter={(event) => {
           if (!takes(dragging)) return;
           const dragged = dragging;
-          const copy = copies(event);
-          show((draft) => void fitDragged(draft, dragged, slot, copy), target);
+          preview.show(event, (draft, copy) => void fitDragged(draft, dragged, slot, copy));
         }}
         onDragLeave={(event) => {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-          clear(target);
+          preview.clear();
         }}
         onDragOver={(event) => {
-          if (takes(dragging)) allowDrop(event, dragging);
+          if (!takes(dragging)) return;
+          allowDrop(event, dragging);
+          const dragged = dragging;
+          preview.show(event, (draft, copy) => void fitDragged(draft, dragged, slot, copy));
         }}
         onDrop={(event) => {
           if (!takes(dragging)) return;
           event.preventDefault();
-          clear(target);
+          preview.clear();
           fitDragged(store, dragging, slot, copies(event));
           end();
         }}

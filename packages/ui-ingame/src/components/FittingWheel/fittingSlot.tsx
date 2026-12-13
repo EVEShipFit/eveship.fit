@@ -71,6 +71,7 @@ export function useFittingSlot(
   const { show, clear } = usePreview();
   const { dragging, start, end } = useDrag();
   const shownCopy = useRef(false);
+  const dropPreview = useDropPreview(`${rack}-${index}`);
   const { browse } = useBrowse();
   const { show: showInfo } = useShowInfo();
   const { show: showMutate } = useMutate();
@@ -208,17 +209,21 @@ export function useFittingSlot(
         return;
       }
       const dragged = dragging;
-      const copy = copies(event);
-      show((draft) => void fitDragged(draft, dragged, { type: rack, index }, copy), target);
+      dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged, { type: rack, index }, copy));
     },
     onDragLeave: (event) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+      dropPreview.clear();
       clear(target);
     },
     onDragOver: (event) => {
       if (!takes(dragging)) return;
       allowDrop(event, dragging);
-      if (dragging.type !== "item") return;
+      if (dragging.type !== "item") {
+        const dragged = dragging;
+        dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged, { type: rack, index }, copy));
+        return;
+      }
       const copy = copies(event);
       if (copy) event.dataTransfer.dropEffect = "copy";
       if (copy !== shownCopy.current) showItem(dragging.ref, copy);
@@ -226,6 +231,7 @@ export function useFittingSlot(
     onDrop: (event) => {
       if (!takes(dragging)) return;
       event.preventDefault();
+      dropPreview.clear();
       clear(target);
       if (dragging.type === "type") fitDragged(store, dragging, { type: rack, index }, copies(event));
       else if (copies(event)) store.copy(dragging.ref, { type: rack, index });
@@ -251,6 +257,26 @@ export function movesOut(event: DragEvent, dragging: DragItem): boolean {
 }
 
 export type TypeDrag = Extract<DragItem, { type: "type" }>;
+
+/** The preview of a drop on `target`, shown again whenever the copy key is pressed or released over it. */
+export function useDropPreview(target: string) {
+  const { show, clear } = usePreview();
+  const shown = useRef<boolean>(undefined);
+  return {
+    show: (event: DragEvent, edit: (draft: FitStore, copy: boolean) => void) => {
+      const copy = copies(event);
+      if (shown.current === copy) return;
+      shown.current = copy;
+      show((draft) => edit(draft, copy), target);
+    },
+    /** Only when this showed a preview. */
+    clear: () => {
+      if (shown.current === undefined) return;
+      shown.current = undefined;
+      clear(target);
+    },
+  };
+}
 
 /** Fits a dragged type where `slot` says, else where EVE would; one taken from a bay leaves it, unless copied. */
 export function fitDragged(
