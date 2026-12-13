@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 
-import type { Engine, FitStore } from "../src/index.js";
+import { mutaplasmidsOf, rollMutation, type Engine, type FitStore, type MutationRoll } from "../src/index.js";
 import { testEngine, typeIdOf } from "./engine.js";
 
 let engine: Engine;
@@ -22,6 +22,15 @@ function cargoOf(fit: FitStore) {
   return fit
     .getSnapshot()
     .fit.items.flatMap((item) => (item.slot.type === "cargo" ? [[item.type_id, item.quantity]] : []));
+}
+
+function rolls(base: string): MutationRoll[] {
+  const plasmid = mutaplasmidsOf(engine.sde, id(base))[0]!.id;
+  return [rollMutation(engine.sde, id(base), plasmid, "best"), rollMutation(engine.sde, id(base), plasmid, "worst")];
+}
+
+function items(fit: FitStore) {
+  return fit.getSnapshot().fit.items;
 }
 
 describe("fit", () => {
@@ -420,6 +429,73 @@ describe("fit from a bay", () => {
     const fit = rifter();
     expect(fit.fitFrom("cargo", id("Damage Control II"))).toBeUndefined();
     expect(fit.getSnapshot().fit.items).toEqual([]);
+  });
+
+  describe("one item, as it is", () => {
+    test("a mutated module keeps its roll; what it replaces goes back in the cargo", () => {
+      const fit = rifter();
+      for (const roll of rolls("Damage Control II")) fit.fitMutated(roll);
+      const [best, worst] = items(fit);
+      fit.moveToBay("cargo", 0, 1);
+      fit.fit(id("Damage Control II"));
+      const inCargo = (mutation: unknown) =>
+        items(fit).findIndex((item) => item.slot.type === "cargo" && item.mutation === mutation);
+      const steps = fit.historyLength;
+
+      const ref = fit.fitBayItem(inCargo(best!.mutation), { type: "low", index: 0 })!;
+      expect(items(fit)[ref]).toEqual({ ...best, slot: { type: "low", index: 0 }, state: "active" });
+      expect(fit.historyLength).toBe(steps + 1);
+      expect(items(fit).filter(({ slot }) => slot.type === "cargo")).toEqual([
+        { ...worst, slot: { type: "cargo" }, quantity: 1, state: "offline" },
+        { type_id: id("Damage Control II"), slot: { type: "cargo" }, quantity: 1, state: "offline" },
+      ]);
+    });
+
+    test("a copy stays in the cargo; the bay itself takes nothing", () => {
+      const fit = rifter();
+      fit.fitMutated(rolls("Damage Control II")[0]!);
+      fit.copyToBay("cargo", 0);
+      const mutated = items(fit)[1]!;
+
+      const ref = fit.fitBayItem(1, undefined, true)!;
+      expect(items(fit)[ref]).toMatchObject({ slot: { type: "low", index: 1 }, mutation: mutated.mutation });
+      expect(items(fit)[1]).toBe(mutated);
+
+      const snapshot = fit.getSnapshot();
+      expect(fit.fitBayItem(1, { type: "cargo" })).toBeUndefined();
+      expect(fit.fitBayItem(0)).toBeUndefined();
+      expect(fit.getSnapshot()).toBe(snapshot);
+    });
+
+    test("a mutated drone goes in the drone bay, one at a time", () => {
+      const fit = engine.createFit({ ship: id("Vexor") });
+      const hobgoblin = id("Hobgoblin II");
+      fit.fit(hobgoblin);
+      fit.fit(hobgoblin);
+      const plasmid = engine.sde.typeByName("Exigent Light Drone Firepower Mutaplasmid")!.id;
+      fit.setDronesMutation([0], rollMutation(engine.sde, hobgoblin, plasmid, "best"));
+      const { mutation, type_id } = items(fit)[0]!;
+      fit.moveToBay("cargo", 0);
+      expect(items(fit)).toMatchObject([{ slot: { type: "cargo" }, quantity: 2, mutation }]);
+
+      fit.fitBayItem(0);
+      expect(items(fit)).toEqual([
+        { type_id, slot: { type: "cargo" }, quantity: 1, state: "offline", mutation },
+        { type_id, slot: { type: "drone_bay" }, quantity: 1, state: "active", mutation },
+      ]);
+    });
+
+    test("an unmutated item is like fitFrom, or fit with keep", () => {
+      const fit = rifter();
+      fit.fit(id("Damage Control II"), { type: "cargo" });
+      fit.fit(id("Damage Control II"), { type: "cargo" });
+
+      fit.fitBayItem(0, undefined, true);
+      expect(cargoOf(fit)).toEqual([[id("Damage Control II"), 2]]);
+      fit.fitBayItem(0);
+      expect(cargoOf(fit)).toEqual([[id("Damage Control II"), 1]]);
+      expect(items(fit).filter(({ slot }) => slot.type === "low")).toHaveLength(2);
+    });
   });
 });
 

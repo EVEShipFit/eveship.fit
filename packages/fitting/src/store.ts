@@ -109,6 +109,15 @@ export class FitStore {
     return ref;
   }
 
+  /** Like `fitFrom`, for one item of a bay as it is, so a mutated one keeps its roll; with `keep`, it also stays there. */
+  fitBayItem(ref: ItemRef, slot?: Slot, keep = false): ItemRef | undefined {
+    if (this.#snapshot === undefined) return undefined;
+    const { sde } = this.#calculator;
+    const { fit, ref: placed } = edits.fitBayItem(sde, this.#snapshot.fit, this.#snapshot.stats, ref, slot, keep);
+    this.#commit(fit);
+    return placed;
+  }
+
   /** Into a bay, as EVE's Unfit does; see `goesInBay` for what may go where. */
   moveToBay(bay: BaySlotType, ...refs: ItemRef[]) {
     this.#edit((fit) => edits.moveToBay(fit, bay, refs));

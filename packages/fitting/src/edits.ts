@@ -135,6 +135,43 @@ export function fitFrom(sde: Sde, fit: Fit, stats: Stats, bay: BaySlotType, type
 }
 
 /**
+ * Like `fitFrom`, for one item of a bay as it is: a mutated one keeps its roll,
+ * as a module where `fitType` would put its unmutated type, or as a drone in the
+ * drone bay, and what it replaces goes back in the bay. With `keep`, it also stays there.
+ */
+export function fitBayItem(sde: Sde, fit: Fit, stats: Stats, ref: ItemRef, slot?: Slot, keep = false): Placed {
+  const nowhere = { fit, ref: undefined };
+  const item = fit.items[ref];
+  if (item === undefined || !bays.includes(item.slot.type)) return nowhere;
+  const bay = item.slot.type as BaySlotType;
+  if (item.mutation === undefined) {
+    return keep ? fitType(sde, fit, stats, item.type_id, slot) : fitFrom(sde, fit, stats, bay, item.type_id, slot);
+  }
+
+  const { mutation } = item;
+  const base = sde.type(mutation.base);
+  const placement = base && placementOf(sde, base)?.type;
+  if (base === undefined || placement === undefined || placement === bay || slot?.type === bay) return nowhere;
+  const left = keep ? fit : setQuantity(fit, ref, (item.quantity ?? 1) - 1);
+
+  if (placement === "drone_bay") {
+    if ((slot !== undefined && slot.type !== "drone_bay") || stats.droneBay.total === 0) return nowhere;
+    const state = droneRoom(sde, stats, base) > 0 ? "active" : "offline";
+    return append(left, { type_id: item.type_id, slot: { type: "drone_bay" }, quantity: 1, state, mutation });
+  }
+  if (!copiedRacks.some((rack) => rack === placement)) return nowhere;
+
+  const placed = fitType(sde, left, stats, base.id, slot);
+  if (placed.ref === undefined) return nowhere;
+  // Whatever was in that slot, even the unmutated type, goes back in the bay.
+  const replaced = left.items[placed.ref];
+  const { slot: into, state } = placed.fit.items[placed.ref]!;
+  let next = update(placed.fit, placed.ref, () => ({ type_id: item.type_id, slot: into, state, mutation }));
+  if (replaced !== undefined) next = putInBay(next, replaced, bay);
+  return { fit: next, ref: placed.ref };
+}
+
+/**
  * Put fitted items in a bay, as EVE's Unfit does, without the charge they hold;
  * with `keep`, they also stay where they are. Only what `goesInBay` there moves.
  */

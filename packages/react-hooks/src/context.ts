@@ -16,6 +16,8 @@ export type DragItem =
       typeId: number;
       /** The bay it was taken from, so fitting it moves it out of there, unless copied. */
       from?: BaySlotType;
+      /** The item of that bay it is, so a mutated one is fitted as it is. */
+      ref?: number;
     }
   | { type: "hull"; typeId: number }
   | { type: "item"; ref: number };

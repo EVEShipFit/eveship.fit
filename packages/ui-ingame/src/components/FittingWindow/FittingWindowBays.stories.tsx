@@ -294,6 +294,39 @@ export const MoveToCargo: Story = {
   },
 };
 
+/** A mutated module moved to the cargo has a row of its own, and goes back fitted by a drag or a double click, roll and all. */
+export const FitMutatedFromCargo: Story = {
+  parameters: { fit: rifter },
+  play: async ({ canvas, userEvent }) => {
+    const wheel = within(canvas.getByRole("region", { name: "Fitting" }));
+    const mutated = () => wheel.queryByRole("button", { name: /^Abyssal Damage Control/ });
+    const moveToCargo = async () => {
+      await fireEvent.contextMenu(mutated()!);
+      await userEvent.click(canvas.getByRole("menuitem", { name: "Move to Cargo" }));
+      await expect(mutated()).toBeNull();
+    };
+
+    await fireEvent.contextMenu(wheel.getByRole("button", { name: /^Damage Control II/ }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Mutate" }));
+    const window = await canvas.findByRole("region", { name: "Mutate Damage Control II" });
+    await userEvent.click(within(window).getByRole("button", { name: "Close" }));
+    await moveToCargo();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Cargo Hold" }));
+    const list = within(await canvas.findByRole("list", { name: "Cargo Hold" }));
+    // The slot takes a drop on all of it, not only on its button.
+    const slot = wheel.getAllByRole("button", { name: "Empty Low Slot" })[0]!.closest("[data-state]")!;
+    await dragAndDrop(list.getByText("Mutated Damage Control II"), slot);
+    await expect(mutated()).toBeInTheDocument();
+    await expect(list.queryByText("Mutated Damage Control II")).toBeNull();
+
+    await moveToCargo();
+    await userEvent.dblClick(list.getByText("Mutated Damage Control II"));
+    await expect(mutated()).toBeInTheDocument();
+    await expect(list.queryByText("Mutated Damage Control II")).toBeNull();
+  },
+};
+
 /** A squadron goes back into the fighter bay by its menu, or by a drop on the bay. */
 export const UnloadToFighterBay: Story = {
   args: { statistics: <ShipStatistics /> },

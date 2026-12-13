@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Esi, type Sso } from "@eveshipfit/esi";
-import { Engine, rollMutation, type FitStore } from "@eveshipfit/fitting";
+import { Engine, mutaplasmidsOf, rollMutation, type FitStore } from "@eveshipfit/fitting";
 import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
 import type { MarketGroupNode, ModuleGroupNode, SdeType } from "@eveshipfit/sde-loader";
@@ -319,6 +319,25 @@ test("bay contents list mutated drones apart from plain ones", () => {
   ).toEqual([
     [true, undefined, 1],
     [false, "Hobgoblin II", 2],
+  ]);
+});
+
+test("bay contents list each mutated item in the cargo on its own", () => {
+  const byName = (name: string) => engine.sde.typeByName(name)!;
+  const damageControl = byName("Damage Control II").id;
+  const plasmid = mutaplasmidsOf(engine.sde, damageControl)[0]!.id;
+  const fit = engine.createFit({ ship: { type_id: byName("Rifter").id }, items: [] });
+  fit.fitMutated(rollMutation(engine.sde, damageControl, plasmid, "best"));
+  fit.fitMutated(rollMutation(engine.sde, damageControl, plasmid, "worst"));
+  fit.fit(damageControl);
+  fit.moveToBay("cargo", 0, 1, 2);
+
+  const { result } = render(() => useBayContents("cargo"), { fit });
+
+  expect(result.current.map(({ mutatedFrom, quantity, refs }) => [mutatedFrom?.name, quantity, refs])).toEqual([
+    [undefined, 1, [0]],
+    ["Damage Control II", 1, [1]],
+    ["Damage Control II", 1, [2]],
   ]);
 });
 
