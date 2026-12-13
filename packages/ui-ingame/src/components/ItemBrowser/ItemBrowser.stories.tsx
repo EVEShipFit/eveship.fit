@@ -692,7 +692,7 @@ export const ImportError: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "Import…" }));
     const dialog = within(canvas.getByRole("dialog", { name: "Import Fit" }));
-    const text = dialog.getByRole("textbox");
+    const text = dialog.getByRole<HTMLTextAreaElement>("textbox");
     await expect(text).toHaveValue("");
     await expect(dialog.getByRole("button", { name: "Import" })).toBeDisabled();
 
@@ -701,6 +701,8 @@ export const ImportError: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Import" }));
     await expect(dialog.getByRole("alert")).toHaveTextContent("Could not import: EFT: unknown type Damage Contrl II");
     await expect(text).toHaveValue("[Rifter, Broken]\nDamage Contrl II");
+    await expect(text).toHaveFocus();
+    await expect([text.selectionStart, text.selectionEnd]).toEqual([17, 33]);
 
     await userEvent.type(text, " ");
     await expect(dialog.queryByRole("alert")).toBeNull();
@@ -739,8 +741,11 @@ export const PasteError: Story = {
     pasteOnPage("[Rifter, Broken]\nDamage Contrl II");
 
     const dialog = within(await canvas.findByRole("dialog", { name: "Import Fit" }));
-    await expect(dialog.getByRole("textbox")).toHaveValue("[Rifter, Broken]\nDamage Contrl II");
+    const text = dialog.getByRole<HTMLTextAreaElement>("textbox");
+    await expect(text).toHaveValue("[Rifter, Broken]\nDamage Contrl II");
     await expect(dialog.getByRole("alert")).toHaveTextContent("Could not import: EFT: unknown type Damage Contrl II");
+    await expect(text).toHaveFocus();
+    await expect([text.selectionStart, text.selectionEnd]).toEqual([17, 33]);
     await expect(readText).not.toHaveBeenCalled();
   },
 };
