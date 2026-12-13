@@ -1,5 +1,32 @@
 # @eveshipfit/ui-ingame
 
+## 2.3.4
+
+### Patch Changes
+
+- Dragging out of a bay moves the item; hold Ctrl (⌥ on a Mac) to copy it ([#413](https://github.com/EVEShipFit/eveship.fit/pull/413))
+
+- An open bay stays open while clicking or double clicking in the item browser, so fighters, drones and cargo can be added one after another ([#419](https://github.com/EVEShipFit/eveship.fit/pull/419))
+
+- Clicking an empty fighter tube filters the item browser to the fighters the hull takes ([#420](https://github.com/EVEShipFit/eveship.fit/pull/420))
+
+- Hovering an item in the cargo previews fitting it, and Enter fits it ([#416](https://github.com/EVEShipFit/eveship.fit/pull/416))
+
+- Drop on the open fighter bay, or any open bay, as on its button; a squadron dropped in the middle of the wheel goes back into the fighter bay instead of away ([#418](https://github.com/EVEShipFit/eveship.fit/pull/418))
+
+- Double click an item in the cargo to fit it ([#410](https://github.com/EVEShipFit/eveship.fit/pull/410))
+
+- Import any fit a user pastes, ESI fittings and killmails too ([#406](https://github.com/EVEShipFit/eveship.fit/pull/406))
+
+- Move a fitted item to the cargo, by its menu or by dragging it onto the cargo hold, and unload a squadron to the fighter bay ([#414](https://github.com/EVEShipFit/eveship.fit/pull/414))
+
+- Import selects the line a fit failed on ([#407](https://github.com/EVEShipFit/eveship.fit/pull/407))
+
+- Strip to Cargo, next to Strip Fitting in the wheel's menu ([#415](https://github.com/EVEShipFit/eveship.fit/pull/415))
+- Updated dependencies [[`71d6efe`](https://github.com/EVEShipFit/eveship.fit/commit/71d6efe415d8b7d42e05a9ecdc44d339c30cb285), [`6c3f6aa`](https://github.com/EVEShipFit/eveship.fit/commit/6c3f6aaa2fab49b0c13624a428479d58a5338463), [`6c3f6aa`](https://github.com/EVEShipFit/eveship.fit/commit/6c3f6aaa2fab49b0c13624a428479d58a5338463), [`d7d6b59`](https://github.com/EVEShipFit/eveship.fit/commit/d7d6b597f0112a0666031d7a71aaf33488aa245c), [`b89851f`](https://github.com/EVEShipFit/eveship.fit/commit/b89851fe610820f473039ada0c99f6fa82331674), [`3f2375f`](https://github.com/EVEShipFit/eveship.fit/commit/3f2375f459be7cb54ad1e87d996809201d91288e), [`fcf11ed`](https://github.com/EVEShipFit/eveship.fit/commit/fcf11eded1e5bdbd01e093898e408cc9824973c1), [`6eb07fd`](https://github.com/EVEShipFit/eveship.fit/commit/6eb07fd96125ad0fd7b642a0268ecd7964e2b84d)]:
+  - @eveshipfit/react-hooks@3.1.0
+  - @eveshipfit/fitting@2.12.0
+
 ## 2.3.3
 
 ### Patch Changes
