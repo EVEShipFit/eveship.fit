@@ -13,7 +13,7 @@ export async function loadLink(link: string, esi: Esi | undefined, character: Ch
 
   if (version === "esf1") return loadText(link, character);
   if (version === "dna") return postLoad(load_dna(payload), character);
-  if (version === "killmail") return load_esi_killmail(await fetchKillmail(payload, esi));
+  if (version === "killmail") return postLoad(load_esi_killmail(await fetchKillmail(payload, esi)), character);
   const fit = load_link(version, await gunzip(payload));
   return version === "eft" ? postLoad(fit, character) : fit;
 }
