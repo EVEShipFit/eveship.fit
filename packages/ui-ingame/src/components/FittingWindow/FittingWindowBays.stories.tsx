@@ -428,7 +428,6 @@ export const MutateDrones: Story = {
     await userEvent.click(within(window).getByRole("menuitem", { name: "Best Roll" }));
     await userEvent.click(within(window).getByRole("button", { name: "Close" }));
 
-    await userEvent.click(bay);
     await expect(row()).toHaveTextContent("Mutated Hobgoblin II");
     await fireEvent.contextMenu(row());
     await userEvent.click(canvas.getByRole("menuitem", { name: "Remove Mutation" }));
@@ -686,7 +685,40 @@ export const LaunchFighters: Story = {
     await dragAndDrop(canvas.getByRole("button", { name: "Cyclops II" }), bay);
     await userEvent.dblClick(canvas.getByRole("button", { name: "Cyclops II" }));
     await expect(tubes.children[0]).toHaveAttribute("data-state", "launched");
-    if (!tubes.closest("[popover]")!.matches(":popover-open")) await userEvent.click(bay);
+    await expect(tubes.closest("[popover]")).toBeVisible();
     await expect(await canvas.findByRole("spinbutton", { name: "Number of Cyclops II" })).toHaveValue(6);
+  },
+};
+
+/** An open bay stays open while the item browser adds to it; a click elsewhere, Escape or another bay closes it. */
+export const BayStaysOpenForBrowser: Story = {
+  args: { browser: <ItemBrowser /> },
+  parameters: { fit: nyx },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const bay = canvas.getByRole("button", { name: "Fighter Bay" });
+    const panel = () => canvasElement.querySelector("[data-fighters]")!;
+    await userEvent.click(canvas.getByRole("tab", { name: "Modules" }));
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "cyclops ii");
+    const cyclops = await canvas.findByRole("button", { name: "Cyclops II" });
+
+    await userEvent.click(bay);
+    await expect(panel()).toBeVisible();
+    await userEvent.click(cyclops);
+    await expect(panel()).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect(panel()).not.toBeVisible();
+
+    await userEvent.click(bay);
+    await userEvent.click(canvas.getByRole("group", { name: "Simulation History" }));
+    await expect(panel()).not.toBeVisible();
+
+    await userEvent.click(bay);
+    await userEvent.click(bay);
+    await expect(panel()).not.toBeVisible();
+
+    await userEvent.click(bay);
+    await userEvent.click(canvas.getByRole("button", { name: "Cargo Hold" }));
+    await expect(panel()).not.toBeVisible();
+    await expect(canvas.getByText("No Cargo Items Simulated")).toBeVisible();
   },
 };
