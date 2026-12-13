@@ -1,5 +1,6 @@
 import {
   canMutate,
+  goesInBay,
   mutaplasmidsOf,
   mutationRollOf,
   rollMutation,
@@ -131,6 +132,10 @@ export function useFittingSlot(
   if (readOnly) return { ...shown, actions: false };
 
   const unfit = ref === undefined ? undefined : () => store.remove(ref);
+  const moveToCargo =
+    ref !== undefined && item !== undefined && goesInBay(item, "cargo")
+      ? () => store.moveToBay("cargo", ref)
+      : undefined;
   const showModuleInfo =
     item && ref !== undefined
       ? (element: HTMLElement) => showInfo({ typeId: item.type_id, ref }, { element, side })
@@ -180,6 +185,7 @@ export function useFittingSlot(
         "separator",
         { label: "Set Filter for Slot", onSelect: () => browse(rack) },
         unfit && { label: "Unfit", icon: "module-unfit", onSelect: unfit },
+        moveToCargo && { label: "Move to Cargo", onSelect: moveToCargo },
         togglePower && {
           label: stats?.state === "offline" ? "Put Online" : "Put Offline",
           icon: "module-power",

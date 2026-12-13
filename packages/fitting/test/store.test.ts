@@ -423,6 +423,58 @@ describe("fit from a bay", () => {
   });
 });
 
+describe("move to a bay", () => {
+  test("a module goes in the cargo without its charge, onto the stack of its type", () => {
+    const fit = rifter();
+    const first = fit.fit(id("200mm AutoCannon II"))!;
+    const second = fit.fit(id("200mm AutoCannon II"))!;
+    fit.setCharge(first, id("EMP S"));
+
+    fit.moveToBay("cargo", first);
+    fit.moveToBay("cargo", second - 1);
+    expect(fit.getSnapshot().fit.items).toEqual([
+      { type_id: id("200mm AutoCannon II"), slot: { type: "cargo" }, quantity: 2, state: "offline" },
+    ]);
+  });
+
+  test("several at once, implants too; a copy stays fitted", () => {
+    const fit = rifter();
+    fit.fit(id("Damage Control II"));
+    fit.fit(id("Ocular Filter - Basic"));
+    fit.copyToBay("cargo", 0);
+    expect(fit.getSnapshot().fit.items.map(({ slot }) => slot.type)).toEqual(["low", "implant", "cargo"]);
+
+    fit.moveToBay("cargo", 0, 1);
+    expect(cargoOf(fit)).toEqual([
+      [id("Damage Control II"), 2],
+      [id("Ocular Filter - Basic"), 1],
+    ]);
+    expect(fit.getSnapshot().fit.items).toHaveLength(2);
+  });
+
+  test("a rig stays, as EVE would destroy it", () => {
+    const fit = rifter();
+    fit.fit(id("Small Projectile Burst Aerator I"));
+    const before = fit.getSnapshot();
+    fit.moveToBay("cargo", 0);
+    fit.copyToBay("cargo", 0);
+    expect(fit.getSnapshot()).toBe(before);
+  });
+
+  test("a squadron goes back into the fighter bay, and only a squadron", () => {
+    const fit = engine.createFit({ ship: id("Thanatos") });
+    const tube = fit.fit(id("Templar II"))!;
+    const { quantity } = fit.getSnapshot().fit.items[tube]!;
+    fit.fit(id("Damage Control II"));
+
+    fit.moveToBay("fighter_bay", tube, 1);
+    expect(fit.getSnapshot().fit.items).toMatchObject([
+      { slot: { type: "low" } },
+      { type_id: id("Templar II"), slot: { type: "fighter_bay" }, quantity, state: "offline" },
+    ]);
+  });
+});
+
 describe("edits", () => {
   test("state, charge, quantity and removal", () => {
     const fit = rifter();

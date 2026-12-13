@@ -266,6 +266,56 @@ export const LaunchFromFighterBay: Story = {
   },
 };
 
+/** Move to Cargo, or a drop on the cargo hold, unfits into the cargo; the copy key keeps it fitted; a rig cannot go. */
+export const MoveToCargo: Story = {
+  parameters: { fit: rifter },
+  play: async ({ canvas, userEvent }) => {
+    const wheel = within(canvas.getByRole("region", { name: "Fitting" }));
+    const hold = canvas.getByRole("button", { name: "Cargo Hold" });
+    const cannons = () => wheel.getAllByRole("button", { name: /^200mm AutoCannon II/ });
+
+    await fireEvent.contextMenu(wheel.getByRole("button", { name: /^Damage Control II/ }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Move to Cargo" }));
+    await expect(wheel.queryByRole("button", { name: /^Damage Control II/ })).toBeNull();
+
+    await fireEvent.contextMenu(wheel.getByRole("button", { name: /^Small Projectile Burst Aerator I/ }));
+    await expect(canvas.getByRole("menuitem", { name: "Unfit" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("menuitem", { name: "Move to Cargo" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+
+    await dragAndDrop(cannons()[0]!, hold, { copy: true });
+    await expect(cannons()).toHaveLength(2);
+    await dragAndDrop(cannons()[0]!, hold);
+    await expect(cannons()).toHaveLength(1);
+
+    await userEvent.click(hold);
+    await canvas.findByRole("list", { name: "Cargo Hold" });
+    await expect(canvas.getByRole("spinbutton", { name: "Number of Damage Control II" })).toHaveValue(1);
+    await expect(canvas.getByRole("spinbutton", { name: "Number of 200mm AutoCannon II" })).toHaveValue(2);
+  },
+};
+
+/** A squadron goes back into the fighter bay by its menu, or by a drop on the bay. */
+export const UnloadToFighterBay: Story = {
+  args: { statistics: <ShipStatistics /> },
+  parameters: { fit: nyx },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+    const tubes = await canvas.findByRole("group", { name: "Fighter Tubes" });
+    const states = () => [...tubes.children].map((tube) => tube.getAttribute("data-state"));
+    await expect(states()).toEqual(["launched", "open", "launched", "open", "open"]);
+
+    await fireEvent.contextMenu(tubes.children[0]!);
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Unload to Fighter Bay" }));
+    await expect(states()).toEqual(["open", "open", "launched", "open", "open"]);
+    await expect(canvas.getByRole("spinbutton", { name: "Number of Antaeus II" })).toBeInTheDocument();
+
+    await dragAndDrop(tubes.children[2]!, canvas.getByRole("button", { name: "Fighter Bay" }));
+    await expect(states()).toEqual(["open", "open", "open", "open", "open"]);
+    await expect(canvas.getByRole("spinbutton", { name: "Number of Cyclops II" })).toHaveValue(3);
+  },
+};
+
 /** Drones mutate per row of the bay; the window changes the drones selected in it. */
 export const MutateDrones: Story = {
   parameters: {

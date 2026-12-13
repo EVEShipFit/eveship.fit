@@ -186,6 +186,7 @@ export const ModuleMenu: Story = {
       "Remove Charge",
       "Set Filter for Slot",
       "Unfit",
+      "Move to Cargo",
       "Put Offline",
     ]);
     await userEvent.click(canvas.getByRole("menuitem", { name: "Put Offline" }));

@@ -134,6 +134,31 @@ export function fitFrom(sde: Sde, fit: Fit, stats: Stats, bay: BaySlotType, type
   return { fit: next, ref: next.items.indexOf(item) };
 }
 
+/**
+ * Put fitted items in a bay, as EVE's Unfit does, without the charge they hold;
+ * with `keep`, they also stay where they are. Only what `goesInBay` there moves.
+ */
+export function moveToBay(fit: Fit, bay: BaySlotType, refs: readonly ItemRef[], keep = false): Fit {
+  // From the last ref down, so removing one leaves the refs before it as they are.
+  let next = fit;
+  for (const ref of [...new Set(refs)].toSorted((a, b) => b - a)) {
+    const item = fit.items[ref];
+    if (item === undefined || !goesInBay(item, bay)) continue;
+    next = putInBay(keep ? next : remove(next, ref), item, bay);
+  }
+  return next;
+}
+
+/**
+ * Whether an item of a fit can go in a bay: anything into the cargo but a rig,
+ * which EVE destroys when unfitted, and a structure's service module; a launched
+ * squadron into the fighter bay.
+ */
+export function goesInBay(item: FitItem, bay: BaySlotType): boolean {
+  if (bay === "fighter_bay") return item.slot.type === "fighter_tube";
+  return bay === "cargo" && !["cargo", "rig", "service"].includes(item.slot.type);
+}
+
 /** How many of a type, unmutated, are in a bay. */
 function bayQuantity(fit: Fit, bay: BaySlotType, typeId: number): number {
   return fit.items

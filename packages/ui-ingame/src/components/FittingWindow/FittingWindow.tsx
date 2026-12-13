@@ -1,4 +1,4 @@
-import type { FitStore, Slot } from "@eveshipfit/fitting";
+import { goesInBay, type BaySlotType, type FitStore, type Slot } from "@eveshipfit/fitting";
 import {
   useAttribute,
   useBayUsage,
@@ -542,15 +542,23 @@ const baySlots: Record<BayName, Slot> = {
  * Puts a type dragged onto a bay in it: anything in the cargo, drones in the
  * drone bay, fighters in the fighter bay; `open` shows the fighter tubes to drop on.
  * What comes from another bay moves out of it, unless copied; a bay does not take back its own.
+ * A fitted item dragged onto a bay goes in it, as EVE's Unfit does, if `goesInBay` there; also unless copied.
  */
 function useBayDrop(bay: BayName, open: () => void) {
   const store = useFitStore();
   const sde = useSde();
+  const fit = useFit();
   const placement = usePlacement();
   const canFit = useCanFit();
   const { dragging, end } = useDrag();
   const preview = useDropPreview(`bay-${bay}`);
   const slot = baySlots[bay];
+  const into = slot.type as BaySlotType;
+  const moved = dragging?.type === "item" ? fit.items[dragging.ref] : undefined;
+  const movedRef =
+    moved !== undefined && goesInBay(moved, into) && dragging?.type === "item" ? dragging.ref : undefined;
+  const unfit = (draft: FitStore, copy: boolean) =>
+    copy ? draft.copyToBay(into, movedRef!) : draft.moveToBay(into, movedRef!);
   const dragged = dragging?.type === "type" ? dragging : undefined;
   const type = dragged && sde.type(dragged.typeId);
   const takes =
@@ -558,26 +566,31 @@ function useBayDrop(bay: BayName, open: () => void) {
     dragged!.from !== slot.type &&
     (bay === "cargo" ? placement(type) !== undefined : placement(type)?.type === slot.type && canFit(type));
   const taken = takes ? type : undefined;
-  const fitPreview = (draft: FitStore, copy: boolean) => void fitDragged(draft, dragged!, slot, copy);
+  const fitPreview = (draft: FitStore, copy: boolean) => {
+    if (movedRef === undefined) fitDragged(draft, dragged!, slot, copy);
+    else unfit(draft, copy);
+  };
 
   return {
     onDragEnter: (event: DragEvent) => {
-      if (!taken) return;
+      if (!taken && movedRef === undefined) return;
       preview.show(event, fitPreview);
-      if (bay === "fighterBay") open();
+      if (taken && bay === "fighterBay") open();
     },
     onDragLeave: () => preview.clear(),
     onDragOver: (event: DragEvent) => {
-      if (!taken) return;
+      if (!taken && movedRef === undefined) return;
       event.preventDefault();
-      event.dataTransfer.dropEffect = movesOut(event, dragged!) ? "move" : "copy";
+      const move = movedRef === undefined ? movesOut(event, dragged!) : !copies(event);
+      event.dataTransfer.dropEffect = move ? "move" : "copy";
       preview.show(event, fitPreview);
     },
     onDrop: (event: DragEvent) => {
-      if (!taken) return;
+      if (!taken && movedRef === undefined) return;
       event.preventDefault();
       preview.clear();
-      fitDragged(store, dragged!, slot, copies(event));
+      if (movedRef !== undefined) unfit(store, copies(event));
+      else fitDragged(store, dragged!, slot, copies(event));
       end();
     },
   };

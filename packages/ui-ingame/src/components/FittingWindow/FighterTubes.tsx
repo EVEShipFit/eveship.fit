@@ -12,6 +12,7 @@ import {
   type SlotContent,
 } from "@eveshipfit/react-hooks";
 
+import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { FighterTube } from "../../primitives/FighterTube/FighterTube";
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
@@ -77,6 +78,7 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
   const { dragging, start, end } = useDrag();
   const { show, clear } = usePreview();
   const dropPreview = useDropPreview(`fighter-tube-${index}`);
+  const { open, menu } = useContextMenu();
   const item = content?.item;
   const type = useType(item?.type_id);
   const ref = content?.ref;
@@ -97,54 +99,61 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
   const role = type && baseValue(sde, type, "fighterSquadronRole");
 
   return (
-    <FighterTube
-      index={index}
-      available={available}
-      preview={content?.preview}
-      typeId={item?.type_id}
-      typeName={type?.name}
-      quantity={item?.quantity ?? 1}
-      size={type && squadronSize(sde, type)}
-      role={role === undefined ? undefined : roles[role]}
-      tooltip={
-        ref === undefined || item === undefined || content?.preview ? undefined : (
-          <FighterTooltip itemRef={ref} typeId={item.type_id} quantity={item.quantity ?? 1} />
-        )
-      }
-      onRemove={ref === undefined ? undefined : () => store.remove(ref)}
-      onResize={ref === undefined ? undefined : (quantity) => store.setSquadronSize(ref, quantity)}
-      draggable={ref !== undefined && !content?.preview}
-      onDragStart={(event) => {
-        if (ref === undefined) return;
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", type?.name ?? "");
-        start({ type: "item", ref });
-      }}
-      onDragEnd={end}
-      onDragEnter={(event) => {
-        if (taken) dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged!, slot, copy));
-        if (movedRef !== undefined) show((draft) => draft.move(movedRef, slot), target);
-      }}
-      onDragLeave={(event) => {
-        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-        dropPreview.clear();
-        clear(target);
-      }}
-      onDragOver={(event) => {
-        if (!taken && movedRef === undefined) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = taken && !movesOut(event, dragged!) ? "copy" : "move";
-        if (taken) dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged!, slot, copy));
-      }}
-      onDrop={(event) => {
-        if (!taken && movedRef === undefined) return;
-        event.preventDefault();
-        dropPreview.clear();
-        clear(target);
-        if (taken) fitDragged(store, dragged!, slot, copies(event));
-        else store.move(movedRef!, slot);
-        end();
-      }}
-    />
+    <>
+      <FighterTube
+        index={index}
+        available={available}
+        preview={content?.preview}
+        typeId={item?.type_id}
+        typeName={type?.name}
+        quantity={item?.quantity ?? 1}
+        size={type && squadronSize(sde, type)}
+        role={role === undefined ? undefined : roles[role]}
+        tooltip={
+          ref === undefined || item === undefined || content?.preview ? undefined : (
+            <FighterTooltip itemRef={ref} typeId={item.type_id} quantity={item.quantity ?? 1} />
+          )
+        }
+        onRemove={ref === undefined ? undefined : () => store.remove(ref)}
+        onContextMenu={(event) => {
+          if (ref === undefined || content?.preview) return;
+          open(event, [{ label: "Unload to Fighter Bay", onSelect: () => store.moveToBay("fighter_bay", ref) }]);
+        }}
+        onResize={ref === undefined ? undefined : (quantity) => store.setSquadronSize(ref, quantity)}
+        draggable={ref !== undefined && !content?.preview}
+        onDragStart={(event) => {
+          if (ref === undefined) return;
+          event.dataTransfer.effectAllowed = "copyMove";
+          event.dataTransfer.setData("text/plain", type?.name ?? "");
+          start({ type: "item", ref });
+        }}
+        onDragEnd={end}
+        onDragEnter={(event) => {
+          if (taken) dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged!, slot, copy));
+          if (movedRef !== undefined) show((draft) => draft.move(movedRef, slot), target);
+        }}
+        onDragLeave={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+          dropPreview.clear();
+          clear(target);
+        }}
+        onDragOver={(event) => {
+          if (!taken && movedRef === undefined) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = taken && !movesOut(event, dragged!) ? "copy" : "move";
+          if (taken) dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged!, slot, copy));
+        }}
+        onDrop={(event) => {
+          if (!taken && movedRef === undefined) return;
+          event.preventDefault();
+          dropPreview.clear();
+          clear(target);
+          if (taken) fitDragged(store, dragged!, slot, copies(event));
+          else store.move(movedRef!, slot);
+          end();
+        }}
+      />
+      {menu}
+    </>
   );
 }
