@@ -45,6 +45,7 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
   const { open, menu } = useContextMenu();
   const contents = useBayContents(bay);
   const panel = useRef<HTMLDivElement>(null);
+  const hovered = useRef(false);
   const placement = usePlacement();
   const refuses = useFitRefuses();
   const { refuse, hold, release } = useRefusal();
@@ -82,13 +83,21 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
     };
   };
 
+  // Only what this list showed or held goes away when it stops: a hover elsewhere keeps its own.
   const previewed = "cargo-row";
+  const unhover = () => {
+    if (!hovered.current) return;
+    hovered.current = false;
+    clear(previewed);
+    release();
+  };
   const hover = ({ type }: BayContent, hovering: boolean) => {
-    if (!hovering) {
-      clear(previewed);
-      release();
-    } else if (refuses(type)) hold(type.id);
-    else show((draft) => void draft.fitFrom("cargo", type.id), previewed);
+    if (!hovering) unhover();
+    else {
+      hovered.current = true;
+      if (refuses(type)) hold(type.id);
+      else show((draft) => void draft.fitFrom("cargo", type.id), previewed);
+    }
   };
 
   const openCargoMenu = (event: MouseEvent, content: BayContent) => {
@@ -119,9 +128,7 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
       data-drones={drones || undefined}
       data-fighters={fighters || undefined}
       onToggle={() => {
-        if (panel.current?.matches(":popover-open")) return;
-        clear(previewed);
-        release();
+        if (!panel.current?.matches(":popover-open")) unhover();
       }}
     >
       {drones && (
@@ -140,6 +147,7 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
             const grab = {
               draggable: mutatedFrom === undefined,
               onDragStart: (event: DragEvent<HTMLElement>) => {
+                unhover();
                 const icon = event.currentTarget.closest("li")!.querySelector(`.${styles.icon}`)!;
                 event.dataTransfer.setDragImage(icon, 0, 0);
                 event.dataTransfer.effectAllowed = "copyMove";
