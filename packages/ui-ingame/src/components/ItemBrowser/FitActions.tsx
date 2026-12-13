@@ -252,7 +252,7 @@ function ImportForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
         load();
       }}
     >
-      <label htmlFor={id}>Paste a fit in EFT, DNA or esf/1 format.</label>
+      <label htmlFor={id}>Paste a fit in EFT, DNA or esf/1 format, or an ESI fitting or killmail.</label>
       <textarea
         id={id}
         rows={12}

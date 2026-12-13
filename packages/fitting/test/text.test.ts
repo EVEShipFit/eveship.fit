@@ -61,7 +61,59 @@ test("EFT text reads back as the fit it was saved from", async () => {
 test("an unknown type names it", async () => {
   const engine = await testEngine();
 
-  expect(() => engine.loadText("[Rifter, My Rifter]\nDamage Contrl II")).toThrow("unknown type Damage Contrl II");
+  expect(() => engine.loadText("[Rifter, My Rifter]\nDamage Contrl II")).toThrow("EFT: unknown type Damage Contrl II");
+});
+
+test("an esf/1 link", async () => {
+  const engine = await testEngine();
+  const fit = engine.loadText(eft);
+
+  expect(engine.loadText(engine.saveLink(fit)).name).toBe("My Rifter");
+});
+
+test("an ESI fitting as JSON gets the states EVE gives an imported fit", async () => {
+  const engine = await testEngine();
+  const fitting = {
+    name: "My Rifter",
+    description: "",
+    ship_type_id: 587,
+    items: [
+      { type_id: typeIdOf(engine, "5MN Microwarpdrive II"), flag: "MedSlot0", quantity: 1 },
+      { type_id: typeIdOf(engine, "1MN Afterburner II"), flag: "MedSlot1", quantity: 1 },
+    ],
+  };
+
+  const fit = engine.loadText(JSON.stringify(fitting));
+
+  expect(fit.name).toBe("My Rifter");
+  expect(fit.items.map((item) => item.state)).toEqual(["active", "online"]);
+});
+
+test("an ESI killmail as JSON", async () => {
+  const engine = await testEngine();
+  const cannon = typeIdOf(engine, "200mm AutoCannon I");
+  const killmail = {
+    killmail_id: 123,
+    killmail_time: "2026-09-30T12:00:00Z",
+    solar_system_id: 30000142,
+    victim: {
+      ship_type_id: 587,
+      damage_taken: 1000,
+      items: [{ flag: 27, item_type_id: cannon, singleton: 0, quantity_destroyed: 1 }],
+    },
+    attackers: [],
+  };
+
+  const fit = engine.loadText(JSON.stringify(killmail));
+
+  expect(fit.ship.type_id).toBe(587);
+  expect(fit.items).toContainEqual(expect.objectContaining({ type_id: cannon, slot: { type: "high", index: 0 } }));
+});
+
+test("text in no format lists the formats", async () => {
+  const engine = await testEngine();
+
+  expect(() => engine.loadText("hello")).toThrow("not a fit in a known format");
 });
 
 test("an ESI fitting", async () => {

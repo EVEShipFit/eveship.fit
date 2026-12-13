@@ -98,7 +98,7 @@ enough.
 
 The engine reads fits in these forms:
 
-- `engine.loadText(text)`: EFT, DNA or esf/1 text.
+- `engine.loadText(text)`: whatever a user pastes: EFT, DNA, esf/1 or an esf/1 link, or an ESI fitting or killmail as JSON.
 - `await engine.loadLink(link)`: the `fit` value of an EVEShip.fit link.
 - `await engine.loadLink("killmail:<id>/<hash>")`: the fit of a killmail.
 - `await engine.loadLink("dna:<dna>")`: the fit of a DNA.

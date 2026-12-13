@@ -699,7 +699,7 @@ export const ImportError: Story = {
     await userEvent.click(text);
     await userEvent.paste("[Rifter, Broken]\nDamage Contrl II");
     await userEvent.click(dialog.getByRole("button", { name: "Import" }));
-    await expect(dialog.getByRole("alert")).toHaveTextContent("Could not import: unknown type Damage Contrl II");
+    await expect(dialog.getByRole("alert")).toHaveTextContent("Could not import: EFT: unknown type Damage Contrl II");
     await expect(text).toHaveValue("[Rifter, Broken]\nDamage Contrl II");
 
     await userEvent.type(text, " ");
@@ -740,7 +740,7 @@ export const PasteError: Story = {
 
     const dialog = within(await canvas.findByRole("dialog", { name: "Import Fit" }));
     await expect(dialog.getByRole("textbox")).toHaveValue("[Rifter, Broken]\nDamage Contrl II");
-    await expect(dialog.getByRole("alert")).toHaveTextContent("Could not import: unknown type Damage Contrl II");
+    await expect(dialog.getByRole("alert")).toHaveTextContent("Could not import: EFT: unknown type Damage Contrl II");
     await expect(readText).not.toHaveBeenCalled();
   },
 };
