@@ -13,7 +13,7 @@ import {
   useSnapshot,
   type BayContent,
 } from "@eveshipfit/react-hooks";
-import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useRef, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { Icon } from "../../primitives/Icon/Icon";
@@ -24,6 +24,9 @@ import { DroneTooltip } from "./DroneTooltip";
 import { FighterTubes } from "./FighterTubes";
 
 export type Bay = "cargo" | "droneBay" | "fighterBay";
+
+/** What a drop on the open list does: the same as on the bay's button. */
+export type BayDrop = Pick<HTMLAttributes<HTMLElement>, "onDragEnter" | "onDragLeave" | "onDragOver" | "onDrop">;
 
 const baySlotTypes: Record<Bay, BaySlotType> = { cargo: "cargo", droneBay: "drone_bay", fighterBay: "fighter_bay" };
 
@@ -36,8 +39,9 @@ const emptyText: Record<Bay, string> = {
 /**
  * EVE's list of what is in a bay, as a popover anchored to `--bay-anchor`; the fighter bay's has its tubes above.
  * A double click on what is in the cargo fits it, as do Enter and its menu; hovering it previews that.
+ * A drop on it is a drop on the bay.
  */
-export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: string }) {
+export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; label: string; drop?: BayDrop }) {
   const store = useFitStore();
   const sde = useSde();
   const { start, end } = useDrag();
@@ -60,7 +64,7 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
 
   if (!fighters && contents.length === 0) {
     return (
-      <div id={id} className={styles.panel} popover="auto" data-empty>
+      <div id={id} className={styles.panel} popover="auto" data-empty {...drop}>
         {emptyText[bay]}
       </div>
     );
@@ -127,6 +131,7 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
       popover="auto"
       data-drones={drones || undefined}
       data-fighters={fighters || undefined}
+      {...drop}
       onToggle={() => {
         if (!panel.current?.matches(":popover-open")) unhover();
       }}

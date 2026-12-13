@@ -137,7 +137,10 @@ function stripped(store: FitStore): ItemRef[] {
   return store.getSnapshot().fit.items.flatMap((item, ref) => (keptOnStrip.has(item.slot.type) ? [] : [ref]));
 }
 
-/** Fits a type dropped in the middle of the wheel, and unfits a fitted item; with `rotates`, dragging turns the ship. */
+/**
+ * Fits a type dropped in the middle of the wheel, and unfits a fitted item, a launched squadron back
+ * into the fighter bay; with `rotates`, dragging turns the ship.
+ */
 function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: boolean }) {
   const store = useFitStore();
   const fit = useFit();
@@ -211,6 +214,7 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
           preview.clear();
           if (dragging.type === "type") fitDragged(store, dragging, undefined, copies(event));
           else if (dragging.type === "hull") store.replace({ ship: { type_id: dragging.typeId }, items: [] });
+          else if (fit.items[dragging.ref]?.slot.type === "fighter_tube") store.moveToBay("fighter_bay", dragging.ref);
           else store.remove(dragging.ref);
           end();
         }}
