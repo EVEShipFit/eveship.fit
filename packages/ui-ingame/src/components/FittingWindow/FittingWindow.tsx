@@ -501,7 +501,7 @@ function Bay({ bay, icon, label, unlimited = false, id: givenId, readOnly = fals
           {...drop}
         />
       </Tooltip>
-      <BayContents id={id} bay={bay} label={label} />
+      <BayContents id={id} bay={bay} label={label} drop={drop} />
     </div>
   );
 }
@@ -543,6 +543,7 @@ const baySlots: Record<BayName, Slot> = {
  * drone bay, fighters in the fighter bay; `open` shows the fighter tubes to drop on.
  * What comes from another bay moves out of it, unless copied; a bay does not take back its own.
  * A fitted item dragged onto a bay goes in it, as EVE's Unfit does, if `goesInBay` there; also unless copied.
+ * The bay's button and its open list both take a drop; over the fighter tubes, the tubes do.
  */
 function useBayDrop(bay: BayName, open: () => void) {
   const store = useFitStore();
@@ -571,22 +572,30 @@ function useBayDrop(bay: BayName, open: () => void) {
     else unfit(draft, copy);
   };
 
+  const ignores = (event: DragEvent) => (!taken && movedRef === undefined) || onTubes(event);
+
   return {
     onDragEnter: (event: DragEvent) => {
-      if (!taken && movedRef === undefined) return;
+      if (ignores(event)) return;
       preview.show(event, fitPreview);
       if (taken && bay === "fighterBay") open();
     },
-    onDragLeave: () => preview.clear(),
+    onDragLeave: (event: DragEvent) => {
+      if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+      preview.clear();
+    },
     onDragOver: (event: DragEvent) => {
-      if (!taken && movedRef === undefined) return;
+      if (ignores(event)) {
+        if (onTubes(event)) preview.clear();
+        return;
+      }
       event.preventDefault();
       const move = movedRef === undefined ? movesOut(event, dragged!) : !copies(event);
       event.dataTransfer.dropEffect = move ? "move" : "copy";
       preview.show(event, fitPreview);
     },
     onDrop: (event: DragEvent) => {
-      if (!taken && movedRef === undefined) return;
+      if (ignores(event)) return;
       event.preventDefault();
       preview.clear();
       if (movedRef !== undefined) unfit(store, copies(event));
@@ -594,6 +603,11 @@ function useBayDrop(bay: BayName, open: () => void) {
       end();
     },
   };
+}
+
+/** Whether a drag is over the fighter tubes, which take their own drops. */
+function onTubes(event: DragEvent): boolean {
+  return event.target instanceof Element && event.target.closest("[data-tubes]") !== null;
 }
 
 function Resource({ title, free, output }: { title: string; free: string; output: string }) {

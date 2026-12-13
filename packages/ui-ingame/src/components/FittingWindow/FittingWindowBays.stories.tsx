@@ -316,6 +316,28 @@ export const UnloadToFighterBay: Story = {
   },
 };
 
+/** The open fighter bay takes a drop on its list too; one in the middle of the wheel unloads a squadron, not loses it. */
+export const DropOnOpenFighterBay: Story = {
+  args: { statistics: <ShipStatistics /> },
+  parameters: { fit: nyx },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+    const tubes = await canvas.findByRole("group", { name: "Fighter Tubes" });
+    const states = () => [...tubes.children].map((tube) => tube.getAttribute("data-state"));
+    const list = () => canvas.getByRole("list", { name: "Fighter Bay" });
+    await expect(states()).toEqual(["launched", "open", "launched", "open", "open"]);
+
+    await refuses(tubes.children[0]!, tubes.children[0]!);
+    await dragAndDrop(tubes.children[0]!, list());
+    await expect(states()).toEqual(["open", "open", "launched", "open", "open"]);
+    await expect(canvas.getByRole("spinbutton", { name: "Number of Antaeus II" })).toBeInTheDocument();
+
+    await dragAndDrop(tubes.children[2]!, canvasElement.querySelector("[data-centre]")!);
+    await expect(states()).toEqual(["open", "open", "open", "open", "open"]);
+    await expect(canvas.getByRole("spinbutton", { name: "Number of Cyclops II" })).toHaveValue(3);
+  },
+};
+
 /** A cargo row previews its fit on hover, or why it cannot fit, and fits by Enter. */
 export const CargoRowPreviewAndKeyboard: Story = {
   parameters: {

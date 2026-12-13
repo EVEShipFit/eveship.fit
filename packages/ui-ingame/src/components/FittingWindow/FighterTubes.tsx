@@ -58,6 +58,7 @@ export function FighterTubes() {
       </div>
       <div
         className={styles.tubes}
+        data-tubes
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A <fieldset> is for form controls.
         role="group"
         aria-label="Fighter Tubes"
