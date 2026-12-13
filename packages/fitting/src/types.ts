@@ -4,6 +4,7 @@ export type {
   Calculation,
   Character,
   DamageProfile,
+  DogmaError,
   Fit,
   FitItem,
   ItemResult,

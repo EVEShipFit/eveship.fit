@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 
+import { failedLine, isDogmaError } from "../src/index.js";
 import { testEngine, typeIdOf } from "./engine.js";
 
 const eft = "[Rifter, My Rifter]\nDamage Control II\n\n200mm AutoCannon II, EMP S\n\nHobgoblin II x5\n";
@@ -114,6 +115,81 @@ test("text in no format lists the formats", async () => {
   const engine = await testEngine();
 
   expect(() => engine.loadText("hello")).toThrow("not a fit in a known format");
+});
+
+function failure(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+  throw new Error("Did not fail");
+}
+
+test("the line an unknown type is on", async () => {
+  const engine = await testEngine();
+  const text = "\n[Rifter, My Rifter]\nDamage Control II\nDamage Contrl II\n";
+
+  const error = failure(() => engine.loadText(text));
+
+  expect(isDogmaError(error)).toBe(true);
+  expect(failedLine(text, error)).toBe(4);
+});
+
+test("the line of an unknown type, not a fit name holding it", async () => {
+  const engine = await testEngine();
+  const text = "[Rifter, Damage Contrl II fit]\nDamage Contrl II\n";
+
+  expect(
+    failedLine(
+      text,
+      failure(() => engine.loadText(text)),
+    ),
+  ).toBe(2);
+});
+
+test("the line of an unknown charge or ship", async () => {
+  const engine = await testEngine();
+  const charge = "[Rifter, Guns]\n\n200mm AutoCannon II, EMP Z\n";
+  const ship = "[Riftr, Guns]\n";
+
+  expect(
+    failedLine(
+      charge,
+      failure(() => engine.loadText(charge)),
+    ),
+  ).toBe(3);
+  expect(
+    failedLine(
+      ship,
+      failure(() => engine.loadText(ship)),
+    ),
+  ).toBe(1);
+});
+
+test("the line of malformed esf/1, counted past leading blank lines", async () => {
+  const engine = await testEngine();
+  const text = "\n\n%esf/1\nRifter\n  ::::\n";
+
+  expect(
+    failedLine(
+      text,
+      failure(() => engine.loadText(text)),
+    ),
+  ).toBe(5);
+});
+
+test("no line when the failure does not tell", async () => {
+  const engine = await testEngine();
+
+  expect(
+    failedLine(
+      "hello",
+      failure(() => engine.loadText("hello")),
+    ),
+  ).toBeUndefined();
+  expect(failedLine("hello", new Error("hello"))).toBeUndefined();
+  expect(isDogmaError(new Error("hello"))).toBe(false);
 });
 
 test("an ESI fitting", async () => {
