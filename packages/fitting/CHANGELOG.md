@@ -1,5 +1,17 @@
 # @eveshipfit/fitting
 
+## 2.13.0
+
+### Minor Changes
+
+- Add `FitStore.fitBayItem`, which fits one item of a bay as it is, so a mutated module or drone keeps its roll ([#424](https://github.com/EVEShipFit/eveship.fit/pull/424))
+
+- Add `FitStore.setBayItemMutation`, which mutates one item in the cargo, taking it off its stack, or turns it back onto the stack ([#426](https://github.com/EVEShipFit/eveship.fit/pull/426))
+
+### Patch Changes
+
+- `goesInBay` lets a rig go in the cargo; only unfitting it in space destroys it ([#421](https://github.com/EVEShipFit/eveship.fit/pull/421))
+
 ## 2.12.0
 
 ### Minor Changes
