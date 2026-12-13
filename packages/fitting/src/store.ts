@@ -166,6 +166,14 @@ export class FitStore {
     this.#edit((fit) => edits.setMutation(this.#calculator.sde, fit, ref, roll));
   }
 
+  /** Mutate one item in the cargo, or with `undefined` turn it back onto its stack; gives where it is then. */
+  setBayItemMutation(ref: ItemRef, roll: MutationRoll | undefined): ItemRef | undefined {
+    if (this.#snapshot === undefined) return undefined;
+    const { fit, ref: placed } = edits.setBayItemMutation(this.#calculator.sde, this.#snapshot.fit, ref, roll);
+    this.#commit(fit);
+    return placed;
+  }
+
   setDronesMutation(refs: readonly ItemRef[], roll: MutationRoll | undefined) {
     this.#edit((fit) => edits.setDronesMutation(this.#calculator.sde, fit, refs, roll));
   }

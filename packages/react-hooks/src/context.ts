@@ -84,6 +84,8 @@ export interface ShownMutation {
   readonly slot: Slot;
   /** In the drone bay, the type the drones were before they were mutated. */
   readonly base?: number;
+  /** In the cargo, the item, as everything there shares its slot. */
+  readonly ref?: number;
   readonly anchor?: InfoAnchor;
 }
 

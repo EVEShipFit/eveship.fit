@@ -43,12 +43,14 @@ import { MutaplasmidPicker } from "./MutaplasmidPicker";
 
 const PREVIEW_TARGET = "mutate";
 
-/** The window to roll a fitted module's or the drones' mutation in, next to what asked for it. */
+/** The window to roll a fitted module's, the drones' or a cargo item's mutation in, next to what asked for it. */
 export function Mutate() {
   const { shown, close } = useMutate();
   if (shown === undefined) return null;
   if (shown.slot.type === "drone_bay") return <MutateDrones key={shown.base} shown={shown} onClose={close} />;
-  return <MutateModule key={`${shown.slot.type} ${slotIndex(shown.slot)}`} shown={shown} onClose={close} />;
+  return (
+    <MutateModule key={`${shown.slot.type} ${slotIndex(shown.slot)} ${shown.ref}`} shown={shown} onClose={close} />
+  );
 }
 
 interface MutateTargetProps {
@@ -66,7 +68,7 @@ function useCloseWhenGone(gone: boolean, onClose: () => void) {
 function MutateModule({ shown, onClose }: MutateTargetProps) {
   const fit = useFit();
   const sde = useSde();
-  const ref = refIn(fit, shown.slot);
+  const ref = targetIn(fit, shown);
   const item = fit.items[ref];
   const roll = item && mutationRollOf(sde, item);
   useCloseWhenGone(roll === undefined, onClose);
@@ -79,7 +81,7 @@ function MutateModule({ shown, onClose }: MutateTargetProps) {
       roll={roll}
       apply={(store, change) => {
         const current = store.getSnapshot().fit;
-        const target = refIn(current, shown.slot);
+        const target = targetIn(current, shown);
         const before = current.items[target] && mutationRollOf(sde, current.items[target]);
         if (before !== undefined) store.setMutation(target, change(before));
       }}
@@ -221,7 +223,15 @@ interface MutateCardProps extends MutateTargetProps {
   above?: ReactNode;
 }
 
-function MutateCard({ shown: { slot, anchor }, typeId, roll: fitted, setAll, apply, above, onClose }: MutateCardProps) {
+function MutateCard({
+  shown: { slot, anchor, ref },
+  typeId,
+  roll: fitted,
+  setAll,
+  apply,
+  above,
+  onClose,
+}: MutateCardProps) {
   const sde = useSde();
   const store = useFitStore();
   const preview = usePreview();
@@ -286,7 +296,7 @@ function MutateCard({ shown: { slot, anchor }, typeId, roll: fitted, setAll, app
         <div className={info.title}>
           <h2 className={info.name}>Mutate {base?.name}</h2>
           <span className={info.muted}>{sde.type(roll.mutaplasmid)?.name}</span>
-          <span>Fitted · {slotName(slot)}</span>
+          <span>{ref === undefined ? `Fitted · ${slotName(slot)}` : `In ${slotName(slot)}`}</span>
         </div>
       </header>
       <div className={info.tabs} role="tablist">
@@ -521,6 +531,16 @@ function pyfaText(sde: Sde, roll: MutationRoll): string {
     .map(([id, value]) => `${sde.attribute(Number(id))?.name ?? id} ${Number(value.toFixed(4))}`)
     .join(", ");
   return `${sde.type(roll.base)?.name ?? roll.base}\n${sde.type(roll.mutaplasmid)?.name ?? roll.mutaplasmid}\n${values}`;
+}
+
+/**
+ * Where the module is: in its slot, or in the cargo the item it was opened for, while that is still
+ * mutated from the same type; as refs shift when other items go, it may not be.
+ */
+function targetIn(fit: Fit, { slot, base, ref }: ShownMutation): number {
+  if (ref === undefined) return refIn(fit, slot);
+  const item = fit.items[ref];
+  return item?.slot.type === slot.type && item.mutation?.base === base ? ref : -1;
 }
 
 function refIn(fit: Fit, slot: Slot): number {

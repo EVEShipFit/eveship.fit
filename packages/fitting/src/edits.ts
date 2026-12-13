@@ -293,6 +293,30 @@ export function setMutation(sde: Sde, fit: Fit, ref: ItemRef, roll: MutationRoll
   }));
 }
 
+/**
+ * Mutate an item in the cargo, or with `undefined` turn it back. A mutaplasmid mutates one
+ * item, so mutating takes one off a stack of the unmutated type; turned back, it goes onto
+ * the stack of its type. Gives where the item is then. The drone bay has its own, per row.
+ */
+export function setBayItemMutation(sde: Sde, fit: Fit, ref: ItemRef, roll: MutationRoll | undefined): Placed {
+  const nowhere = { fit, ref: undefined };
+  const item = fit.items[ref];
+  if (item === undefined || !bays.includes(item.slot.type) || item.slot.type === "drone_bay") return nowhere;
+  if (roll === undefined) {
+    if (item.mutation === undefined) return nowhere;
+    return addToStack(remove(fit, ref), setMutation(sde, fit, ref, undefined).items[ref]!);
+  }
+
+  const quantity = item.quantity ?? 1;
+  if (item.mutation !== undefined || quantity === 1) {
+    const next = setMutation(sde, fit, ref, roll);
+    return next.items[ref]!.mutation === undefined ? nowhere : { fit: next, ref };
+  }
+  const one = setMutation(sde, { ...fit, items: [{ ...item, quantity: 1 }] }, 0, roll).items[0]!;
+  if (one.mutation === undefined) return nowhere;
+  return append(setQuantity(fit, ref, quantity - 1), one);
+}
+
 /** Mutate stacks of drones with one roll, or with `undefined` turn them back. */
 export function setDronesMutation(sde: Sde, fit: Fit, refs: readonly ItemRef[], roll: MutationRoll | undefined): Fit {
   return refs.reduce((next, ref) => setMutation(sde, next, ref, roll), fit);
