@@ -82,7 +82,7 @@ export class Engine implements Calculator {
     return saveLink(fit);
   }
 
-  /** The fit in EFT, DNA or esf/1 text, as copied from EVE, Pyfa or EVEShip.fit. */
+  /** The fit in EFT, DNA, esf/1 or an esf/1 link, or an ESI fitting or killmail as JSON: whatever a user pastes. */
   loadText(text: string, character: Character = this.defaultCharacter): Fit {
     return loadText(text, character);
   }

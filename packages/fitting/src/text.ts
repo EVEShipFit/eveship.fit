@@ -1,15 +1,13 @@
-import { load_dna, load_eft, load_esf, save_eft, save_esf } from "@eveshipfit/dogma-engine";
+import { import_fit, save_eft, save_esf } from "@eveshipfit/dogma-engine";
 
-import { postLoad } from "./post-load.js";
 import type { Character, Fit } from "./types.js";
 
 export type TextFormat = "eft" | "esf";
 
+/** The fit in any format a user pastes; each but esf/1 gets the states EVE gives an imported fit. */
 export function loadText(text: string, character: Character): Fit {
-  const trimmed = text.trim();
-  if (trimmed.startsWith("%esf/")) return load_esf(trimmed);
-  if (/^(fitting:)?\d+:/.test(trimmed)) return postLoad(load_dna(trimmed), character);
-  return postLoad(load_eft(trimmed), character);
+  const { character: _, ...fit } = import_fit(text, character).fit;
+  return fit;
 }
 
 export function saveText(fit: Fit, format: TextFormat): string {
