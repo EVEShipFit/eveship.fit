@@ -1,5 +1,23 @@
 # @eveshipfit/fitting
 
+## 2.12.0
+
+### Minor Changes
+
+- Add `FitStore.fitFrom`, which moves an item from a bay onto the ship ([#410](https://github.com/EVEShipFit/eveship.fit/pull/410))
+
+- Import any fit a user pastes, ESI fittings and killmails too ([#406](https://github.com/EVEShipFit/eveship.fit/pull/406))
+
+- Add `FitStore.moveToBay` and `copyToBay`, which unfit items into a bay, and `goesInBay` ([#414](https://github.com/EVEShipFit/eveship.fit/pull/414))
+
+- Import selects the line a fit failed on ([#407](https://github.com/EVEShipFit/eveship.fit/pull/407))
+
+### Patch Changes
+
+- A killmail link gets the module states EVE gives an imported fit ([#408](https://github.com/EVEShipFit/eveship.fit/pull/408))
+
+- Require `@eveshipfit/dogma-engine` 16.0.0 ([#405](https://github.com/EVEShipFit/eveship.fit/pull/405))
+
 ## 2.11.0
 
 ### Minor Changes

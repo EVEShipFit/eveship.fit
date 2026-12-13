@@ -1,5 +1,17 @@
 # @eveshipfit/react-hooks
 
+## 3.1.0
+
+### Minor Changes
+
+- Add `useFitRefuses`, and `from` on a dragged type ([#410](https://github.com/EVEShipFit/eveship.fit/pull/410))
+
+### Patch Changes
+
+- `useBrowse` takes `"fighter_bay"` as a target, to browse fighters ([#420](https://github.com/EVEShipFit/eveship.fit/pull/420))
+- Updated dependencies [[`6c3f6aa`](https://github.com/EVEShipFit/eveship.fit/commit/6c3f6aaa2fab49b0c13624a428479d58a5338463), [`d7d6b59`](https://github.com/EVEShipFit/eveship.fit/commit/d7d6b597f0112a0666031d7a71aaf33488aa245c), [`b89851f`](https://github.com/EVEShipFit/eveship.fit/commit/b89851fe610820f473039ada0c99f6fa82331674), [`3f2375f`](https://github.com/EVEShipFit/eveship.fit/commit/3f2375f459be7cb54ad1e87d996809201d91288e), [`fcf11ed`](https://github.com/EVEShipFit/eveship.fit/commit/fcf11eded1e5bdbd01e093898e408cc9824973c1), [`6eb07fd`](https://github.com/EVEShipFit/eveship.fit/commit/6eb07fd96125ad0fd7b642a0268ecd7964e2b84d)]:
+  - @eveshipfit/fitting@2.12.0
+
 ## 3.0.2
 
 ### Patch Changes
