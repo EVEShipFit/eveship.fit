@@ -51,7 +51,15 @@ export {
 export { useMutate, type Mutate } from "./hooks/mutate.js";
 export { useFitPrice, useTypePrice, type FitPriceValue } from "./hooks/price.js";
 export { useRefusal, type Refuse } from "./hooks/refusal.js";
-export { useCanFit, useDroneRoom, useHasRoom, useHullRefuses, useModes, usePlacement } from "./hooks/rules.js";
+export {
+  useCanFit,
+  useDroneRoom,
+  useFitRefuses,
+  useHasRoom,
+  useHullRefuses,
+  useModes,
+  usePlacement,
+} from "./hooks/rules.js";
 export {
   useChargedModules,
   useChargeSearch,

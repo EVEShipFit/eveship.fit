@@ -102,6 +102,47 @@ export function fitType(sde: Sde, fit: Fit, stats: Stats, typeId: number, slot?:
   }
 }
 
+/**
+ * Like `fitType`, for a type taken from the cargo: it leaves the cargo, as in
+ * EVE, and what it replaces goes back in. A charge stays there, as the reload
+ * for what it loaded into. A squadron of fighters takes no more than the cargo
+ * has. Without such a stack, to the cargo itself, or when nothing changes, it goes nowhere.
+ */
+export function fitFromCargo(sde: Sde, fit: Fit, stats: Stats, typeId: number, slot?: Slot): Placed {
+  const nowhere = { fit, ref: undefined };
+  const type = sde.type(typeId);
+  const stack = cargoStack(fit, typeId);
+  if (slot?.type === "cargo" || type === undefined || stack === -1) return nowhere;
+  const placed = fitType(sde, fit, stats, typeId, slot);
+  if (placed.ref === undefined || placed.fit === fit) return nowhere;
+  const placement = placementOf(sde, type)?.type;
+  if (placement === "charge") return placed;
+
+  // A squadron goes in whole, on its own or onto a stack in the fighter bay; it is cut down to what the cargo has.
+  const inCargo = fit.items[stack]!.quantity ?? 1;
+  const added = placement === "fighter_bay" ? squadronSize(sde, type) : 1;
+  const taken = Math.min(added, inCargo);
+  let next = placed.fit;
+  if (taken < added) next = setQuantity(next, placed.ref, (next.items[placed.ref]!.quantity ?? 1) - (added - taken));
+  const item = next.items[placed.ref]!;
+
+  next = setQuantity(next, stack, inCargo - taken);
+  // Fitting into a slot replaces what is there in place, so it goes back in the cargo after the cargo gave up its own.
+  const replaced = fit.items[placed.ref];
+  if (replaced !== undefined && !bays.includes(item.slot.type) && sameSlot(replaced.slot, item.slot)) {
+    const { charge: _, ...rest } = replaced;
+    const unfitted: FitItem = { ...rest, slot: { type: "cargo" }, quantity: rest.quantity ?? 1, state: "offline" };
+    next = unfitted.mutation === undefined ? addToStack(next, unfitted).fit : append(next, unfitted).fit;
+  }
+  return { fit: next, ref: next.items.indexOf(item) };
+}
+
+function cargoStack(fit: Fit, typeId: number): ItemRef {
+  return fit.items.findIndex(
+    (item) => item.slot.type === "cargo" && item.type_id === typeId && item.mutation === undefined,
+  );
+}
+
 const bays: readonly SlotType[] = ["cargo", "drone_bay", "fighter_bay"];
 
 const movableRacks: readonly SlotType[] = ["high", "medium", "low", "rig", "service", "fighter_tube"];

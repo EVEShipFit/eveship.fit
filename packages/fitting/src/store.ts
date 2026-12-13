@@ -100,6 +100,20 @@ export class FitStore {
     return ref;
   }
 
+  /** Like `fit`, for a type taken from the cargo: one leaves the cargo, but a charge stays as the reload. */
+  fitFromCargo(typeId: number, slot?: Slot): ItemRef | undefined {
+    if (this.#snapshot === undefined) return undefined;
+    const { fit, ref } = edits.fitFromCargo(
+      this.#calculator.sde,
+      this.#snapshot.fit,
+      this.#snapshot.stats,
+      typeId,
+      slot,
+    );
+    this.#commit(fit);
+    return ref;
+  }
+
   /** Like `fit`, but mutated. */
   fitMutated(roll: MutationRoll, slot?: Slot): ItemRef | undefined {
     if (this.#snapshot === undefined) return undefined;

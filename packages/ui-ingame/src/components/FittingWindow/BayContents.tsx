@@ -3,8 +3,11 @@ import {
   useBayContents,
   useDrag,
   useDroneRoom,
+  useFitRefuses,
   useFitStore,
   useMutate,
+  usePlacement,
+  useRefusal,
   useSde,
   useSnapshot,
   type BayContent,
@@ -27,7 +30,10 @@ const emptyText: Record<Bay, string> = {
   fighterBay: "No Fighters Simulated in Fighter Bay",
 };
 
-/** EVE's list of what is in a bay, as a popover anchored to `--bay-anchor`; the fighter bay's has its tubes above. */
+/**
+ * EVE's list of what is in a bay, as a popover anchored to `--bay-anchor`; the fighter bay's has its tubes above.
+ * A double click on what is in the cargo fits it, as does its menu.
+ */
 export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: string }) {
   const store = useFitStore();
   const sde = useSde();
@@ -36,6 +42,10 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
   const { open, menu } = useContextMenu();
   const contents = useBayContents(bay);
   const panel = useRef<HTMLDivElement>(null);
+  const placement = usePlacement();
+  const refuses = useFitRefuses();
+  const { refuse } = useRefusal();
+  const cargo = bay === "cargo";
   const drones = bay === "droneBay";
   const fighters = bay === "fighterBay";
   const { fit, stats } = useSnapshot();
@@ -56,6 +66,21 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
     else if (drones) store.setDroneQuantity(typeId, quantity);
     else if (fighters) store.setFighterBayQuantity(typeId, quantity);
     else store.setCargoQuantity(typeId, quantity);
+  };
+
+  /** Fits one of a cargo row where EVE would, out of the cargo; a charge loads and stays as the reload. */
+  const fitter = ({ type, mutatedFrom }: BayContent) => {
+    const place = placement(type)?.type;
+    if (!cargo || mutatedFrom !== undefined || place === undefined || place === "cargo") return undefined;
+    return () => {
+      if (refuses(type)) refuse(type.id);
+      else store.fitFromCargo(type.id);
+    };
+  };
+
+  const openCargoMenu = (event: MouseEvent, content: BayContent) => {
+    const fitOne = fitter(content);
+    if (fitOne) open(event, [{ label: "Fit to Ship", onSelect: fitOne }]);
   };
 
   const openMenu = (event: MouseEvent, { type, mutatedFrom, refs }: BayContent) => {
@@ -94,16 +119,17 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
         <ul className={styles.list} aria-label={label}>
           {contents.map((content) => {
             const { type, quantity, refs, key, mutatedFrom } = content;
-            const drag = {
+            const grab = {
               draggable: mutatedFrom === undefined,
               onDragStart: (event: DragEvent<HTMLElement>) => {
                 const icon = event.currentTarget.closest("li")!.querySelector(`.${styles.icon}`)!;
                 event.dataTransfer.setDragImage(icon, 0, 0);
-                event.dataTransfer.effectAllowed = "copy";
+                event.dataTransfer.effectAllowed = cargo ? "move" : "copy";
                 event.dataTransfer.setData("text/plain", type.name);
-                start({ type: "type", typeId: type.id });
+                start({ type: "type", typeId: type.id, ...(cargo && { fromCargo: true }) });
               },
               onDragEnd: end,
+              onDoubleClick: fitter(content),
             };
             const shown = refs.find((ref) => fit.items[ref]?.state === "active") ?? refs[0]!;
             const name = mutatedFrom ? `Mutated ${mutatedFrom.name}` : type.name;
@@ -112,7 +138,13 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
               <li
                 key={key}
                 className={styles.row}
-                onContextMenu={drones ? (event) => openMenu(event, content) : undefined}
+                onContextMenu={
+                  drones
+                    ? (event) => openMenu(event, content)
+                    : cargo
+                      ? (event) => openCargoMenu(event, content)
+                      : undefined
+                }
               >
                 <Quantity name={name} value={quantity} onChange={(value) => setQuantity(content, value)} />
                 <Tooltip
@@ -120,11 +152,11 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
                     drones ? <DroneTooltip itemRef={shown} typeId={type.id} mutatedFrom={mutatedFrom?.id} /> : undefined
                   }
                 >
-                  <span className={styles.icon} {...drag}>
+                  <span className={styles.icon} {...grab}>
                     <TypeIcon typeId={type.id} />
                   </span>
                 </Tooltip>
-                <span className={styles.middle} {...drag}>
+                <span className={styles.middle} {...grab}>
                   <span className={styles.name} data-mutated={mutatedFrom !== undefined || undefined}>
                     {name}
                   </span>

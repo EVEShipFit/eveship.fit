@@ -132,6 +132,66 @@ export const CargoHold: Story = {
   },
 };
 
+/** A double click, a drop on the wheel or Fit to Ship moves an item out of the cargo onto the ship; a charge loads and stays. */
+export const FitFromCargo: Story = {
+  parameters: {
+    fit: {
+      ...rifter,
+      items: [
+        ...rifter.items,
+        { type_id: types["Gyrostabilizer II"], slot: { type: "cargo" }, quantity: 3, state: "offline" },
+        { type_id: types["Small Shield Extender II"], slot: { type: "cargo" }, quantity: 1, state: "offline" },
+        { type_id: types["EMP S"], slot: { type: "cargo" }, quantity: 100, state: "offline" },
+        { type_id: types["Hobgoblin II"], slot: { type: "cargo" }, quantity: 1, state: "offline" },
+      ],
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const region = canvas.getByRole("region", { name: "Fitting" });
+    const wheel = within(region);
+    const hold = canvas.getByRole("button", { name: "Cargo Hold" });
+    const history = within(canvas.getByRole("group", { name: "Simulation History" }));
+    const step = () => history.getByRole("button", { current: true });
+    const count = (name: string) => canvas.getByRole("spinbutton", { name: `Number of ${name}` });
+    const row = (name: string) => within(canvas.getByRole("list", { name: "Cargo Hold" })).getByText(name);
+    await userEvent.click(hold);
+    await canvas.findByRole("list", { name: "Cargo Hold" });
+
+    await refuses(row("Gyrostabilizer II"), hold);
+    await dragAndDrop(row("Gyrostabilizer II"), canvasElement.querySelector("[data-centre]")!);
+    await expect(wheel.getAllByRole("button", { name: /^Gyrostabilizer II/ })).toHaveLength(2);
+    await expect(count("Gyrostabilizer II")).toHaveValue(2);
+    await expect(step()).toHaveAccessibleName("2 of 2");
+
+    await userEvent.dblClick(row("Gyrostabilizer II"));
+    await expect(wheel.getAllByRole("button", { name: /^Gyrostabilizer II/ })).toHaveLength(3);
+    await expect(count("Gyrostabilizer II")).toHaveValue(1);
+    await expect(step()).toHaveAccessibleName("3 of 3");
+
+    await userEvent.dblClick(row("Gyrostabilizer II"));
+    await expect(wheel.getByText("No free slot for this module type")).toBeInTheDocument();
+    await expect(count("Gyrostabilizer II")).toHaveValue(1);
+    await expect(step()).toHaveAccessibleName("3 of 3");
+
+    await userEvent.dblClick(row("Small Shield Extender II"));
+    await expect(wheel.getAllByRole("button", { name: /^Small Shield Extender II/ })).toHaveLength(2);
+    await expect(canvas.queryByRole("spinbutton", { name: "Number of Small Shield Extender II" })).toBeNull();
+    await expect(step()).toHaveAccessibleName("4 of 4");
+
+    const loaded = () => region.querySelectorAll("[data-state]:has([data-loaded])");
+    await expect(loaded()).toHaveLength(1);
+    await fireEvent.contextMenu(row("EMP S"));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Fit to Ship" }));
+    await expect(loaded()).toHaveLength(2);
+    await expect(count("EMP S")).toHaveValue(100);
+
+    await userEvent.dblClick(row("Hobgoblin II"));
+    await expect(wheel.getByText("Hull cannot fit this drone type")).toBeInTheDocument();
+    await expect(count("Hobgoblin II")).toHaveValue(1);
+    await expect(step()).toHaveAccessibleName("5 of 5");
+  },
+};
+
 /** Drones mutate per row of the bay; the window changes the drones selected in it. */
 export const MutateDrones: Story = {
   parameters: {

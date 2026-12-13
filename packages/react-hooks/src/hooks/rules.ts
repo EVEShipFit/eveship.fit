@@ -89,6 +89,13 @@ export function useHasRoom(): (type: SdeType) => boolean {
   }, [sde, snapshot]);
 }
 
+/** Whether fitting a type fails: the hull refuses it, or the fit has no room for it; false without a fit. */
+export function useFitRefuses(): (type: SdeType) => boolean {
+  const refuses = useHullRefuses();
+  const hasRoom = useHasRoom();
+  return useMemo(() => (type: SdeType) => refuses(type) || !hasRoom(type), [refuses, hasRoom]);
+}
+
 /** How many more drones of a type can be active; does not follow the preview. */
 export function useDroneRoom(type: SdeType): number {
   const sde = useSde();

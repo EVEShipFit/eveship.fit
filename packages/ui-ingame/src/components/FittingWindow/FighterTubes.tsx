@@ -15,6 +15,7 @@ import {
 import { FighterTube } from "../../primitives/FighterTube/FighterTube";
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
+import { fitDragged } from "../FittingWheel/fittingSlot";
 import styles from "./BayContents.module.css";
 import { FighterTooltip } from "./FighterTooltip";
 
@@ -79,7 +80,8 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
   const type = useType(item?.type_id);
   const ref = content?.ref;
 
-  const dropped = dragging?.type === "type" ? sde.type(dragging.typeId) : undefined;
+  const dragged = dragging?.type === "type" ? dragging : undefined;
+  const dropped = dragged && sde.type(dragged.typeId);
   const taken =
     available && dropped !== undefined && canFit(dropped) && tubeTakes(sde, fit, stats, dropped, index)
       ? dropped
@@ -119,7 +121,7 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
       }}
       onDragEnd={end}
       onDragEnter={() => {
-        if (taken) show((draft) => void draft.fit(taken.id, slot), target);
+        if (taken) show((draft) => void fitDragged(draft, dragged!, slot), target);
         if (movedRef !== undefined) show((draft) => draft.move(movedRef, slot), target);
       }}
       onDragLeave={(event) => {
@@ -129,13 +131,13 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
       onDragOver={(event) => {
         if (!taken && movedRef === undefined) return;
         event.preventDefault();
-        event.dataTransfer.dropEffect = taken ? "copy" : "move";
+        event.dataTransfer.dropEffect = taken && !dragged?.fromCargo ? "copy" : "move";
       }}
       onDrop={(event) => {
         if (!taken && movedRef === undefined) return;
         event.preventDefault();
         clear(target);
-        if (taken) store.fit(taken.id, slot);
+        if (taken) fitDragged(store, dragged!, slot);
         else store.move(movedRef!, slot);
         end();
       }}
