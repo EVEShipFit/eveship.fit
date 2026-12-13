@@ -46,6 +46,7 @@ import { Mutate } from "../Mutate/Mutate";
 import { ShipBonuses } from "../ShipBonuses/ShipBonuses";
 import { AttributeTooltip } from "../ShipStatistics/AttributeTooltip";
 import { BayContents, type Bay as BayName } from "./BayContents";
+import { keepsBaysOpen } from "./bayPanel";
 import styles from "./FittingWindow.module.css";
 import { ManageFightersContext } from "./manageFighters";
 import {
@@ -108,7 +109,7 @@ export function FittingWindow({
       {!preview && <ItemInfo />}
       {!preview && <Mutate />}
       {browser !== undefined && (
-        <div id={browserId} className={styles.browser} inert={!browserShown}>
+        <div id={browserId} className={styles.browser} inert={!browserShown} {...keepsBaysOpen}>
           <div className={styles.slide}>{browser}</div>
         </div>
       )}

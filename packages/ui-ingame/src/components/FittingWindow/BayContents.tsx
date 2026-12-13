@@ -20,6 +20,7 @@ import { Icon } from "../../primitives/Icon/Icon";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
 import styles from "./BayContents.module.css";
+import { useBayPanel } from "./bayPanel";
 import { DroneTooltip } from "./DroneTooltip";
 import { FighterTubes } from "./FighterTubes";
 
@@ -61,10 +62,20 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
   const maxActive = stats.character.get("maxActiveDrones") ?? 0;
   const launched = fighters ? fit.items.flatMap((item, ref) => (item.slot.type === "fighter_tube" ? [ref] : [])) : [];
   const all = [...contents.flatMap(({ refs }) => refs), ...launched];
+  const toggled = useBayPanel(panel, id);
 
   if (!fighters && contents.length === 0) {
     return (
-      <div id={id} className={styles.panel} popover="auto" data-empty {...drop}>
+      <div
+        ref={panel}
+        id={id}
+        className={styles.panel}
+        popover="manual"
+        data-bay
+        data-empty
+        onToggle={toggled}
+        {...drop}
+      >
         {emptyText[bay]}
       </div>
     );
@@ -128,11 +139,13 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
       ref={panel}
       id={id}
       className={styles.panel}
-      popover="auto"
+      popover="manual"
+      data-bay
       data-drones={drones || undefined}
       data-fighters={fighters || undefined}
       {...drop}
       onToggle={() => {
+        toggled();
         if (!panel.current?.matches(":popover-open")) unhover();
       }}
     >
@@ -300,6 +313,8 @@ function Quantity({ name, value, onChange }: { name: string; value: number; onCh
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Enter") set(current);
     if (event.key === "Escape") {
+      // Escape cancels an edit; only without one does it close the bay.
+      if (draft !== undefined) event.preventDefault();
       cancelled.current = true;
       setDraft(undefined);
     }
