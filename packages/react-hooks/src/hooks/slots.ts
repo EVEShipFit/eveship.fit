@@ -126,7 +126,7 @@ const baySlots: Record<"cargo" | "droneBay" | "fighterBay", SlotType> = {
   fighterBay: "fighter_bay",
 };
 
-/** What is in a bay, one entry per type or per kind of mutated drone, by name; does not follow the preview. */
+/** What is in a bay, one entry per type, per kind of mutated drone or per other mutated item, by name; does not follow the preview. */
 export function useBayContents(bay: "cargo" | "droneBay" | "fighterBay"): readonly BayContent[] {
   const sde = useSde();
   const fit = useFit();
@@ -136,8 +136,9 @@ export function useBayContents(bay: "cargo" | "droneBay" | "fighterBay"): readon
     fit.items.forEach((item, ref) => {
       const type = sde.type(item.type_id);
       if (item.slot.type !== baySlots[bay] || type === undefined) return;
-      const base = bay === "droneBay" ? item.mutation?.base : undefined;
-      const key = base === undefined ? String(type.id) : `mutated-${base}`;
+      const base = item.mutation?.base;
+      // Mutated drones of a kind share an entry; another mutated item, with a roll of its own, has its own.
+      const key = base === undefined ? String(type.id) : bay === "droneBay" ? `mutated-${base}` : `mutated-item-${ref}`;
       const mutatedFrom = base === undefined ? undefined : sde.type(base);
       const content = rows.get(key) ?? { type, quantity: 0, active: 0, refs: [], key, mutatedFrom };
       content.quantity += item.quantity ?? 1;

@@ -81,20 +81,21 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
     );
   }
 
-  const setQuantity = ({ type: { id: typeId }, mutatedFrom }: BayContent, quantity: number) => {
-    if (mutatedFrom) store.setMutatedDroneQuantity(mutatedFrom.id, quantity);
+  const setQuantity = ({ type: { id: typeId }, mutatedFrom, refs }: BayContent, quantity: number) => {
+    if (mutatedFrom && drones) store.setMutatedDroneQuantity(mutatedFrom.id, quantity);
+    else if (mutatedFrom) store.setQuantity(refs[0]!, quantity);
     else if (drones) store.setDroneQuantity(typeId, quantity);
     else if (fighters) store.setFighterBayQuantity(typeId, quantity);
     else store.setCargoQuantity(typeId, quantity);
   };
 
-  /** Fits one of a cargo row where EVE would, out of the cargo; a charge loads and stays as the reload. */
-  const fitter = ({ type, mutatedFrom }: BayContent) => {
+  /** Fits one of a cargo row where EVE would, out of the cargo; a charge loads and stays as the reload, a mutated item keeps its roll. */
+  const fitter = ({ type, refs }: BayContent) => {
     const place = placement(type)?.type;
-    if (!cargo || mutatedFrom !== undefined || place === undefined || place === "cargo") return undefined;
+    if (!cargo || place === undefined || place === "cargo") return undefined;
     return () => {
       if (refuses(type)) refuse(type.id);
-      else store.fitFrom("cargo", type.id);
+      else store.fitBayItem(refs[0]!);
     };
   };
 
@@ -106,12 +107,12 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
     clear(previewed);
     release();
   };
-  const hover = ({ type }: BayContent, hovering: boolean) => {
+  const hover = ({ type, refs }: BayContent, hovering: boolean) => {
     if (!hovering) unhover();
     else {
       hovered.current = true;
       if (refuses(type)) hold(type.id);
-      else show((draft) => void draft.fitFrom("cargo", type.id), previewed);
+      else show((draft) => void draft.fitBayItem(refs[0]!), previewed);
     }
   };
 
@@ -163,14 +164,15 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
           {contents.map((content) => {
             const { type, quantity, refs, key, mutatedFrom } = content;
             const grab = {
-              draggable: mutatedFrom === undefined,
+              // Mutated drones of a kind share a row, so which one would go is not known.
+              draggable: !drones || mutatedFrom === undefined,
               onDragStart: (event: DragEvent<HTMLElement>) => {
                 unhover();
                 const icon = event.currentTarget.closest("li")!.querySelector(`.${styles.icon}`)!;
                 event.dataTransfer.setDragImage(icon, 0, 0);
                 event.dataTransfer.effectAllowed = "copyMove";
                 event.dataTransfer.setData("text/plain", type.name);
-                start({ type: "type", typeId: type.id, from: baySlotTypes[bay] });
+                start({ type: "type", typeId: type.id, from: baySlotTypes[bay], ref: refs[0] });
               },
               onDragEnd: end,
               onDoubleClick: fitter(content),

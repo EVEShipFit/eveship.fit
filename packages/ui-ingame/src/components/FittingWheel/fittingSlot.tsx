@@ -284,13 +284,17 @@ export function useDropPreview(target: string) {
   };
 }
 
-/** Fits a dragged type where `slot` says, else where EVE would; one taken from a bay leaves it, unless copied. */
+/**
+ * Fits a dragged type where `slot` says, else where EVE would; one taken from a bay leaves it, unless copied.
+ * An item of a bay goes as it is, so a mutated one keeps its roll.
+ */
 export function fitDragged(
   store: FitStore,
-  { typeId, from }: TypeDrag,
+  { typeId, from, ref }: TypeDrag,
   slot?: Slot,
   copy = false,
 ): ItemRef | undefined {
+  if (ref !== undefined) return store.fitBayItem(ref, slot, copy);
   return from === undefined || copy ? store.fit(typeId, slot) : store.fitFrom(from, typeId, slot);
 }
 
