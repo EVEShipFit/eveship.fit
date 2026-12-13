@@ -204,10 +204,23 @@ export const StripFitting: Story = {
   parameters: { fit: rifter },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await fireEvent.contextMenu(canvasElement.querySelector("[data-centre]")!);
-    await expect(menuItems(canvas)).toEqual(["Show Info", "Strip Fitting"]);
+    await expect(menuItems(canvas)).toEqual(["Show Info", "Strip Fitting", "Strip to Cargo"]);
     await userEvent.click(canvas.getByRole("menuitem", { name: "Strip Fitting" }));
     await expect(canvasElement.querySelectorAll('[data-state="empty"]')).toHaveLength(12);
     await expect(canvas.getByRole("button", { name: /^Small Projectile Burst Aerator I/ })).toBeInTheDocument();
+  },
+};
+
+/** Strip to Cargo takes off what Strip Fitting does, but into the cargo, without the charges. */
+export const StripToCargo: Story = {
+  parameters: { fit: rifter },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await fireEvent.contextMenu(canvasElement.querySelector("[data-centre]")!);
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Strip to Cargo" }));
+    await expect(canvasElement.querySelectorAll('[data-state="empty"]')).toHaveLength(12);
+    await expect(canvas.getByRole("button", { name: /^Small Projectile Burst Aerator I/ })).toBeInTheDocument();
+    await fireEvent.contextMenu(canvasElement.querySelector("[data-centre]")!);
+    await expect(menuItems(canvas)).toEqual(["Show Info"]);
   },
 };
 
