@@ -1,0 +1,53 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: ${{ github.workflow }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VITE_PREVIEW: true
+    steps:
+      - name: Require the ESI client ID
+        if: vars.ESI_CLIENT_ID_NEXT == ''
+        run: echo "::error::Set the ESI_CLIENT_ID_NEXT repository variable" && exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # For `git describe`.
+          fetch-depth: 0
+
+      - name: Set up
+        uses: ./.github/actions/setup
+
+      - name: Set the version
+        run: echo "EVESHIPFIT_VERSION=$(git describe --tags)" >> "$GITHUB_ENV"
+
+      - name: Build website
+        env:
+          VITE_ESI_CLIENT_ID: ${{ vars.ESI_CLIENT_ID_NEXT }}
+        run: pnpm --filter @eveshipfit/web build
+
+      - name: Build Storybook
+        run: pnpm --filter @eveshipfit/storybook build
+
+      - name: Deploy next.eveship.fit
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler deploy --config apps/web/wrangler.jsonc
+
+      - name: Deploy storybook.eveship.fit
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler deploy --config apps/storybook/wrangler.jsonc
