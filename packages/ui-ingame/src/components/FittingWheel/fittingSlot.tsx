@@ -39,8 +39,8 @@ const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator
 /** The key that makes dragging a module copy it. */
 export const copyKey = mac ? "⌥" : "Ctrl";
 
-/** Whether a dragged module is copied. */
-function copies(event: DragEvent): boolean {
+/** Whether a dragged module, or a type dragged out of a bay, is copied. */
+export function copies(event: DragEvent): boolean {
   return mac ? event.altKey : event.ctrlKey;
 }
 
@@ -208,7 +208,8 @@ export function useFittingSlot(
         return;
       }
       const dragged = dragging;
-      show((draft) => void fitDragged(draft, dragged, { type: rack, index }), target);
+      const copy = copies(event);
+      show((draft) => void fitDragged(draft, dragged, { type: rack, index }, copy), target);
     },
     onDragLeave: (event) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
@@ -226,7 +227,7 @@ export function useFittingSlot(
       if (!takes(dragging)) return;
       event.preventDefault();
       clear(target);
-      if (dragging.type === "type") fitDragged(store, dragging, { type: rack, index });
+      if (dragging.type === "type") fitDragged(store, dragging, { type: rack, index }, copies(event));
       else if (copies(event)) store.copy(dragging.ref, { type: rack, index });
       else store.move(dragging.ref, { type: rack, index });
       end();
@@ -241,15 +242,24 @@ export function useFittingSlot(
 
 export function allowDrop(event: DragEvent, dragging: DragItem) {
   event.preventDefault();
-  event.dataTransfer.dropEffect =
-    dragging.type === "item" || (dragging.type === "type" && dragging.fromCargo) ? "move" : "copy";
+  event.dataTransfer.dropEffect = dragging.type === "item" || movesOut(event, dragging) ? "move" : "copy";
+}
+
+/** Whether dropping a dragged type moves it out of the bay it came from. */
+export function movesOut(event: DragEvent, dragging: DragItem): boolean {
+  return dragging.type === "type" && dragging.from !== undefined && !copies(event);
 }
 
 export type TypeDrag = Extract<DragItem, { type: "type" }>;
 
-/** Fits a dragged type where `slot` says, else where EVE would; one taken from the cargo leaves it. */
-export function fitDragged(store: FitStore, { typeId, fromCargo }: TypeDrag, slot?: Slot): ItemRef | undefined {
-  return fromCargo ? store.fitFromCargo(typeId, slot) : store.fit(typeId, slot);
+/** Fits a dragged type where `slot` says, else where EVE would; one taken from a bay leaves it, unless copied. */
+export function fitDragged(
+  store: FitStore,
+  { typeId, from }: TypeDrag,
+  slot?: Slot,
+  copy = false,
+): ItemRef | undefined {
+  return from === undefined || copy ? store.fit(typeId, slot) : store.fitFrom(from, typeId, slot);
 }
 
 /** Whether a fitted item can move to this slot. */

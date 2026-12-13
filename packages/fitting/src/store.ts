@@ -4,7 +4,7 @@ import * as edits from "./edits.js";
 import type { MutationRoll } from "./rules/mutation.js";
 import { placementOf } from "./rules/placement.js";
 import type { Stats } from "./stats.js";
-import type { Character, DamageProfile, Fit, ItemRef, Slot, State } from "./types.js";
+import type { BaySlotType, Character, DamageProfile, Fit, ItemRef, Slot, State } from "./types.js";
 
 export interface Snapshot {
   /** Without `character`; who flies the fit is set on the store. */
@@ -100,16 +100,11 @@ export class FitStore {
     return ref;
   }
 
-  /** Like `fit`, for a type taken from the cargo: one leaves the cargo, but a charge stays as the reload. */
-  fitFromCargo(typeId: number, slot?: Slot): ItemRef | undefined {
+  /** Like `fit`, for a type taken from a bay: it leaves the bay, but a charge stays as the reload. */
+  fitFrom(bay: BaySlotType, typeId: number, slot?: Slot): ItemRef | undefined {
     if (this.#snapshot === undefined) return undefined;
-    const { fit, ref } = edits.fitFromCargo(
-      this.#calculator.sde,
-      this.#snapshot.fit,
-      this.#snapshot.stats,
-      typeId,
-      slot,
-    );
+    const { sde } = this.#calculator;
+    const { fit, ref } = edits.fitFrom(sde, this.#snapshot.fit, this.#snapshot.stats, bay, typeId, slot);
     this.#commit(fit);
     return ref;
   }

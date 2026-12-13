@@ -18,7 +18,7 @@ import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import type { Augmentation } from "../../primitives/Wheel/layout";
 import { WheelAugmentationSlot } from "../../primitives/Wheel/WheelAugmentationSlot";
 import { WheelAugmentationTrack } from "../../primitives/Wheel/WheelAugmentationTrack";
-import { allowDrop, fitDragged } from "./fittingSlot";
+import { allowDrop, copies, fitDragged } from "./fittingSlot";
 import { TypeRow } from "./ModuleTooltip";
 import styles from "./ModuleTooltip.module.css";
 
@@ -140,10 +140,11 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
               }
         }
         onDragEnd={end}
-        onDragEnter={() => {
+        onDragEnter={(event) => {
           if (!takes(dragging)) return;
           const dragged = dragging;
-          show((draft) => void fitDragged(draft, dragged, slot), target);
+          const copy = copies(event);
+          show((draft) => void fitDragged(draft, dragged, slot, copy), target);
         }}
         onDragLeave={(event) => {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
@@ -156,7 +157,7 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
           if (!takes(dragging)) return;
           event.preventDefault();
           clear(target);
-          fitDragged(store, dragging, slot);
+          fitDragged(store, dragging, slot, copies(event));
           end();
         }}
         onUnfit={unfit}

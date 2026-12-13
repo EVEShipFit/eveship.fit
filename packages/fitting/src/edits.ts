@@ -15,7 +15,7 @@ import {
 } from "./rules/mutation.js";
 import { firstFreeIndex, placementOf } from "./rules/placement.js";
 import type { Stats } from "./stats.js";
-import type { Fit, FitItem, ItemRef, Slot, SlotType, State } from "./types.js";
+import type { BaySlotType, Fit, FitItem, ItemRef, Slot, SlotType, State } from "./types.js";
 
 // Edits never change the fit they are given; when nothing changes, they return that same fit.
 
@@ -103,44 +103,54 @@ export function fitType(sde: Sde, fit: Fit, stats: Stats, typeId: number, slot?:
 }
 
 /**
- * Like `fitType`, for a type taken from the cargo: it leaves the cargo, as in
- * EVE, and what it replaces goes back in. A charge stays there, as the reload
- * for what it loaded into. A squadron of fighters takes no more than the cargo
- * has. Without such a stack, to the cargo itself, or when nothing changes, it goes nowhere.
+ * Like `fitType`, for a type taken from a bay: it leaves that bay, as in EVE,
+ * and what it replaces goes back in. A charge stays there, as the reload for
+ * what it loaded into. A squadron of fighters takes no more than the bay has.
+ * Without the type in that bay, back into that bay, or when nothing changes, it goes nowhere.
  */
-export function fitFromCargo(sde: Sde, fit: Fit, stats: Stats, typeId: number, slot?: Slot): Placed {
+export function fitFrom(sde: Sde, fit: Fit, stats: Stats, bay: BaySlotType, typeId: number, slot?: Slot): Placed {
   const nowhere = { fit, ref: undefined };
   const type = sde.type(typeId);
-  const stack = cargoStack(fit, typeId);
-  if (slot?.type === "cargo" || type === undefined || stack === -1) return nowhere;
+  const inBay = bayQuantity(fit, bay, typeId);
+  if (slot?.type === bay || type === undefined || inBay === 0) return nowhere;
   const placed = fitType(sde, fit, stats, typeId, slot);
-  if (placed.ref === undefined || placed.fit === fit) return nowhere;
+  if (placed.ref === undefined || placed.fit === fit || placed.fit.items[placed.ref]!.slot.type === bay) return nowhere;
   const placement = placementOf(sde, type)?.type;
   if (placement === "charge") return placed;
 
-  // A squadron goes in whole, on its own or onto a stack in the fighter bay; it is cut down to what the cargo has.
-  const inCargo = fit.items[stack]!.quantity ?? 1;
+  // A squadron goes in whole, on its own or onto a stack in the fighter bay; it is cut down to what the bay has.
   const added = placement === "fighter_bay" ? squadronSize(sde, type) : 1;
-  const taken = Math.min(added, inCargo);
+  const taken = Math.min(added, inBay);
   let next = placed.fit;
   if (taken < added) next = setQuantity(next, placed.ref, (next.items[placed.ref]!.quantity ?? 1) - (added - taken));
   const item = next.items[placed.ref]!;
 
-  next = setQuantity(next, stack, inCargo - taken);
-  // Fitting into a slot replaces what is there in place, so it goes back in the cargo after the cargo gave up its own.
+  next = setBayQuantity(sde, next, stats, bay, typeId, inBay - taken);
+  // Fitting into a slot replaces what is there in place, so it goes back in the bay after the bay gave up its own.
   const replaced = fit.items[placed.ref];
   if (replaced !== undefined && !bays.includes(item.slot.type) && sameSlot(replaced.slot, item.slot)) {
-    const { charge: _, ...rest } = replaced;
-    const unfitted: FitItem = { ...rest, slot: { type: "cargo" }, quantity: rest.quantity ?? 1, state: "offline" };
-    next = unfitted.mutation === undefined ? addToStack(next, unfitted).fit : append(next, unfitted).fit;
+    next = putInBay(next, replaced, bay);
   }
   return { fit: next, ref: next.items.indexOf(item) };
 }
 
-function cargoStack(fit: Fit, typeId: number): ItemRef {
-  return fit.items.findIndex(
-    (item) => item.slot.type === "cargo" && item.type_id === typeId && item.mutation === undefined,
-  );
+/** How many of a type, unmutated, are in a bay. */
+function bayQuantity(fit: Fit, bay: BaySlotType, typeId: number): number {
+  return fit.items
+    .filter((item) => item.slot.type === bay && item.type_id === typeId && item.mutation === undefined)
+    .reduce((total, item) => total + (item.quantity ?? 1), 0);
+}
+
+function setBayQuantity(sde: Sde, fit: Fit, stats: Stats, bay: BaySlotType, typeId: number, quantity: number): Fit {
+  if (bay === "drone_bay") return setDroneQuantity(sde, fit, stats, typeId, quantity);
+  return setStackQuantity(fit, bay, typeId, quantity);
+}
+
+/** An item, without its charge, offline on the stack of its type in a bay; a mutated one keeps a place of its own. */
+function putInBay(fit: Fit, item: FitItem, bay: BaySlotType): Fit {
+  const { charge: _, ...rest } = item;
+  const stored: FitItem = { ...rest, slot: { type: bay }, quantity: rest.quantity ?? 1, state: "offline" };
+  return stored.mutation === undefined ? addToStack(fit, stored).fit : append(fit, stored).fit;
 }
 
 const bays: readonly SlotType[] = ["cargo", "drone_bay", "fighter_bay"];

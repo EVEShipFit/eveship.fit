@@ -230,14 +230,14 @@ describe("fit", () => {
   });
 });
 
-describe("fit from cargo", () => {
+describe("fit from a bay", () => {
   test("a module leaves one of its stack in the cargo, in one step", () => {
     const fit = rifter();
     fit.fit(id("Damage Control II"), { type: "cargo" });
     fit.fit(id("Damage Control II"), { type: "cargo" });
     const steps = fit.historyLength;
 
-    const ref = fit.fitFromCargo(id("Damage Control II"))!;
+    const ref = fit.fitFrom("cargo", id("Damage Control II"))!;
     expect(fit.getSnapshot().fit.items[ref]).toMatchObject({ type_id: id("Damage Control II"), slot: { type: "low" } });
     expect(cargoOf(fit)).toEqual([[id("Damage Control II"), 1]]);
     expect(fit.historyLength).toBe(steps + 1);
@@ -248,7 +248,7 @@ describe("fit from cargo", () => {
     fit.fit(id("Damage Control II"), { type: "cargo" });
     fit.fit(id("EMP S"), { type: "cargo" });
 
-    const ref = fit.fitFromCargo(id("Damage Control II"))!;
+    const ref = fit.fitFrom("cargo", id("Damage Control II"))!;
     expect(fit.getSnapshot().fit.items[ref]).toMatchObject({ type_id: id("Damage Control II"), slot: { type: "low" } });
     expect(cargoOf(fit)).toEqual([[id("EMP S"), 1]]);
   });
@@ -259,9 +259,9 @@ describe("fit from cargo", () => {
     fit.fit(id("Hobgoblin II"), { type: "cargo" });
     fit.fit(id("Damage Control II"), { type: "cargo" });
 
-    fit.fitFromCargo(id("Ocular Filter - Basic"));
-    fit.fitFromCargo(id("Hobgoblin II"));
-    fit.fitFromCargo(id("Damage Control II"), { type: "low", index: 1 });
+    fit.fitFrom("cargo", id("Ocular Filter - Basic"));
+    fit.fitFrom("cargo", id("Hobgoblin II"));
+    fit.fitFrom("cargo", id("Damage Control II"), { type: "low", index: 1 });
     expect(cargoOf(fit)).toEqual([]);
     expect(fit.getSnapshot().fit.items.map(({ slot }) => slot)).toEqual([
       { type: "implant", index: 1 },
@@ -275,7 +275,7 @@ describe("fit from cargo", () => {
     fit.fit(id("200mm AutoCannon II"));
     fit.fit(id("EMP S"), { type: "cargo" });
 
-    fit.fitFromCargo(id("EMP S"));
+    fit.fitFrom("cargo", id("EMP S"));
     expect(fit.getSnapshot().fit.items[0]!.charge?.type_id).toBe(id("EMP S"));
     expect(cargoOf(fit)).toEqual([[id("EMP S"), 1]]);
   });
@@ -288,9 +288,9 @@ describe("fit from cargo", () => {
     fit.fit(id("Mobile Tractor Unit"), { type: "cargo" });
 
     const before = fit.getSnapshot();
-    expect(fit.fitFromCargo(id("200mm AutoCannon II"))).toBeUndefined();
-    expect(fit.fitFromCargo(id("Mobile Tractor Unit"))).toBeUndefined();
-    expect(fit.fitFromCargo(id("EMP S"), { type: "cargo" })).toBeUndefined();
+    expect(fit.fitFrom("cargo", id("200mm AutoCannon II"))).toBeUndefined();
+    expect(fit.fitFrom("cargo", id("Mobile Tractor Unit"))).toBeUndefined();
+    expect(fit.fitFrom("cargo", id("EMP S"), { type: "cargo" })).toBeUndefined();
     expect(fit.getSnapshot()).toBe(before);
   });
 
@@ -298,7 +298,7 @@ describe("fit from cargo", () => {
     const fit = engine.createFit({ ship: id("Thanatos") });
     for (let i = 0; i < 20; i++) fit.fit(id("Templar II"), { type: "cargo" });
 
-    const ref = fit.fitFromCargo(id("Templar II"))!;
+    const ref = fit.fitFrom("cargo", id("Templar II"))!;
     const squadron = fit.getSnapshot().fit.items[ref]!.quantity!;
     expect(squadron).toBeGreaterThan(1);
     expect(cargoOf(fit)).toEqual([[id("Templar II"), 20 - squadron]]);
@@ -308,7 +308,7 @@ describe("fit from cargo", () => {
     const fit = engine.createFit({ ship: id("Thanatos") });
     for (let i = 0; i < 2; i++) fit.fit(id("Templar II"), { type: "cargo" });
 
-    const ref = fit.fitFromCargo(id("Templar II"))!;
+    const ref = fit.fitFrom("cargo", id("Templar II"))!;
     expect(fit.getSnapshot().fit.items[ref]!.quantity).toBe(2);
     expect(cargoOf(fit)).toEqual([]);
   });
@@ -319,7 +319,7 @@ describe("fit from cargo", () => {
     fit.setCharge(module, id("EMP S"));
     fit.fit(id("Rocket Launcher II"), { type: "cargo" });
 
-    expect(fit.fitFromCargo(id("Rocket Launcher II"), { type: "high", index: 0 })).toBe(0);
+    expect(fit.fitFrom("cargo", id("Rocket Launcher II"), { type: "high", index: 0 })).toBe(0);
     expect(fit.getSnapshot().fit.items).toEqual([
       { type_id: id("Rocket Launcher II"), slot: { type: "high", index: 0 }, state: "active" },
       { type_id: id("200mm AutoCannon II"), slot: { type: "cargo" }, quantity: 1, state: "offline" },
@@ -332,7 +332,49 @@ describe("fit from cargo", () => {
     fit.fit(id("200mm AutoCannon II"), { type: "cargo" });
 
     const before = fit.getSnapshot();
-    expect(fit.fitFromCargo(id("200mm AutoCannon II"), { type: "high", index: 0 })).toBeUndefined();
+    expect(fit.fitFrom("cargo", id("200mm AutoCannon II"), { type: "high", index: 0 })).toBeUndefined();
+    expect(fit.getSnapshot()).toBe(before);
+  });
+
+  test("a drone leaves the drone bay for the cargo, offline ones first", () => {
+    const fit = engine.createFit({ ship: id("Tristan") });
+    for (let i = 0; i < 6; i++) fit.fit(id("Hobgoblin II"));
+    expect(stacks(fit)).toEqual([
+      [5, "active"],
+      [1, "offline"],
+    ]);
+
+    fit.fitFrom("drone_bay", id("Hobgoblin II"), { type: "cargo" });
+    expect(stacks(fit)).toEqual([
+      [5, "active"],
+      [1, "offline"],
+    ]);
+    expect(fit.getSnapshot().fit.items.map(({ slot }) => slot.type)).toEqual(["drone_bay", "cargo"]);
+  });
+
+  test("nothing goes back into the bay it came from", () => {
+    const fit = engine.createFit({ ship: id("Tristan") });
+    fit.fit(id("Hobgoblin II"));
+    const before = fit.getSnapshot();
+    expect(fit.fitFrom("drone_bay", id("Hobgoblin II"))).toBeUndefined();
+    expect(fit.fitFrom("drone_bay", id("Hobgoblin II"), { type: "drone_bay" })).toBeUndefined();
+    expect(fit.getSnapshot()).toBe(before);
+  });
+
+  test("a squadron launches out of the fighter bay, while a tube takes it", () => {
+    const fit = engine.createFit({ ship: id("Thanatos") });
+    fit.fit(id("Templar II"), { type: "fighter_bay" });
+    fit.fit(id("Templar II"), { type: "fighter_bay" });
+    const bay = () => fit.getSnapshot().fit.items.filter(({ slot }) => slot.type === "fighter_bay");
+    const squadron = bay()[0]!.quantity! / 2;
+
+    const ref = fit.fitFrom("fighter_bay", id("Templar II"))!;
+    expect(fit.getSnapshot().fit.items[ref]).toMatchObject({ slot: { type: "fighter_tube" }, quantity: squadron });
+    expect(bay()).toMatchObject([{ quantity: squadron }]);
+
+    for (let i = 0; i < 4; i++) fit.fit(id("Templar II"));
+    const before = fit.getSnapshot();
+    expect(fit.fitFrom("fighter_bay", id("Templar II"))).toBeUndefined();
     expect(fit.getSnapshot()).toBe(before);
   });
 
@@ -343,7 +385,7 @@ describe("fit from cargo", () => {
     const squadron = fit.getSnapshot().fit.items.at(-1)!.quantity!;
     fit.fit(id("Templar II"), { type: "cargo" });
 
-    const ref = fit.fitFromCargo(id("Templar II"))!;
+    const ref = fit.fitFrom("cargo", id("Templar II"))!;
     expect(fit.getSnapshot().fit.items[ref]).toMatchObject({ slot: { type: "fighter_bay" }, quantity: squadron + 1 });
     expect(cargoOf(fit)).toEqual([]);
   });
@@ -355,14 +397,28 @@ describe("fit from cargo", () => {
     fit.setSquadronSize(tube, 1);
     for (let i = 0; i < squadron; i++) fit.fit(id("Templar II"), { type: "cargo" });
 
-    fit.fitFromCargo(id("Templar II"), { type: "fighter_tube", index: 0 });
+    fit.fitFrom("cargo", id("Templar II"), { type: "fighter_tube", index: 0 });
     expect(fit.getSnapshot().fit.items[tube]!.quantity).toBe(squadron);
     expect(cargoOf(fit)).toEqual([[id("Templar II"), 1]]);
   });
 
+  test("a squadron from the fighter bay onto a partial one of its type keeps every fighter", () => {
+    const fit = engine.createFit({ ship: id("Thanatos") });
+    const tube = fit.fit(id("Templar II"))!;
+    const squadron = fit.getSnapshot().fit.items[tube]!.quantity!;
+    fit.setSquadronSize(tube, 1);
+    fit.fit(id("Templar II"), { type: "fighter_bay" });
+
+    fit.fitFrom("fighter_bay", id("Templar II"), { type: "fighter_tube", index: 0 });
+    expect(fit.getSnapshot().fit.items).toMatchObject([
+      { slot: { type: "fighter_tube" }, quantity: squadron },
+      { slot: { type: "fighter_bay" }, quantity: 1 },
+    ]);
+  });
+
   test("only what is in the cargo", () => {
     const fit = rifter();
-    expect(fit.fitFromCargo(id("Damage Control II"))).toBeUndefined();
+    expect(fit.fitFrom("cargo", id("Damage Control II"))).toBeUndefined();
     expect(fit.getSnapshot().fit.items).toEqual([]);
   });
 });

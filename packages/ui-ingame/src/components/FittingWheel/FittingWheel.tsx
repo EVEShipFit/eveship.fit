@@ -41,7 +41,7 @@ import { WheelRackMarker, type MarkedRack } from "../../primitives/Wheel/WheelRa
 import { WheelSlot } from "../../primitives/Wheel/WheelSlot";
 import { FittingAugmentations } from "./FittingAugmentations";
 import { useFitLink } from "./fitLink";
-import { allowDrop, copyKey, fitDragged, useFittingSlot, type TypeDrag } from "./fittingSlot";
+import { allowDrop, copies, copyKey, fitDragged, useFittingSlot, type TypeDrag } from "./fittingSlot";
 import styles from "./FittingWheel.module.css";
 import { useHullView } from "./hullView";
 
@@ -182,10 +182,11 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
             },
           ]);
         }}
-        onDragEnter={() => {
+        onDragEnter={(event) => {
           if (full) hold(type.id);
           if (!fits) return;
-          show((draft) => void fitDragged(draft, dragged!), "centre");
+          const copy = copies(event);
+          show((draft) => void fitDragged(draft, dragged!, undefined, copy), "centre");
         }}
         onDragLeave={() => {
           clear("centre");
@@ -198,7 +199,7 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
           if (!takes(dragging)) return;
           event.preventDefault();
           clear("centre");
-          if (dragging.type === "type") fitDragged(store, dragging);
+          if (dragging.type === "type") fitDragged(store, dragging, undefined, copies(event));
           else if (dragging.type === "hull") store.replace({ ship: { type_id: dragging.typeId }, items: [] });
           else store.remove(dragging.ref);
           end();
@@ -211,12 +212,13 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
 
 const copiedRacks: string[] = ["high", "medium", "low", "rig", "service"];
 
-/** Tells how to copy a module while one is dragged. */
+/** Tells how to copy a module, or what is in a bay, while one is dragged. */
 function FittingCopyHint() {
   const fit = useFit();
   const { dragging } = useDrag();
   const slot = dragging?.type === "item" ? fit.items[dragging.ref]?.slot : undefined;
-  if (slot === undefined || !copiedRacks.includes(slot.type)) return null;
+  const fromBay = dragging?.type === "type" && dragging.from !== undefined;
+  if (!fromBay && (slot === undefined || !copiedRacks.includes(slot.type))) return null;
   return <WheelHint text={`hold ${copyKey} to copy`} />;
 }
 

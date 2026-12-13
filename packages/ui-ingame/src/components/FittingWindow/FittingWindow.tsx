@@ -37,7 +37,7 @@ import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { ServiceSlot } from "../../primitives/ServiceSlot/ServiceSlot";
 import { Tooltip, TooltipText } from "../../primitives/Tooltip/Tooltip";
 import { Wheel } from "../../primitives/Wheel/Wheel";
-import { allowDrop, fitDragged, useFittingSlot } from "../FittingWheel/fittingSlot";
+import { allowDrop, copies, fitDragged, movesOut, useFittingSlot } from "../FittingWheel/fittingSlot";
 import { useFitLink } from "../FittingWheel/fitLink";
 import { FittingWheel } from "../FittingWheel/FittingWheel";
 import { useCopyText, useFlash } from "../ItemBrowser/copyFit";
@@ -541,7 +541,7 @@ const baySlots: Record<BayName, Slot> = {
 /**
  * Puts a type dragged onto a bay in it: anything in the cargo, drones in the
  * drone bay, fighters in the fighter bay; `open` shows the fighter tubes to drop on.
- * What comes from the cargo moves out of it, and the cargo does not take it back.
+ * What comes from another bay moves out of it, unless copied; a bay does not take back its own.
  */
 function useBayDrop(bay: BayName, open: () => void) {
   const store = useFitStore();
@@ -555,30 +555,30 @@ function useBayDrop(bay: BayName, open: () => void) {
   const type = dragged && sde.type(dragged.typeId);
   const takes =
     type !== undefined &&
-    (bay === "cargo"
-      ? !dragged!.fromCargo && placement(type) !== undefined
-      : placement(type)?.type === slot.type && canFit(type));
+    dragged!.from !== slot.type &&
+    (bay === "cargo" ? placement(type) !== undefined : placement(type)?.type === slot.type && canFit(type));
   const taken = takes ? type : undefined;
 
   const target = `bay-${bay}`;
 
   return {
-    onDragEnter: () => {
+    onDragEnter: (event: DragEvent) => {
       if (!taken) return;
-      show((draft) => void fitDragged(draft, dragged!, slot), target);
+      const copy = copies(event);
+      show((draft) => void fitDragged(draft, dragged!, slot, copy), target);
       if (bay === "fighterBay") open();
     },
     onDragLeave: () => clear(target),
     onDragOver: (event: DragEvent) => {
       if (!taken) return;
       event.preventDefault();
-      event.dataTransfer.dropEffect = dragged!.fromCargo ? "move" : "copy";
+      event.dataTransfer.dropEffect = movesOut(event, dragged!) ? "move" : "copy";
     },
     onDrop: (event: DragEvent) => {
       if (!taken) return;
       event.preventDefault();
       clear(target);
-      fitDragged(store, dragged!, slot);
+      fitDragged(store, dragged!, slot, copies(event));
       end();
     },
   };
