@@ -316,6 +316,43 @@ export const UnloadToFighterBay: Story = {
   },
 };
 
+/** A cargo row previews its fit on hover, or why it cannot fit, and fits by Enter. */
+export const CargoRowPreviewAndKeyboard: Story = {
+  parameters: {
+    fit: {
+      ...rifter,
+      items: [
+        ...rifter.items,
+        { type_id: types["Gyrostabilizer II"], slot: { type: "cargo" }, quantity: 1, state: "offline" },
+        { type_id: types["Hobgoblin II"], slot: { type: "cargo" }, quantity: 1, state: "offline" },
+      ],
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const wheel = within(canvas.getByRole("region", { name: "Fitting" }));
+    const previews = () => canvasElement.querySelectorAll("[data-preview]");
+    await userEvent.click(canvas.getByRole("button", { name: "Cargo Hold" }));
+    const list = within(await canvas.findByRole("list", { name: "Cargo Hold" }));
+
+    const gyrostabilizer = list.getByRole("button", { name: "Gyrostabilizer II" });
+    await userEvent.hover(gyrostabilizer);
+    await waitFor(() => expect(previews()).toHaveLength(1));
+    await userEvent.unhover(gyrostabilizer);
+    await waitFor(() => expect(previews()).toHaveLength(0));
+
+    const hobgoblin = list.getByRole("button", { name: "Hobgoblin II" });
+    await userEvent.hover(hobgoblin);
+    await expect(wheel.getByText("Hull cannot fit this drone type")).toBeInTheDocument();
+    await userEvent.unhover(hobgoblin);
+    await expect(wheel.queryByText("Hull cannot fit this drone type")).toBeNull();
+
+    gyrostabilizer.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(wheel.getAllByRole("button", { name: /^Gyrostabilizer II/ })).toHaveLength(2);
+    await expect(list.queryByRole("button", { name: "Gyrostabilizer II" })).toBeNull();
+  },
+};
+
 /** Drones mutate per row of the bay; the window changes the drones selected in it. */
 export const MutateDrones: Story = {
   parameters: {
