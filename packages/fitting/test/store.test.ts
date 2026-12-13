@@ -336,6 +336,30 @@ describe("fit from cargo", () => {
     expect(fit.getSnapshot()).toBe(before);
   });
 
+  test("a squadron onto a stack in the fighter bay adds only what the cargo has", () => {
+    const fit = engine.createFit({ ship: id("Thanatos") });
+    for (let i = 0; i < 5; i++) fit.fit(id("Templar II"));
+    fit.fit(id("Templar II"), { type: "fighter_bay" });
+    const squadron = fit.getSnapshot().fit.items.at(-1)!.quantity!;
+    fit.fit(id("Templar II"), { type: "cargo" });
+
+    const ref = fit.fitFromCargo(id("Templar II"))!;
+    expect(fit.getSnapshot().fit.items[ref]).toMatchObject({ slot: { type: "fighter_bay" }, quantity: squadron + 1 });
+    expect(cargoOf(fit)).toEqual([]);
+  });
+
+  test("a replaced squadron of the same type goes back in the cargo, and is not lost", () => {
+    const fit = engine.createFit({ ship: id("Thanatos") });
+    const tube = fit.fit(id("Templar II"))!;
+    const squadron = fit.getSnapshot().fit.items[tube]!.quantity!;
+    fit.setSquadronSize(tube, 1);
+    for (let i = 0; i < squadron; i++) fit.fit(id("Templar II"), { type: "cargo" });
+
+    fit.fitFromCargo(id("Templar II"), { type: "fighter_tube", index: 0 });
+    expect(fit.getSnapshot().fit.items[tube]!.quantity).toBe(squadron);
+    expect(cargoOf(fit)).toEqual([[id("Templar II"), 1]]);
+  });
+
   test("only what is in the cargo", () => {
     const fit = rifter();
     expect(fit.fitFromCargo(id("Damage Control II"))).toBeUndefined();

@@ -115,27 +115,26 @@ export function fitFromCargo(sde: Sde, fit: Fit, stats: Stats, typeId: number, s
   if (slot?.type === "cargo" || type === undefined || stack === -1) return nowhere;
   const placed = fitType(sde, fit, stats, typeId, slot);
   if (placed.ref === undefined || placed.fit === fit) return nowhere;
-  if (placementOf(sde, type)?.type === "charge") return placed;
+  const placement = placementOf(sde, type)?.type;
+  if (placement === "charge") return placed;
 
-  const ref = placed.ref;
+  // A squadron goes in whole, on its own or onto a stack in the fighter bay; it is cut down to what the cargo has.
   const inCargo = fit.items[stack]!.quantity ?? 1;
+  const added = placement === "fighter_bay" ? squadronSize(sde, type) : 1;
+  const taken = Math.min(added, inCargo);
   let next = placed.fit;
-  let taken = 1;
-  if (placementOf(sde, type)?.type === "fighter_bay") {
-    taken = Math.min(next.items[ref]!.quantity ?? 1, inCargo);
-    next = setQuantity(next, ref, taken);
-  }
+  if (taken < added) next = setQuantity(next, placed.ref, (next.items[placed.ref]!.quantity ?? 1) - (added - taken));
+  const item = next.items[placed.ref]!;
 
-  // Fitting into a slot replaces what is there in place, so the refs stay the same.
-  const replaced = fit.items[ref];
-  if (replaced !== undefined && sameSlot(replaced.slot, next.items[ref]!.slot)) {
-    const { charge: _, ...item } = replaced;
-    const unfitted: FitItem = { ...item, slot: { type: "cargo" }, quantity: item.quantity ?? 1, state: "offline" };
+  next = setQuantity(next, stack, inCargo - taken);
+  // Fitting into a slot replaces what is there in place, so it goes back in the cargo after the cargo gave up its own.
+  const replaced = fit.items[placed.ref];
+  if (replaced !== undefined && !bays.includes(item.slot.type) && sameSlot(replaced.slot, item.slot)) {
+    const { charge: _, ...rest } = replaced;
+    const unfitted: FitItem = { ...rest, slot: { type: "cargo" }, quantity: rest.quantity ?? 1, state: "offline" };
     next = unfitted.mutation === undefined ? addToStack(next, unfitted).fit : append(next, unfitted).fit;
   }
-
-  if (inCargo > taken) return { fit: setQuantity(next, stack, inCargo - taken), ref };
-  return { fit: remove(next, stack), ref: ref > stack ? ref - 1 : ref };
+  return { fit: next, ref: next.items.indexOf(item) };
 }
 
 function cargoStack(fit: Fit, typeId: number): ItemRef {
