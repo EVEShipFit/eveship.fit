@@ -1,5 +1,18 @@
 # @eveshipfit/react-hooks
 
+## 3.2.0
+
+### Minor Changes
+
+- `useBayContents` lists each mutated item in the cargo or fighter bay on its own, and a dragged type can say which item of its bay it is ([#424](https://github.com/EVEShipFit/eveship.fit/pull/424))
+
+- `useMutate().show` takes the item in the cargo to mutate, as everything there shares its slot ([#426](https://github.com/EVEShipFit/eveship.fit/pull/426))
+
+### Patch Changes
+
+- Updated dependencies [[`d6356dc`](https://github.com/EVEShipFit/eveship.fit/commit/d6356dc20f380bb4cb287474f2bcc4615ccf9293), [`38fa43b`](https://github.com/EVEShipFit/eveship.fit/commit/38fa43b725406bc03ab78f5c0cf744dccd167667), [`c832f75`](https://github.com/EVEShipFit/eveship.fit/commit/c832f754390285159cf16d950ab8f03da9540b19)]:
+  - @eveshipfit/fitting@2.13.0
+
 ## 3.1.0
 
 ### Minor Changes

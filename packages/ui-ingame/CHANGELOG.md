@@ -1,5 +1,22 @@
 # @eveshipfit/ui-ingame
 
+## 2.3.5
+
+### Patch Changes
+
+- Dragging a module with Ctrl held copies it in Chrome on Wayland too, which reports the key only as the drag starts ([#425](https://github.com/EVEShipFit/eveship.fit/pull/425))
+
+- A mutated module or drone in the cargo has a row of its own, and fits back by a drag, a double click or its menu, keeping its roll ([#424](https://github.com/EVEShipFit/eveship.fit/pull/424))
+
+- Mutate one of a row in the cargo, edit its mutation, or remove it, from the row's menu ([#426](https://github.com/EVEShipFit/eveship.fit/pull/426))
+
+- A rig moves to the cargo too, by its menu or by dragging it onto the cargo hold ([#421](https://github.com/EVEShipFit/eveship.fit/pull/421))
+
+- Dragging a module from the wheel shows its icon upright, instead of turned with the slot ([#422](https://github.com/EVEShipFit/eveship.fit/pull/422))
+- Updated dependencies [[`d6356dc`](https://github.com/EVEShipFit/eveship.fit/commit/d6356dc20f380bb4cb287474f2bcc4615ccf9293), [`d6356dc`](https://github.com/EVEShipFit/eveship.fit/commit/d6356dc20f380bb4cb287474f2bcc4615ccf9293), [`38fa43b`](https://github.com/EVEShipFit/eveship.fit/commit/38fa43b725406bc03ab78f5c0cf744dccd167667), [`38fa43b`](https://github.com/EVEShipFit/eveship.fit/commit/38fa43b725406bc03ab78f5c0cf744dccd167667), [`c832f75`](https://github.com/EVEShipFit/eveship.fit/commit/c832f754390285159cf16d950ab8f03da9540b19)]:
+  - @eveshipfit/fitting@2.13.0
+  - @eveshipfit/react-hooks@3.2.0
+
 ## 2.3.4
 
 ### Patch Changes
