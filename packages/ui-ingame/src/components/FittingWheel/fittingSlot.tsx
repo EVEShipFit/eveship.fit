@@ -40,9 +40,32 @@ const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator
 /** The key that makes dragging a module copy it. */
 export const copyKey = mac ? "⌥" : "Ctrl";
 
+function holdsCopyKey(event: { altKey: boolean; ctrlKey: boolean }): boolean {
+  return mac ? event.altKey : event.ctrlKey;
+}
+
+/**
+ * Chrome on Wayland reports the keys held only on `dragstart`; every event after it says none are. So a drag
+ * remembers whether the copy key was held as it started, and whether its later events report that key.
+ */
+const drag: { copyAtStart: boolean; reportsKeys?: boolean } = { copyAtStart: false };
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "dragstart",
+    (event) => {
+      drag.copyAtStart = holdsCopyKey(event);
+      drag.reportsKeys = undefined;
+    },
+    true,
+  );
+}
+
 /** Whether a dragged module, or a type dragged out of a bay, is copied. */
 export function copies(event: DragEvent): boolean {
-  return mac ? event.altKey : event.ctrlKey;
+  const held = holdsCopyKey(event);
+  // Started with the key held but the first event after it says it is not: the browser does not report keys.
+  drag.reportsKeys ??= held || !drag.copyAtStart;
+  return drag.reportsKeys ? held : drag.copyAtStart;
 }
 
 const rackNames: Record<Rack, string> = {

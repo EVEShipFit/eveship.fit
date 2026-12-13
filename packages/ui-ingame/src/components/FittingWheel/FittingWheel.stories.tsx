@@ -408,6 +408,38 @@ export const DragToCopy: Story = {
   },
 };
 
+/**
+ * Chrome on Wayland reports Ctrl only on `dragstart`, not on the events after it; a module dragged with Ctrl held
+ * from the start is still copied, and the next drag without it moves again.
+ */
+export const DragToCopyWithKeysOnlyAtStart: Story = {
+  parameters: { fit: rifter },
+  play: async ({ canvas, canvasElement }) => {
+    const dataTransfer = new DataTransfer();
+    const damageControl = canvas.getByRole("button", { name: /^Damage Control II/ });
+    await fireEvent.dragStart(damageControl, { dataTransfer, ctrlKey: true, altKey: true });
+    const target = lowSlots(canvasElement)[2]!;
+    await fireEvent.dragEnter(target, { dataTransfer });
+    await waitFor(async () => expect(await fireEvent.dragOver(target, { dataTransfer })).toBe(false));
+    await fireEvent.drop(target, { dataTransfer });
+    await fireEvent.dragEnd(damageControl, { dataTransfer });
+    await expect(lowSlots(canvasElement).map(moduleIn)).toEqual([
+      "Damage Control II, online",
+      "Gyrostabilizer II, offline",
+      "Damage Control II, online",
+      "Empty Low Slot",
+    ]);
+
+    await dragAndDrop(canvas.getByRole("button", { name: /^Gyrostabilizer II/ }), lowSlots(canvasElement)[3]!);
+    await expect(lowSlots(canvasElement).map(moduleIn)).toEqual([
+      "Damage Control II, online",
+      "Empty Low Slot",
+      "Damage Control II, online",
+      "Gyrostabilizer II, offline",
+    ]);
+  },
+};
+
 /** A module does not go in a slot of another rack. */
 export const DragToOtherRack: Story = {
   parameters: { fit: rifter },
