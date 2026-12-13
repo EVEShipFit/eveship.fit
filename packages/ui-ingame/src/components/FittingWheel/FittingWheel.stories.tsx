@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fireEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, spyOn, waitFor, within } from "storybook/test";
 
 import { FittingWheel } from "./FittingWheel";
 
@@ -382,9 +382,14 @@ export const DragToCopy: Story = {
   parameters: { fit: rifter },
   play: async ({ canvas, canvasElement }) => {
     const dataTransfer = new DataTransfer();
+    const setDragImage = spyOn(dataTransfer, "setDragImage");
     const damageControl = canvas.getByRole("button", { name: /^Damage Control II/ });
     await expect(canvas.getByRole("group", { name: "Damage Control II" })).toBeInTheDocument();
     await fireEvent.dragStart(damageControl, { dataTransfer });
+    // The upright icon, not the slot, which the browser would draw with the icon turned against the slot's angle.
+    const image = setDragImage.mock.calls[0]![0] as HTMLElement;
+    await expect(image.querySelector("img")).toBeInTheDocument();
+    await expect(image.closest("[draggable]")).not.toBe(image);
     await expect(await canvas.findByText("hold Ctrl to copy")).toBeInTheDocument();
     await expect(canvas.queryByRole("group", { name: "Damage Control II" })).toBeNull();
     const [, gyrostabilizer] = lowSlots(canvasElement);
