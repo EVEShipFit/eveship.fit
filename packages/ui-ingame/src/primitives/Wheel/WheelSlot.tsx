@@ -1,5 +1,12 @@
 import { useImages } from "@eveshipfit/react-hooks";
-import type { CSSProperties, DragEventHandler, HTMLAttributes, MouseEventHandler, ReactNode } from "react";
+import {
+  useRef,
+  type CSSProperties,
+  type DragEventHandler,
+  type HTMLAttributes,
+  type MouseEventHandler,
+  type ReactNode,
+} from "react";
 
 import { Icon } from "../Icon/Icon";
 import { SlotAction, SlotInfo, SlotPress } from "../SlotAction/SlotAction";
@@ -88,6 +95,7 @@ export function WheelSlot({
 }: WheelSlotProps) {
   const images = useImages();
   const texture = (name: string) => ({ "--texture": `url(${images.uiTexture(name)})` }) as CSSProperties;
+  const icon = useRef<HTMLSpanElement>(null);
   const fitted = typeId !== undefined;
   const iconTypeId = chargeTypeId ?? typeId;
 
@@ -135,7 +143,19 @@ export function WheelSlot({
       role={onPress || !label ? undefined : "img"}
       aria-label={onPress ? undefined : label}
       draggable={onDragStart !== undefined || undefined}
-      onDragStart={onDragStart}
+      onDragStart={
+        onDragStart &&
+        ((event) => {
+          // Chrome draws a dragged element without its own rotation but with the icon's, which turns the icon upside
+          // down at the bottom of the wheel; dragging only the upright icon avoids that, and leaves out the slot.
+          const image = icon.current?.firstElementChild;
+          if (image) {
+            const { width, height } = image.getBoundingClientRect();
+            event.dataTransfer.setDragImage(image, width / 2, height / 2);
+          }
+          onDragStart(event);
+        })
+      }
       onDragEnd={onDragEnd}
     >
       {fitted && <span className={styles.fill} style={texture("classes/fitting/moduleslotfill")} />}
@@ -152,7 +172,7 @@ export function WheelSlot({
           />
         ))}
       {iconTypeId !== undefined ? (
-        <span className={styles.icon}>
+        <span ref={icon} className={styles.icon}>
           <TypeIcon typeId={iconTypeId} size={64} marker={false} />
         </span>
       ) : (
