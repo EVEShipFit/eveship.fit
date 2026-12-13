@@ -452,6 +452,16 @@ describe("move to a bay", () => {
     expect(fit.getSnapshot().fit.items).toHaveLength(2);
   });
 
+  test("drones and squadrons go in the cargo too, as stripping the fitting does", () => {
+    const fit = engine.createFit({ ship: id("Thanatos") });
+    fit.fit(id("Templar II"));
+    fit.fit(id("Templar II"), { type: "fighter_bay" });
+    const squadron = fit.getSnapshot().fit.items[0]!.quantity!;
+
+    fit.moveToBay("cargo", 0, 1);
+    expect(cargoOf(fit)).toEqual([[id("Templar II"), squadron * 2]]);
+  });
+
   test("a rig stays, as EVE would destroy it", () => {
     const fit = rifter();
     fit.fit(id("Small Projectile Burst Aerator I"));

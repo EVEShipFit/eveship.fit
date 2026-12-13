@@ -1,4 +1,4 @@
-import type { FitStore, Placement } from "@eveshipfit/fitting";
+import { goesInBay, type FitStore, type ItemRef, type Placement } from "@eveshipfit/fitting";
 import {
   formatNumber,
   useAttribute,
@@ -132,6 +132,11 @@ function FittingRack({ rack, readOnly }: { rack: WheelRack; readOnly: boolean })
 
 const keptOnStrip = new Set(["subsystem", "rig", "implant", "booster", "cargo"]);
 
+/** What stripping the fitting takes off: modules, charges, drones and fighters. */
+function stripped(store: FitStore): ItemRef[] {
+  return store.getSnapshot().fit.items.flatMap((item, ref) => (keptOnStrip.has(item.slot.type) ? [] : [ref]));
+}
+
 /** Fits a type dropped in the middle of the wheel, and unfits a fitted item; with `rotates`, dragging turns the ship. */
 function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: boolean }) {
   const store = useFitStore();
@@ -176,12 +181,11 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
             "separator",
             fit.items.some((item) => !keptOnStrip.has(item.slot.type)) && {
               label: "Strip Fitting",
-              onSelect: () =>
-                store.remove(
-                  ...store
-                    .getSnapshot()
-                    .fit.items.flatMap((item, index) => (keptOnStrip.has(item.slot.type) ? [] : [index])),
-                ),
+              onSelect: () => store.remove(...stripped(store)),
+            },
+            fit.items.some((item) => !keptOnStrip.has(item.slot.type) && goesInBay(item, "cargo")) && {
+              label: "Strip to Cargo",
+              onSelect: () => store.moveToBay("cargo", ...stripped(store)),
             },
           ]);
         }}
