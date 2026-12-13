@@ -7,6 +7,7 @@ import {
   useFitStore,
   useMutate,
   usePlacement,
+  usePreview,
   useRefusal,
   useSde,
   useSnapshot,
@@ -34,7 +35,7 @@ const emptyText: Record<Bay, string> = {
 
 /**
  * EVE's list of what is in a bay, as a popover anchored to `--bay-anchor`; the fighter bay's has its tubes above.
- * A double click on what is in the cargo fits it, as does its menu.
+ * A double click on what is in the cargo fits it, as do Enter and its menu; hovering it previews that.
  */
 export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: string }) {
   const store = useFitStore();
@@ -44,9 +45,11 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
   const { open, menu } = useContextMenu();
   const contents = useBayContents(bay);
   const panel = useRef<HTMLDivElement>(null);
+  const hovered = useRef(false);
   const placement = usePlacement();
   const refuses = useFitRefuses();
-  const { refuse } = useRefusal();
+  const { refuse, hold, release } = useRefusal();
+  const { show, clear } = usePreview();
   const cargo = bay === "cargo";
   const drones = bay === "droneBay";
   const fighters = bay === "fighterBay";
@@ -80,6 +83,23 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
     };
   };
 
+  // Only what this list showed or held goes away when it stops: a hover elsewhere keeps its own.
+  const previewed = "cargo-row";
+  const unhover = () => {
+    if (!hovered.current) return;
+    hovered.current = false;
+    clear(previewed);
+    release();
+  };
+  const hover = ({ type }: BayContent, hovering: boolean) => {
+    if (!hovering) unhover();
+    else {
+      hovered.current = true;
+      if (refuses(type)) hold(type.id);
+      else show((draft) => void draft.fitFrom("cargo", type.id), previewed);
+    }
+  };
+
   const openCargoMenu = (event: MouseEvent, content: BayContent) => {
     const fitOne = fitter(content);
     if (fitOne) open(event, [{ label: "Fit to Ship", onSelect: fitOne }]);
@@ -107,6 +127,9 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
       popover="auto"
       data-drones={drones || undefined}
       data-fighters={fighters || undefined}
+      onToggle={() => {
+        if (!panel.current?.matches(":popover-open")) unhover();
+      }}
     >
       {drones && (
         <div className={styles.activeDrones}>
@@ -124,6 +147,7 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
             const grab = {
               draggable: mutatedFrom === undefined,
               onDragStart: (event: DragEvent<HTMLElement>) => {
+                unhover();
                 const icon = event.currentTarget.closest("li")!.querySelector(`.${styles.icon}`)!;
                 event.dataTransfer.setDragImage(icon, 0, 0);
                 event.dataTransfer.effectAllowed = "copyMove";
@@ -135,11 +159,23 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
             };
             const shown = refs.find((ref) => fit.items[ref]?.state === "active") ?? refs[0]!;
             const name = mutatedFrom ? `Mutated ${mutatedFrom.name}` : type.name;
+            const fitOne = fitter(content);
+            const activate = fitOne && {
+              role: "button",
+              tabIndex: 0,
+              onKeyDown: (event: KeyboardEvent) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                fitOne();
+              },
+            };
             return (
               // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Opens the menu of its row.
               <li
                 key={key}
                 className={styles.row}
+                onMouseEnter={fitOne && (() => hover(content, true))}
+                onMouseLeave={fitOne && (() => hover(content, false))}
                 onContextMenu={
                   drones
                     ? (event) => openMenu(event, content)
@@ -158,7 +194,7 @@ export function BayContents({ id, bay, label }: { id: string; bay: Bay; label: s
                     <TypeIcon typeId={type.id} />
                   </span>
                 </Tooltip>
-                <span className={styles.middle} {...grab}>
+                <span className={styles.middle} {...grab} {...activate}>
                   <span className={styles.name} data-mutated={mutatedFrom !== undefined || undefined}>
                     {name}
                   </span>
