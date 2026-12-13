@@ -462,13 +462,15 @@ describe("move to a bay", () => {
     expect(cargoOf(fit)).toEqual([[id("Templar II"), squadron * 2]]);
   });
 
-  test("a rig stays, as EVE would destroy it", () => {
+  test("a rig goes in the cargo too; a copy stays fitted", () => {
     const fit = rifter();
     fit.fit(id("Small Projectile Burst Aerator I"));
-    const before = fit.getSnapshot();
-    fit.moveToBay("cargo", 0);
     fit.copyToBay("cargo", 0);
-    expect(fit.getSnapshot()).toBe(before);
+    expect(fit.getSnapshot().fit.items.map(({ slot }) => slot.type)).toEqual(["rig", "cargo"]);
+
+    fit.moveToBay("cargo", 0);
+    expect(cargoOf(fit)).toEqual([[id("Small Projectile Burst Aerator I"), 2]]);
+    expect(fit.getSnapshot().fit.items).toHaveLength(1);
   });
 
   test("a squadron goes back into the fighter bay, and only a squadron", () => {

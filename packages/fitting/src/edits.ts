@@ -150,13 +150,12 @@ export function moveToBay(fit: Fit, bay: BaySlotType, refs: readonly ItemRef[], 
 }
 
 /**
- * Whether an item of a fit can go in a bay: anything into the cargo but a rig,
- * which EVE destroys when unfitted, and a structure's service module; a launched
- * squadron into the fighter bay.
+ * Whether an item of a fit can go in a bay: anything into the cargo but a
+ * structure's service module; a launched squadron into the fighter bay.
  */
 export function goesInBay(item: FitItem, bay: BaySlotType): boolean {
   if (bay === "fighter_bay") return item.slot.type === "fighter_tube";
-  return bay === "cargo" && !["cargo", "rig", "service"].includes(item.slot.type);
+  return bay === "cargo" && !["cargo", "service"].includes(item.slot.type);
 }
 
 /** How many of a type, unmutated, are in a bay. */

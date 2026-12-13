@@ -266,7 +266,7 @@ export const LaunchFromFighterBay: Story = {
   },
 };
 
-/** Move to Cargo, or a drop on the cargo hold, unfits into the cargo; the copy key keeps it fitted; a rig cannot go. */
+/** Move to Cargo, or a drop on the cargo hold, unfits into the cargo, a rig too; the copy key keeps it fitted. */
 export const MoveToCargo: Story = {
   parameters: { fit: rifter },
   play: async ({ canvas, userEvent }) => {
@@ -278,10 +278,8 @@ export const MoveToCargo: Story = {
     await userEvent.click(canvas.getByRole("menuitem", { name: "Move to Cargo" }));
     await expect(wheel.queryByRole("button", { name: /^Damage Control II/ })).toBeNull();
 
-    await fireEvent.contextMenu(wheel.getByRole("button", { name: /^Small Projectile Burst Aerator I/ }));
-    await expect(canvas.getByRole("menuitem", { name: "Unfit" })).toBeInTheDocument();
-    await expect(canvas.queryByRole("menuitem", { name: "Move to Cargo" })).toBeNull();
-    await userEvent.keyboard("{Escape}");
+    await dragAndDrop(wheel.getByRole("button", { name: /^Small Projectile Burst Aerator I/ }), hold);
+    await expect(wheel.queryByRole("button", { name: /^Small Projectile Burst Aerator I/ })).toBeNull();
 
     await dragAndDrop(cannons()[0]!, hold, { copy: true });
     await expect(cannons()).toHaveLength(2);
@@ -292,6 +290,7 @@ export const MoveToCargo: Story = {
     await canvas.findByRole("list", { name: "Cargo Hold" });
     await expect(canvas.getByRole("spinbutton", { name: "Number of Damage Control II" })).toHaveValue(1);
     await expect(canvas.getByRole("spinbutton", { name: "Number of 200mm AutoCannon II" })).toHaveValue(2);
+    await expect(canvas.getByRole("spinbutton", { name: "Number of Small Projectile Burst Aerator I" })).toHaveValue(1);
   },
 };
 
