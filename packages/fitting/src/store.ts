@@ -109,6 +109,16 @@ export class FitStore {
     return ref;
   }
 
+  /** Into a bay, as EVE's Unfit does; see `goesInBay` for what may go where. */
+  moveToBay(bay: BaySlotType, ...refs: ItemRef[]) {
+    this.#edit((fit) => edits.moveToBay(fit, bay, refs));
+  }
+
+  /** Like `moveToBay`, but they also stay where they are. */
+  copyToBay(bay: BaySlotType, ...refs: ItemRef[]) {
+    this.#edit((fit) => edits.moveToBay(fit, bay, refs, true));
+  }
+
   /** Like `fit`, but mutated. */
   fitMutated(roll: MutationRoll, slot?: Slot): ItemRef | undefined {
     if (this.#snapshot === undefined) return undefined;

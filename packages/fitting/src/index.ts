@@ -6,7 +6,7 @@ export {
   type MissingSkill,
   type SkillList,
 } from "./character.js";
-export { emptyFit } from "./edits.js";
+export { emptyFit, goesInBay } from "./edits.js";
 export { createEngine, Engine, type EngineOptions } from "./engine.js";
 export { fitPrice, fitPriceItems, type FitPriceItem } from "./price.js";
 export { Attributes, Stats, type ItemStats, type Usage } from "./stats.js";

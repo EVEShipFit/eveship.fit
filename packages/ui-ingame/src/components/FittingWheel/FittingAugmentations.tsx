@@ -118,6 +118,7 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
 
   const side = kind === "implant" ? "right" : "left";
   const unfit = ref === undefined ? undefined : () => store.remove(ref);
+  const moveToCargo = ref === undefined ? undefined : () => store.moveToBay("cargo", ref);
   const showItemInfo =
     item && ref !== undefined
       ? (element: HTMLElement) => showInfo({ typeId: item.type_id, ref }, { element, side })
@@ -132,7 +133,7 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
           ref === undefined
             ? undefined
             : (event) => {
-                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.effectAllowed = "copyMove";
                 event.dataTransfer.setData("text/plain", type?.name ?? "");
                 start({ type: "item", ref });
               }
@@ -171,6 +172,7 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
             "separator",
             { label: "Set Filter for Slot", onSelect: filter },
             unfit && { label: "Unfit", icon: "module-unfit", onSelect: unfit },
+            moveToCargo && { label: "Move to Cargo", onSelect: moveToCargo },
           ]);
         }}
       />

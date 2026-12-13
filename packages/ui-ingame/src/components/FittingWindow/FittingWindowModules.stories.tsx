@@ -218,7 +218,7 @@ export const DropRefused: Story = {
     const damageControl = within(canvas.getByRole("region", { name: "Fitting" })).getByRole("button", {
       name: /^Damage Control II/,
     });
-    await refuses(damageControl, canvas.getByRole("button", { name: "Cargo Hold" }));
+    await refuses(damageControl, canvas.getByRole("button", { name: "Drone Bay" }));
   },
 };
 
