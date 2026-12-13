@@ -1,5 +1,6 @@
 import { baseValue, squadronSize, tubeTakes, type FighterKind } from "@eveshipfit/fitting";
 import {
+  useBrowse,
   useCanFit,
   useDrag,
   useFighterTubes,
@@ -78,6 +79,7 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
   const canFit = useCanFit();
   const { dragging, start, end } = useDrag();
   const { show, clear } = usePreview();
+  const { browse } = useBrowse();
   const dropPreview = useDropPreview(`fighter-tube-${index}`);
   const { open, menu } = useContextMenu();
   const item = content?.item;
@@ -121,6 +123,7 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
           open(event, [{ label: "Unload to Fighter Bay", onSelect: () => store.moveToBay("fighter_bay", ref) }]);
         }}
         onResize={ref === undefined ? undefined : (quantity) => store.setSquadronSize(ref, quantity)}
+        onPress={() => browse("fighter_bay")}
         draggable={ref !== undefined && !content?.preview}
         onDragStart={(event) => {
           if (ref === undefined) return;

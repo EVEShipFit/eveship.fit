@@ -32,8 +32,8 @@ export interface DragState {
   setDragging: (item: DragItem | undefined) => void;
 }
 
-/** A rack, or an implant or booster slot; a booster slot without `index` is the next free one. */
-export type BrowseTarget = Rack | { readonly type: "implant" | "booster"; readonly index?: number };
+/** A rack, the fighter bay, or an implant or booster slot; a booster slot without `index` is the next free one. */
+export type BrowseTarget = Rack | "fighter_bay" | { readonly type: "implant" | "booster"; readonly index?: number };
 
 export interface BrowseRequest {
   readonly target: BrowseTarget;

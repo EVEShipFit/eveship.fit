@@ -23,6 +23,8 @@ export interface FighterTubeProps extends HTMLAttributes<HTMLDivElement> {
   tooltip?: ReactNode;
   onRemove?: () => void;
   onResize?: (quantity: number) => void;
+  /** Clicking the tube while empty, as to find a squadron for it. */
+  onPress?: () => void;
 }
 
 /** EVE's tube of the fighter bay, empty or with a squadron in it. */
@@ -38,6 +40,7 @@ export function FighterTube({
   tooltip,
   onRemove,
   onResize,
+  onPress,
   className,
   ...props
 }: FighterTubeProps) {
@@ -85,6 +88,14 @@ export function FighterTube({
             )}
           </span>
         </Tooltip>
+      ) : available && onPress ? (
+        <button
+          type="button"
+          className={styles.empty}
+          style={{ "--texture": texture("classes/shipui/fighters/fighteritemempty_up") } as CSSProperties}
+          aria-label={`Empty Tube ${index + 1}`}
+          onClick={onPress}
+        />
       ) : (
         <span
           className={styles.empty}

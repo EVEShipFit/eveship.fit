@@ -57,6 +57,16 @@
   background: var(--texture) center / 100% 100%;
 }
 
+button.empty {
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+button.empty:focus-visible {
+  outline: var(--tube-unit) solid var(--esf-text);
+}
+
 .squadron {
   background: var(--underlay) center / 100% 100%;
 }

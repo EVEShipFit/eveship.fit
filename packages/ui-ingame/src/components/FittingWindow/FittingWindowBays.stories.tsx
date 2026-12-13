@@ -690,6 +690,24 @@ export const LaunchFighters: Story = {
   },
 };
 
+/** Clicking an empty tube shows the fighters the hull takes in the item browser, with the bay left open. */
+export const BrowseFromEmptyTube: Story = {
+  args: { browser: <ItemBrowser /> },
+  parameters: { fit: nyx },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const pressed = () =>
+      within(canvas.getByRole("group", { name: "Filters" }))
+        .getAllByRole("button", { pressed: true })
+        .map((button) => button.getAttribute("aria-label"));
+    await userEvent.click(canvas.getByRole("button", { name: "Fighter Bay" }));
+    await expect(canvas.queryByRole("button", { name: "Tube 1" })).toBeNull();
+    await userEvent.click(await canvas.findByRole("button", { name: "Empty Tube 2" }));
+    await expect(canvas.getByRole("tab", { name: "Modules" })).toHaveAttribute("aria-selected", "true");
+    await expect(pressed()).toEqual(["Drones", "Hull Restrictions"]);
+    await expect(canvasElement.querySelector("[data-fighters]")).toBeVisible();
+  },
+};
+
 /** An open bay stays open while the item browser adds to it; a click elsewhere, Escape or another bay closes it. */
 export const BayStaysOpenForBrowser: Story = {
   args: { browser: <ItemBrowser /> },
