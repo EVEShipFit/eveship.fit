@@ -14,6 +14,11 @@ import { keptCharacter } from "./character";
 import { finishLogin, type Login } from "./login";
 import { moveV1Fits } from "./v1-fits";
 
+const RELOADED_KEY = "eveshipfit.reloaded";
+
+/** A file of this build is gone from the server, as a newer build replaced it. */
+class MissingFileError extends Error {}
+
 export interface Data {
   engine: Engine;
   sde: Sde;
@@ -35,9 +40,14 @@ export interface Data {
   skillLink?: string;
 }
 
-/** Everything the fitting window needs; null when any of it failed to load. */
+/** Everything the fitting window needs; null when any of it failed to load. Reloads the page when a file is gone. */
 export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
+  const files = Promise.all([game.sde, game.engine, game.images, game.hologram, game.texts]);
+  // Awaited below; until then, a failure is not unhandled.
+  files.catch(() => {});
   try {
+    // The login and the skill link leave the URL once taken, so first see if the page has to reload.
+    await game.found;
     const localFits = new LocalFits();
     moveV1Fits(localFits).catch(console.error);
     const characters = loadCharacters(esi, game.engine, localFits);
@@ -47,13 +57,8 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
       characters?.loadAll();
       return result;
     });
-    const [sde, engine, images, hologram, texts] = await Promise.all([
-      game.sde,
-      game.engine,
-      game.images,
-      game.hologram,
-      game.texts,
-    ]);
+    const [sde, engine, images, hologram, texts] = await files;
+    forgetReload();
     const [linked, loggedIn] = await Promise.all([loadLinkedFit(engine), login]);
     const fit = linked.fit ?? keptFit(engine, loggedIn.fit) ?? engine.createFit();
     keepInUrl(engine, fit, linked.error !== undefined);
@@ -75,7 +80,30 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
     };
   } catch (error) {
     console.error(error);
+    // Never resolves, so the page keeps showing it is loading until it is gone.
+    if (error instanceof MissingFileError && reloadOnce()) return new Promise(() => {});
     return null;
+  }
+}
+
+/** Reloads the page to get the newest build; false if that was already tried since the page last loaded. */
+function reloadOnce(): boolean {
+  try {
+    if (sessionStorage.getItem(RELOADED_KEY) !== null) return false;
+    sessionStorage.setItem(RELOADED_KEY, "true");
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+  location.reload();
+  return true;
+}
+
+function forgetReload() {
+  try {
+    sessionStorage.removeItem(RELOADED_KEY);
+  } catch (error) {
+    console.error(error);
   }
 }
 
@@ -89,20 +117,40 @@ export type Game = ReturnType<typeof loadGame>;
 
 /** The SDE, the engine, the images, the hologram and the texts, each loading. */
 export function loadGame(esi: Esi) {
-  const sde = loadSde({ url: sdeUrl });
-  const wasm = WebAssembly.compileStreaming(fetch(wasmUrl));
+  const sdeFile = fetchFile(sdeUrl);
+  const wasmFile = fetchFile(wasmUrl);
+  const imagesFile = fetchFile(imagesUrl);
+  const textsFile = fetchFile(textsUrl);
+  const sde = readBytes(sdeFile).then(loadSde);
+  const wasm = WebAssembly.compileStreaming(wasmFile);
+  const found = Promise.all([sdeFile, wasmFile, imagesFile, textsFile]);
+  // og.tsx does not await it.
+  found.catch(() => {});
   return {
+    /** Resolves once the server turns out to have every file the page cannot do without. */
+    found,
     sde,
     engine: sde.then((loaded) => createEngine(loaded, { wasm, esi })),
     // vite.config.ts serves the images at /images/.
-    images: loadImages({ url: imagesUrl }, { baseUrl: "/images/" }),
+    images: readBytes(imagesFile).then((source) => loadImages(source, { baseUrl: "/images/" })),
     // vite.config.ts serves its files at /hologram/.
     hologram: loadHologram({ url: hologramUrl }, { baseUrl: "/hologram/" }).catch((error: unknown) => {
       console.error(error);
       return undefined;
     }),
-    texts: loadTexts({ url: textsUrl }),
+    texts: readBytes(textsFile).then(loadTexts),
   };
+}
+
+async function fetchFile(url: string): Promise<Response> {
+  const response = await fetch(url);
+  if (response.status === 404) throw new MissingFileError(`${url} is gone`);
+  if (!response.ok) throw new Error(`Fetching ${url} failed: ${response.status} ${response.statusText}`);
+  return response;
+}
+
+async function readBytes(file: Promise<Response>): Promise<{ bytes: Uint8Array }> {
+  return { bytes: new Uint8Array(await (await file).arrayBuffer()) };
 }
 
 /** Undefined without a client ID, or where the browser blocks storage. */

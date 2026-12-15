@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const RIFTER = "/?fit=esf1:CgUIARDLBA";
 
@@ -353,4 +353,38 @@ test("the OG image of a broken link says so", async ({ page }) => {
   await page.goto("/og?fit=v3:broken");
   await expect(page.locator("body")).toHaveAttribute("data-ready", "error", { timeout: 30_000 });
   await expect(page.getByText("This fit could not load.")).toBeVisible();
+});
+
+const COULD_NOT_LOAD = "EVEShip.fit could not load. Please reload the page.";
+
+/** Answers the SDE with `status`, up to and including page load `until`; returns how often the page loaded. */
+async function breakSde(page: Page, status: number, until = Infinity) {
+  let loads = 0;
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loads++;
+  });
+  await page.route("**/assets/sde-*.dat", (route) => (loads <= until ? route.fulfill({ status }) : route.fallback()));
+  return () => loads;
+}
+
+test("the page reloads itself when a file is gone, and keeps its link", async ({ page }) => {
+  const loads = await breakSde(page, 404, 1);
+  await page.goto("/?fit=esf1:CgUIARDLBA#skills:90000001/abc");
+  await expect(page.getByText("Rifter", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("dialog", { name: "Import Character" })).toBeVisible();
+  expect(loads()).toBe(2);
+});
+
+test("the page reloads itself only once when a file stays gone", async ({ page }) => {
+  const loads = await breakSde(page, 404);
+  await page.goto(RIFTER, { waitUntil: "commit" });
+  await expect(page.getByText(COULD_NOT_LOAD)).toBeVisible({ timeout: 30_000 });
+  expect(loads()).toBe(2);
+});
+
+test("the page does not reload itself when a file fails otherwise", async ({ page }) => {
+  const loads = await breakSde(page, 500);
+  await page.goto(RIFTER);
+  await expect(page.getByText(COULD_NOT_LOAD)).toBeVisible({ timeout: 30_000 });
+  expect(loads()).toBe(1);
 });
