@@ -252,6 +252,7 @@ export class EsiCharacters {
       this.#esi,
       { characterId: id, skills, queue: character.queue, totalSp: character.totalSp },
       now,
+      (await this.#engine).sde,
     );
   }
 

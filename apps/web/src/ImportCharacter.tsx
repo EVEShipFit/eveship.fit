@@ -49,7 +49,7 @@ function ImportForm({ initial, onDone }: { initial: string; onDone: () => void }
     const reading =
       esi === undefined
         ? Promise.reject(new SkillLinkError("Links cannot be checked here."))
-        : readSkillLink(esi, link);
+        : readSkillLink(esi, link, Date.now(), engine.sde);
     reading.then(
       (shared) => current && setChecked({ link, shared, at: Date.now() }),
       (error: unknown) => {
@@ -98,7 +98,7 @@ function ImportForm({ initial, onDone }: { initial: string; onDone: () => void }
       <textarea
         id={textId}
         rows={8}
-        placeholder={"https://skillq.net/share/…\n\nor\n\nGunnery 5\nSmall Hybrid Turret 4\n…"}
+        placeholder={"https://skillq.net/#4…\n\nor\n\nGunnery 5\nSmall Hybrid Turret 4\n…"}
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
@@ -148,11 +148,12 @@ function Status({
   if (link !== undefined) {
     if (checked?.error !== undefined) return <span className={styles.error}>{checked.error}</span>;
     if (checked?.shared === undefined) return "Checking the link with EVE…";
-    const { name, skills, shared } = checked.shared;
+    const { name, skills, shared, queueCounted } = checked.shared;
     const when = ago(checked.at - shared);
     return (
       <span className={styles.found}>
         {name}: {Object.keys(skills).length} skills, shared {when}.{replaces && " This updates the one you have."}
+        {!queueCounted && " What finished training since is not counted."}
       </span>
     );
   }
