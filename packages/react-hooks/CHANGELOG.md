@@ -1,5 +1,11 @@
 # @eveshipfit/react-hooks
 
+## 3.3.0
+
+### Minor Changes
+
+- Read and write SkillQ's new, shorter skill links; `readSkillLink` needs the SDE for those ([#428](https://github.com/EVEShipFit/eveship.fit/pull/428))
+
 ## 3.2.0
 
 ### Minor Changes
