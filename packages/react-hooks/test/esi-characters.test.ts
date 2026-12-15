@@ -9,6 +9,7 @@ import {
   type CharacterStorage,
   type LocalFits,
 } from "../src/index.js";
+import { decodeSnapshot } from "../src/skill-snapshot.js";
 
 const PILOT = 90000001;
 const RIFTER = 587;
@@ -255,7 +256,8 @@ test("a share link has the skills and what is left of the queue", async () => {
   const link = await store.shareLink(PILOT);
 
   expect(link.characterId).toBe(PILOT);
-  expect(link.data.split(".")[2]).toBe((250000).toString(36));
+  const bytes = Buffer.from(link.data.slice(1, -6), "base64url");
+  expect(decodeSnapshot(bytes, () => undefined).totalSp).toBe(250000);
   const now = Date.now();
   await expect(readSkillLink(esi as unknown as Esi, link, now)).resolves.toMatchObject({ skills: { [GUNNERY]: 3 } });
   await expect(readSkillLink(esi as unknown as Esi, link, now + 86_400_000)).resolves.toMatchObject({

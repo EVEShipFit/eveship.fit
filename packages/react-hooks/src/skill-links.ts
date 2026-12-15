@@ -1,12 +1,28 @@
 import { EsiError, type Esi, type SkillQueueEntry } from "@eveshipfit/esi";
+import type { Sde } from "@eveshipfit/sde-loader";
+
+import {
+  decodeSnapshot,
+  encodeSnapshot,
+  QUEUE_LIMIT,
+  snapshotCharacterId,
+  UnknownSkillError,
+  type QueuedSkill,
+  type ReadSnapshot,
+  type SkillTraining,
+} from "./skill-snapshot.js";
 
 /**
- * A link to a character's skills, as EVEShip.fit and SkillQ share them:
+ * A link to a character's skills, as EVEShip.fit and SkillQ share them: `https://eveship.fit/#skills:<data>` and
+ * `https://skillq.net/#<data>`. Links made before December 2026 have the character apart from the data:
  * `https://eveship.fit/#skills:<characterId>/<data>` and `https://skillq.net/share/<characterId>#<data>`.
  */
 export interface SkillLink {
   readonly characterId: number;
-  /** SkillQ's share data: the skills, a signature, the skill points, the wallet and when it was shared, joined by dots. */
+  /**
+   * SkillQ's share data: a 4, the snapshot and a signature. In older links the skills, a signature, the skill points,
+   * the wallet and when it was shared, joined by dots.
+   */
   readonly data: string;
 }
 
@@ -18,6 +34,8 @@ export interface SharedSkills {
   readonly skills: Record<number, number>;
   /** When the link was made, in milliseconds since the epoch. */
   readonly shared: number;
+  /** False when the link has a skill queue, but what it finished since cannot be told. */
+  readonly queueCounted: boolean;
 }
 
 /** What a link shares from a character logged in through EVE's login. */
@@ -42,11 +60,11 @@ export const SKILL_LINK_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 /** How far ahead of this clock a link may say it was made. */
 const CLOCK_SKEW_MS = 10 * 60 * 1000;
 const PREFIX = "#skills:";
-const SKILLQ = "https://skillq.net/share/";
-const SIGNATURE_VERSION = "skillq-share-v1";
+const SKILLQ = "https://skillq.net/";
+/** What the data of a link starts with, unless it is an older one. */
+const SNAPSHOT_MARKER = "4";
+const SNAPSHOT_SIGNATURE_LENGTH = 6;
 const NO_SKILLS = "none";
-/** SkillQ shares this many skills of the queue at most. */
-const QUEUE_LIMIT = 25;
 const BROKEN = "This link is broken. Ask for a new one.";
 
 /** The skill link in a URL or pasted text, of EVEShip.fit or SkillQ; undefined when it holds none. */
@@ -60,30 +78,96 @@ export function findSkillLink(text: string): SkillLink | undefined {
     return undefined;
   }
   if (url.hash.startsWith(PREFIX)) {
-    const match = /^(\d+)\/(.+)$/.exec(url.hash.slice(PREFIX.length));
-    return match === null ? undefined : { characterId: Number(match[1]), data: match[2]! };
+    const data = url.hash.slice(PREFIX.length);
+    const match = /^(\d+)\/(.+)$/.exec(data);
+    return match === null ? snapshotLink(data) : { characterId: Number(match[1]), data: match[2]! };
   }
   if (url.hostname !== "skillq.net" && url.hostname !== "www.skillq.net") return undefined;
   const parts = url.pathname.split("/").filter(Boolean);
+  // SkillQ's first links with a snapshot were on /s.
+  if (parts.length === 0 || (parts.length === 1 && parts[0] === "s")) return snapshotLink(url.hash.slice(1));
   if (parts[0] !== "share" || !/^\d+$/.test(parts[1] ?? "")) return undefined;
   // SkillQ's links had the data in the path before they had it in the hash.
   const data = parts.length === 2 ? url.hash.slice(1) : parts.slice(2).join("/");
   return data === "" ? undefined : { characterId: Number(parts[1]), data };
 }
 
+function isSnapshot(data: string): boolean {
+  return new RegExp(`^${SNAPSHOT_MARKER}[\\w-]{8,}$`).test(data);
+}
+
+/** The part of the data the signature covers, and the signature. */
+function splitSnapshot(data: string) {
+  const payload = data.slice(0, -SNAPSHOT_SIGNATURE_LENGTH);
+  return { payload, signature: data.slice(-SNAPSHOT_SIGNATURE_LENGTH) };
+}
+
+function snapshotLink(data: string): SkillLink | undefined {
+  if (!isSnapshot(data)) return undefined;
+  try {
+    // The start is enough, so a link that lost its end is still found, and `readSkillLink` says what is wrong.
+    const start = splitSnapshot(data).payload.slice(SNAPSHOT_MARKER.length).slice(0, 16);
+    return { characterId: snapshotCharacterId(fromBase64Url(start)), data };
+  } catch {
+    return undefined;
+  }
+}
+
 /** The link on EVEShip.fit; `base` is the site's address. */
-export function skillLinkUrl(link: SkillLink, base: string): string {
-  return `${new URL("/", base).href}${PREFIX}${link.characterId}/${link.data}`;
+export function skillLinkUrl({ characterId, data }: SkillLink, base: string): string {
+  return `${new URL("/", base).href}${PREFIX}${isSnapshot(data) ? data : `${characterId}/${data}`}`;
 }
 
 /** The same link on SkillQ. */
-export function skillqUrl(link: SkillLink): string {
-  return `${SKILLQ}${link.characterId}#${link.data}`;
+export function skillqUrl({ characterId, data }: SkillLink): string {
+  return isSnapshot(data) ? `${SKILLQ}#${data}` : `${SKILLQ}share/${characterId}#${data}`;
 }
 
-/** Reads the skills a link shares, after checking with ESI that its signature still holds; throws a `SkillLinkError` when it cannot be used. */
-export async function readSkillLink(esi: Esi, link: SkillLink, now = Date.now()): Promise<SharedSkills> {
-  const segments = link.data.split(".");
+/**
+ * Reads the skills a link shares, after checking with ESI that its signature still holds; throws a `SkillLinkError` when
+ * it cannot be used. SkillQ's links need the `sde` to count what the skill queue finished since.
+ */
+export async function readSkillLink(esi: Esi, link: SkillLink, now = Date.now(), sde?: Sde): Promise<SharedSkills> {
+  return isSnapshot(link.data) ? readSnapshot(esi, link, now, sde) : readOldLink(esi, link, now);
+}
+
+async function readSnapshot(
+  esi: Esi,
+  { characterId, data }: SkillLink,
+  now: number,
+  sde: Sde | undefined,
+): Promise<SharedSkills> {
+  const { payload, signature } = splitSnapshot(data);
+  // First, as a damaged link can read as anything.
+  const name = await checkSignature(esi, characterId, signature, (character) => snapshotSignature(character, payload));
+
+  let snapshot: ReadSnapshot;
+  try {
+    const bytes = fromBase64Url(payload.slice(SNAPSHOT_MARKER.length));
+    snapshot = decodeSnapshot(bytes, (typeId) => trainingOf(sde, typeId));
+  } catch (error) {
+    console.error(error);
+    if (error instanceof UnknownSkillError) {
+      throw new SkillLinkError("This link has a skill EVEShip.fit does not know yet.");
+    }
+    throw new SkillLinkError(BROKEN);
+  }
+  const { skills, queue } = snapshot;
+  const shared = snapshot.time * 1000;
+  checkAge(shared, now);
+  if (skills === undefined) throw new SkillLinkError("This link does not share skills. Ask for a new one.");
+  return {
+    characterId,
+    name,
+    skills: withFinished(skills, queue ?? [], now),
+    shared,
+    queueCounted: queue !== undefined,
+  };
+}
+
+/** Reads a link from before December 2026. */
+async function readOldLink(esi: Esi, { characterId, data }: SkillLink, now: number): Promise<SharedSkills> {
+  const segments = data.split(".");
   // Links can also share jump clones and notes; EVEShip.fit has no use for those, but the signature covers them.
   const notes = segments.length >= 7 ? segments.pop()! : "";
   const clones = segments.length >= 6 ? segments.pop()! : "";
@@ -93,28 +177,10 @@ export async function readSkillLink(esi: Esi, link: SkillLink, now = Date.now())
   const extra = [...(clones !== "" || notes !== "" ? [clones] : []), ...(notes !== "" ? [notes] : [])];
 
   const shared = parseInt(time, 36) * 1000;
-  if (!(shared > 0) || shared > now + CLOCK_SKEW_MS) throw new SkillLinkError(BROKEN);
-  if (now - shared > SKILL_LINK_MAX_AGE_MS) {
-    throw new SkillLinkError("This link is more than 30 days old. Ask for a new one.");
-  }
-
-  const { name, corporationId, joined } = await corporationOf(esi, link.characterId);
-  const expected = await signatureOf([
-    SIGNATURE_VERSION,
-    String(link.characterId),
-    String(corporationId),
-    joined,
-    encodedSkills,
-    totalSp,
-    wallet,
-    time,
-    ...extra,
-  ]);
-  if (expected !== signature) {
-    throw new SkillLinkError(
-      `This link no longer matches ${name}. They may have changed corporation since sharing it. Ask for a new one.`,
-    );
-  }
+  checkAge(shared, now);
+  const name = await checkSignature(esi, characterId, signature, (character) =>
+    signatureOf(["skillq-share-v1", ...character, encodedSkills, totalSp, wallet, time, ...extra], 16),
+  );
 
   let records: SkillRecord[];
   try {
@@ -123,33 +189,68 @@ export async function readSkillLink(esi: Esi, link: SkillLink, now = Date.now())
     console.error(error);
     throw new SkillLinkError(BROKEN);
   }
-  return { characterId: link.characterId, name, skills: levelsOf(records, now), shared };
+  return { characterId, name, skills: levelsOf(records, now), shared, queueCounted: true };
+}
+
+function checkAge(shared: number, now: number) {
+  if (!(shared > 0) || shared > now + CLOCK_SKEW_MS) throw new SkillLinkError(BROKEN);
+  if (now - shared > SKILL_LINK_MAX_AGE_MS) {
+    throw new SkillLinkError("This link is more than 30 days old. Ask for a new one.");
+  }
+}
+
+/** Throws unless the link's signature is the one of the character as it is now; gives the character's name. */
+async function checkSignature(
+  esi: Esi,
+  characterId: number,
+  signature: string,
+  sign: (character: string[]) => Promise<string>,
+): Promise<string> {
+  const { name, signed } = await corporationOf(esi, characterId);
+  if ((await sign(signed)) !== signature) {
+    throw new SkillLinkError(
+      `This link no longer matches ${name}. They may have changed corporation since sharing it. Ask for a new one.`,
+    );
+  }
+  return name;
 }
 
 /** A link to the character's skills and skill queue, as they are `now`; SkillQ shows it too. */
 export async function writeSkillLink(esi: Esi, share: SkillsToShare, now = Date.now()): Promise<SkillLink> {
-  const { corporationId, joined } = await corporationOf(esi, share.characterId);
-  const records: SkillRecord[] = [
-    ...queueRecords(share.queue ?? [], now),
-    ...Object.entries(share.skills).map(([typeId, level]) => ({ type_id: Number(typeId), level })),
-  ];
-  const encodedSkills = records.length === 0 ? NO_SKILLS : await encodeSkills(records);
-  const totalSp = share.totalSp === undefined ? "" : Math.max(0, Math.floor(share.totalSp)).toString(36);
-  const time = Math.floor(now / 1000).toString(36);
-  const signature = await signatureOf([
-    SIGNATURE_VERSION,
-    String(share.characterId),
-    String(corporationId),
-    joined,
-    encodedSkills,
-    totalSp,
-    "",
-    time,
-  ]);
-  return { characterId: share.characterId, data: [encodedSkills, signature, totalSp, "", time].join(".") };
+  const { characterId, skills, totalSp } = share;
+  const { signed } = await corporationOf(esi, characterId);
+  const { start, queue } = pendingQueue(share.queue ?? [], now);
+  const bytes = encodeSnapshot(
+    {
+      characterId,
+      time: Math.floor(now / 1000),
+      totalSp: totalSp === undefined ? undefined : Math.max(0, Math.floor(totalSp)),
+      skills,
+      queue,
+    },
+    start,
+  );
+  const payload = `${SNAPSHOT_MARKER}${toBase64Url(bytes)}`;
+  return { characterId, data: `${payload}${await snapshotSignature(signed, payload)}` };
 }
 
-/** The character's name, its corporation and when it joined that, which the signature covers. */
+function snapshotSignature(character: readonly string[], payload: string): Promise<string> {
+  return signatureOf(["skillq-share-v2", ...character, payload], SNAPSHOT_SIGNATURE_LENGTH);
+}
+
+function trainingOf(sde: Sde | undefined, typeId: number): SkillTraining | undefined {
+  const attributes = sde?.type(typeId)?.attributes;
+  const valueOf = (name: string) => attributes?.get(sde?.attributeId(name) ?? 0);
+  const [rank, primary, secondary] = [
+    valueOf("skillTimeConstant"),
+    valueOf("primaryAttribute"),
+    valueOf("secondaryAttribute"),
+  ];
+  if (rank === undefined || primary === undefined || secondary === undefined) return undefined;
+  return { rank, primary, secondary };
+}
+
+/** The character's name, and what the signature covers of it: its ID, its corporation and when it joined that. */
 async function corporationOf(esi: Esi, characterId: number) {
   try {
     const [character, history] = await Promise.all([
@@ -162,7 +263,7 @@ async function corporationOf(esi: Esi, characterId: number) {
         (a, b) => Date.parse(b.start_date) - Date.parse(a.start_date) || b.record_id - a.record_id,
       )[0]?.start_date;
     if (joined === undefined) throw new Error(`No corporation history for ${characterId}`);
-    return { name: character.name, corporationId: character.corporation_id, joined };
+    return { name: character.name, signed: [String(characterId), String(character.corporation_id), joined] };
   } catch (error) {
     console.error(error);
     if (error instanceof EsiError && error.status === 404) throw new SkillLinkError(BROKEN);
@@ -170,9 +271,9 @@ async function corporationOf(esi: Esi, characterId: number) {
   }
 }
 
-async function signatureOf(parts: readonly string[]): Promise<string> {
+async function signatureOf(parts: readonly string[], length: number): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parts.join("|")));
-  return toBase64Url(new Uint8Array(digest)).slice(0, 16);
+  return toBase64Url(new Uint8Array(digest)).slice(0, length);
 }
 
 /** A skill at a level; with a training time, an entry of the skill queue instead. */
@@ -186,126 +287,92 @@ interface SkillRecord {
 }
 
 /** The levels, with the queue entries finished by `now` counted in, as SkillQ shows them. */
-function levelsOf(records: readonly SkillRecord[], now: number): Record<number, number> {
-  const levels: Record<number, number> = {};
-  const raise = (typeId: number, level: number) => {
-    levels[typeId] = Math.max(levels[typeId] ?? 0, level);
-  };
-  const queue: SkillRecord[] = [];
-  for (const record of records) {
-    if (record.training_start === undefined && record.training_end === undefined) raise(record.type_id, record.level);
-    else queue.push(record);
-  }
-  for (const { type_id, level, end } of queueTimes(queue)) {
-    if (level > 0 && end > 0 && end * 1000 <= now) raise(type_id, level);
+function withFinished(
+  skills: Readonly<Record<number, number>>,
+  queue: readonly QueuedSkill[],
+  now: number,
+): Record<number, number> {
+  const levels = { ...skills };
+  for (const { typeId, level, end } of queue) {
+    if (level > 0 && end > 0 && end * 1000 <= now) levels[typeId] = Math.max(levels[typeId] ?? 0, level);
   }
   return levels;
 }
 
-/** The end of each queue entry in seconds since the epoch; 0 when it has none, like in a paused queue. */
-function queueTimes(queue: readonly SkillRecord[]): { type_id: number; level: number; end: number }[] {
+function levelsOf(records: readonly SkillRecord[], now: number): Record<number, number> {
+  const levels: Record<number, number> = {};
+  const queue: SkillRecord[] = [];
+  for (const record of records) {
+    if (record.training_start !== undefined || record.training_end !== undefined) queue.push(record);
+    else levels[record.type_id] = Math.max(levels[record.type_id] ?? 0, record.level);
+  }
+  return withFinished(levels, queueTimes(queue), now);
+}
+
+/** The queue with when each entry ends; 0 when it has no end, like in a paused queue. */
+function queueTimes(queue: readonly SkillRecord[]): QueuedSkill[] {
   const firstStart = queue[0]?.training_start ?? 0;
   const firstEnd = queue[0]?.training_end ?? 0;
   if (!(firstStart > 1_000_000_000 && firstEnd < firstStart)) {
-    return queue.map(({ type_id, level, training_end }) => ({ type_id, level, end: training_end ?? 0 }));
+    return queue.map(({ type_id, level, training_end }) => ({ typeId: type_id, level, end: training_end ?? 0 }));
   }
   let previous = firstStart;
   return queue.map(({ type_id, level, training_end }) => {
     previous += Math.max(0, training_end ?? 0);
-    return { type_id, level, end: previous };
+    return { typeId: type_id, level, end: previous };
   });
 }
 
 /**
- * The queue entries not finished by `now`, in SkillQ's compact timing: the first entry's start, then how long each
- * entry takes after the one before. A paused queue has no times; it is shared without them, as never finishing.
+ * The queue entries not finished by `now`, and when the first one started, in seconds since the epoch. A paused queue
+ * has no times; it is shared without them, as never finishing.
  */
-function queueRecords(queue: readonly SkillQueueEntry[], now: number): SkillRecord[] {
-  const pending = queue
+function pendingQueue(entries: readonly SkillQueueEntry[], now: number): { start: number; queue: QueuedSkill[] } {
+  const pending = entries
     .filter((entry) => entry.finish_date === undefined || Date.parse(entry.finish_date) > now)
     .toSorted((a, b) => a.queue_position - b.queue_position)
     .slice(0, QUEUE_LIMIT);
-  const level = (entry: SkillQueueEntry) => Math.max(0, Math.min(5, entry.finished_level));
-  const timeOf = (date: string | undefined) => (date === undefined ? NaN : Math.floor(Date.parse(date) / 1000));
-
-  const start = timeOf(pending[0]?.start_date);
-  if (!(start > 0)) return pending.map((entry) => ({ type_id: entry.skill_id, level: level(entry), training_end: 0 }));
-  const records: SkillRecord[] = [];
+  const start = secondsOf(pending[0]?.start_date);
+  if (!(start > 0)) return { start: 0, queue: pending.map((entry) => queuedSkill(entry, 0)) };
+  const queue: QueuedSkill[] = [];
   let previous = start;
   for (const entry of pending) {
-    const end = timeOf(entry.finish_date);
-    // Times can only grow; past an entry without one, the rest cannot be told apart from finished.
+    const end = secondsOf(entry.finish_date);
+    // Past an entry without a time, when the rest finishes is anyone's guess.
     if (!(end >= previous)) break;
-    records.push({
-      type_id: entry.skill_id,
-      level: level(entry),
-      ...(records.length === 0 && { training_start: start }),
-      training_end: end - previous,
-    });
+    queue.push(queuedSkill(entry, end));
     previous = end;
   }
-  return records;
+  return { start, queue };
 }
 
-// SkillQ's skill format: a version, then the records' type IDs as deltas, their levels in 3 bits each, and the queue's
+function queuedSkill(entry: SkillQueueEntry, end: number): QueuedSkill {
+  return { typeId: entry.skill_id, level: Math.max(0, Math.min(5, entry.finished_level)), end };
+}
+
+/** In seconds since the epoch. */
+function secondsOf(date: string | undefined): number {
+  return date === undefined ? NaN : Math.floor(Date.parse(date) / 1000);
+}
+
+// The skills in older links: a version, then the records' type IDs as deltas, their levels in 3 bits each, and the queue's
 // timings; base64url, and maybe deflated or gzipped. See https://github.com/squizzlabs/skillq/blob/main/js/codec.js.
 
 async function decodeSkills(encoded: string): Promise<SkillRecord[]> {
   if (encoded === "" || encoded === NO_SKILLS) return [];
   if (encoded.startsWith("c1_")) {
-    return decodeRecords(new TextDecoder().decode(await transform(fromBase64Url(encoded.slice(3)), "gzip", false)));
+    return decodeRecords(new TextDecoder().decode(await decompress(fromBase64Url(encoded.slice(3)), "gzip")));
   }
   if (encoded.startsWith("c2d_"))
-    return decodeRecords(toBase64Url(await transform(fromBase64Url(encoded.slice(4)), "deflate", false)));
+    return decodeRecords(toBase64Url(await decompress(fromBase64Url(encoded.slice(4)), "deflate")));
   if (encoded.startsWith("c2g_"))
-    return decodeRecords(toBase64Url(await transform(fromBase64Url(encoded.slice(4)), "gzip", false)));
+    return decodeRecords(toBase64Url(await decompress(fromBase64Url(encoded.slice(4)), "gzip")));
   return decodeRecords(encoded);
 }
 
-/** The shortest of the plain and the deflated encoding. */
-async function encodeSkills(records: readonly SkillRecord[]): Promise<string> {
-  const timed = records.filter((record) => record.training_start !== undefined || record.training_end !== undefined);
-  const untimed = records.filter((record) => record.training_start === undefined && record.training_end === undefined);
-  const plain = encodeRecords([...timed, ...untimed.toSorted((a, b) => a.type_id - b.type_id)]);
-  if (typeof CompressionStream === "undefined") return plain;
-  const deflated = `c2d_${toBase64Url(await transform(fromBase64Url(plain), "deflate", true))}`;
-  return deflated.length < plain.length ? deflated : plain;
-}
-
-async function transform(bytes: Uint8Array, format: "deflate" | "gzip", compress: boolean): Promise<Uint8Array> {
-  const stream = new Blob([bytes as Uint8Array<ArrayBuffer>])
-    .stream()
-    .pipeThrough(compress ? new CompressionStream(format) : new DecompressionStream(format));
+async function decompress(bytes: Uint8Array, format: "deflate" | "gzip"): Promise<Uint8Array> {
+  const stream = new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream(format));
   return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
-function encodeRecords(records: readonly SkillRecord[]): string {
-  const timed = records.filter((record) => record.training_start !== undefined || record.training_end !== undefined);
-  if (timed.length > 255) throw new Error("Too many queue entries");
-  const sorted = [...timed, ...records.filter((record) => !timed.includes(record))];
-  const out: number[] = [];
-  writeVarUint(out, 3);
-  out.push(timed.length);
-  writeVarUint(out, sorted.length);
-  let previous = 0;
-  for (const record of sorted) {
-    writeVarUint(out, zigZag(record.type_id - previous));
-    previous = record.type_id;
-  }
-  const bits = new BitWriter(out);
-  for (const record of sorted) bits.write(record.level & 0x07, 3);
-  bits.flush();
-  for (const record of timed) bits.write(record.training_start === undefined ? 0 : 1, 1);
-  bits.flush();
-  let previousStart = 0;
-  for (const record of timed) {
-    if (record.training_start !== undefined) {
-      writeVarUint(out, record.training_start - previousStart);
-      previousStart = record.training_start;
-    }
-    writeVarUint(out, record.training_end ?? 0);
-  }
-  return toBase64Url(Uint8Array.from(out));
 }
 
 function decodeRecords(encoded: string): SkillRecord[] {
@@ -359,39 +426,7 @@ function decodeV3(reader: Reader): SkillRecord[] {
   return records;
 }
 
-function writeVarUint(out: number[], value: number) {
-  if (!Number.isSafeInteger(value) || value < 0) throw new Error(`Cannot encode ${value}`);
-  while (value >= 0x80) {
-    out.push((value & 0x7f) | 0x80);
-    value = Math.floor(value / 128);
-  }
-  out.push(value);
-}
-
-const zigZag = (value: number) => (value >= 0 ? value * 2 : -value * 2 - 1);
 const unZigZag = (value: number) => (value % 2 === 0 ? value / 2 : -(value + 1) / 2);
-
-class BitWriter {
-  #buffer = 0;
-  #count = 0;
-  constructor(readonly out: number[]) {}
-
-  write(value: number, bits: number) {
-    this.#buffer |= value << this.#count;
-    this.#count += bits;
-    while (this.#count >= 8) {
-      this.out.push(this.#buffer & 0xff);
-      this.#buffer >>= 8;
-      this.#count -= 8;
-    }
-  }
-
-  flush() {
-    if (this.#count > 0) this.out.push(this.#buffer & 0xff);
-    this.#buffer = 0;
-    this.#count = 0;
-  }
-}
 
 class Reader {
   #offset = 0;
