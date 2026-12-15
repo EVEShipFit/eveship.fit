@@ -12,9 +12,22 @@ export default {
     const url = new URL(request.url);
     const fit = url.searchParams.get("fit");
     if (url.pathname === "/" && fit !== null) return fitPage(url, fit, env);
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    return response.status === 404 ? notFoundPage(url, env) : response;
   },
 } satisfies ExportedHandler<Env>;
+
+/**
+ * The 404 page. The assets do not serve it themselves, as `_headers` would let browsers keep it for a year in place of
+ * a missing asset.
+ */
+async function notFoundPage(url: URL, env: Env) {
+  const page = await env.ASSETS.fetch(new URL("/404", url));
+  const response = new Response(page.body, { status: 404, headers: page.headers });
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.delete("ETag");
+  return response;
+}
 
 /** The website, with the fit's image as its OG image. */
 async function fitPage(url: URL, fit: string, env: Env) {
