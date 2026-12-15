@@ -5,8 +5,11 @@ import { beforeEach, expect, test, vi, type Mock } from "vitest";
 
 import { findSkillLink, readSkillLink, SkillLinkError, skillLinkUrl, skillqUrl, writeSkillLink } from "../src/index.js";
 import { SnapshotWriter } from "../src/skill-snapshot.js";
-import { SKILLQ_SKILLS } from "../src/skillq-skills.js";
+import { skillListOf } from "../src/skill-links.js";
+import { testEngine } from "./files.js";
 
+const { sde } = await testEngine();
+const SKILLS = skillListOf(sde);
 const PILOT = 90000001;
 const CORPORATION = 1000001;
 const JOINED = "2026-01-02T03:04:05Z";
@@ -36,9 +39,9 @@ beforeEach(() => {
   };
 });
 
-const read = (data: string, now = NOW) => readSkillLink(esi as unknown as Esi, { characterId: PILOT, data }, now);
+const read = (data: string, now = NOW) => readSkillLink(esi as unknown as Esi, { characterId: PILOT, data }, now, sde);
 const write = (share: Parameters<typeof writeSkillLink>[1], now = NOW) =>
-  writeSkillLink(esi as unknown as Esi, share, now);
+  writeSkillLink(esi as unknown as Esi, share, now, sde);
 
 async function sign(parts: string[], length = 16): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parts.join("|")));
@@ -234,25 +237,32 @@ test("refuses a link without skills, or with one that is not known yet", async (
   await expect(read(await signed(onlySp.finish()))).rejects.toThrow("does not share skills");
 
   const newSkill = snapshotStart(1);
-  newSkill.uint("skills", SKILLQ_SKILLS.length + 1);
+  newSkill.uint("skills", SKILLS.length + 1);
   newSkill.symbol("level6", 7, 0);
-  for (let i = 1; i < SKILLQ_SKILLS.length; i++) newSkill.symbol("level0", 7, 0);
+  for (let i = 1; i < SKILLS.length; i++) newSkill.symbol("level0", 7, 0);
   newSkill.symbol("level0", 7, 6);
   newSkill.small("extraSkills", 0);
   await expect(read(await signed(newSkill.finish()))).rejects.toThrow("does not know yet");
 });
 
+test("a link made without the SDE reads the same", async () => {
+  const share = { characterId: PILOT, skills: { [GUNNERY]: 4, [SMALL_HYBRID]: 3, [NAVIGATION]: 0 } };
+  const { data } = await writeSkillLink(esi as unknown as Esi, share, NOW);
+  expect((await read(data)).skills).toEqual(share.skills);
+});
+
 test("says when it cannot tell what the queue finished", async () => {
-  // Gunnery V, at the time that follows from the attributes; without the SDE that is unknown.
+  // Gunnery V, at the time that follows from the attributes, made with other skill data than ours.
   const writer = snapshotStart(1 + 2 + 64);
   for (let i = 0; i < 5; i++) writer.uniform(10, 33);
   writer.uint("skills", 0);
   writer.small("extraSkills", 0);
-  writer.small("listLength", SKILLQ_SKILLS.length);
+  writer.small("listLength", SKILLS.length);
   writer.uniform(1, 26);
-  writer.uniform(SKILLQ_SKILLS.indexOf(GUNNERY), SKILLQ_SKILLS.length + 1);
+  writer.uniform(SKILLS.indexOf(GUNNERY), SKILLS.length + 1);
   writer.bit("queueLevel", false);
   writer.uniform(5, 6);
+  writer.uniform(0, 4096);
   await expect(read(await signed(writer.finish()))).resolves.toMatchObject({ skills: {}, queueCounted: false });
 });
 

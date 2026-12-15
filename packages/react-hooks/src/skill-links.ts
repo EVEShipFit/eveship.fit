@@ -125,7 +125,7 @@ export function skillqUrl({ characterId, data }: SkillLink): string {
 
 /**
  * Reads the skills a link shares, after checking with ESI that its signature still holds; throws a `SkillLinkError` when
- * it cannot be used. SkillQ's links need the `sde` to count what the skill queue finished since.
+ * it cannot be used. Only links from before December 2026 can be read without the `sde`.
  */
 export async function readSkillLink(esi: Esi, link: SkillLink, now = Date.now(), sde?: Sde): Promise<SharedSkills> {
   return isSnapshot(link.data) ? readSnapshot(esi, link, now, sde) : readOldLink(esi, link, now);
@@ -144,7 +144,7 @@ async function readSnapshot(
   let snapshot: ReadSnapshot;
   try {
     const bytes = fromBase64Url(payload.slice(SNAPSHOT_MARKER.length));
-    snapshot = decodeSnapshot(bytes, (typeId) => trainingOf(sde, typeId));
+    snapshot = decodeSnapshot(bytes, skillListOf(sde), (typeId) => trainingOf(sde, typeId));
   } catch (error) {
     console.error(error);
     if (error instanceof UnknownSkillError) {
@@ -215,8 +215,11 @@ async function checkSignature(
   return name;
 }
 
-/** A link to the character's skills and skill queue, as they are `now`; SkillQ shows it too. */
-export async function writeSkillLink(esi: Esi, share: SkillsToShare, now = Date.now()): Promise<SkillLink> {
+/**
+ * A link to the character's skills and skill queue, as they are `now`; SkillQ shows it too. The link is a lot longer
+ * without the `sde`.
+ */
+export async function writeSkillLink(esi: Esi, share: SkillsToShare, now = Date.now(), sde?: Sde): Promise<SkillLink> {
   const { characterId, skills, totalSp } = share;
   const { signed } = await corporationOf(esi, characterId);
   const { start, queue } = pendingQueue(share.queue ?? [], now);
@@ -228,6 +231,7 @@ export async function writeSkillLink(esi: Esi, share: SkillsToShare, now = Date.
       skills,
       queue,
     },
+    skillListOf(sde),
     start,
   );
   const payload = `${SNAPSHOT_MARKER}${toBase64Url(bytes)}`;
@@ -236,6 +240,21 @@ export async function writeSkillLink(esi: Esi, share: SkillsToShare, now = Date.
 
 function snapshotSignature(character: readonly string[], payload: string): Promise<string> {
   return signatureOf(["skillq-share-v2", ...character, payload], SNAPSHOT_SIGNATURE_LENGTH);
+}
+
+const SKILL_CATEGORY = 16;
+
+/**
+ * The skills in the order links store their levels. SkillQ has a list for this that only grows at the end:
+ * https://github.com/squizzlabs/skillq/blob/main/js/share-skill-index.js. New skills have the highest IDs, so that list
+ * is every published skill by ID.
+ */
+export function skillListOf(sde: Sde | undefined): number[] {
+  const skills = sde?.typesInCategory(SKILL_CATEGORY) ?? [];
+  return skills
+    .filter((skill) => skill.published)
+    .map((skill) => skill.id)
+    .toSorted((a, b) => a - b);
 }
 
 function trainingOf(sde: Sde | undefined, typeId: number): SkillTraining | undefined {

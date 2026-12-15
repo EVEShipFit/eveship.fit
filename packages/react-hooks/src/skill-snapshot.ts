@@ -1,5 +1,3 @@
-import { SKILLQ_SKILLS } from "./skillq-skills.js";
-
 // SkillQ's share format 4: everything a link shares, in one range-coded stream with adaptive models. Ported from
 // https://github.com/squizzlabs/skillq/blob/main/js/codec.js (MIT, Copyright (c) 2018 cvweiss). The models are
 // part of the format: each one's name, size and use has to be the same when writing and reading.
@@ -36,7 +34,7 @@ export interface SkillTraining {
   readonly secondary: number;
 }
 
-/** The link has a skill that `SKILLQ_SKILLS` does not know yet. */
+/** The link has a skill that is not in the list yet. */
 export class UnknownSkillError extends Error {}
 
 /** SkillQ shares this many skills of the queue at most. */
@@ -47,9 +45,13 @@ const FLAGS = { skills: 1, queue: 2, totalSp: 4, wallet: 8, attributes: 64 };
 /** More skills than EVE will have, so a broken link cannot ask for endless work. */
 const MAX_SKILLS = 4096;
 
-/** `queueStart` is when the first entry of the queue started, in seconds since the epoch; 0 when it is paused. */
+/**
+ * `skillList` has the type IDs of the skills by the position links store them at; skills that are not in it take more
+ * room. `queueStart` is when the first entry of the queue started, in seconds since the epoch; 0 when it is paused.
+ */
 export function encodeSnapshot(
   { characterId, time, totalSp, skills, queue }: SkillSnapshot,
+  skillList: readonly number[],
   queueStart = 0,
 ): Uint8Array {
   const writer = new SnapshotWriter();
@@ -62,7 +64,7 @@ export function encodeSnapshot(
   if (totalSp !== undefined) writer.uint("sp", totalSp);
 
   // 0 for a skill the character does not have, else its level plus 1.
-  const stored = SKILLQ_SKILLS.map((typeId) => (skills[typeId] === undefined ? 0 : skills[typeId] + 1));
+  const stored = skillList.map((typeId) => (skills[typeId] === undefined ? 0 : skills[typeId] + 1));
   const used = stored.findLastIndex((value) => value > 0) + 1;
   writer.uint("skills", used);
   let previousLevel = 6;
@@ -72,7 +74,7 @@ export function encodeSnapshot(
   }
   const extra = Object.entries(skills)
     .map(([typeId, level]) => ({ typeId: Number(typeId), level }))
-    .filter(({ typeId }) => !SKILLQ_SKILLS.includes(typeId))
+    .filter(({ typeId }) => !skillList.includes(typeId))
     .toSorted((a, b) => a.typeId - b.typeId);
   writer.small("extraSkills", extra.length);
   let previousId = 0;
@@ -83,14 +85,10 @@ export function encodeSnapshot(
   }
 
   if (queue.length > 0) {
-    writer.small("listLength", SKILLQ_SKILLS.length - used);
-    writeQueue(
-      writer,
-      queue,
-      queueStart,
-      time,
-      stored.map((value) => value - 1),
-    );
+    // How much longer the list is. Without the rest of it, the link also reads where the newest skills are not known yet.
+    writer.small("listLength", 0);
+    const levels = stored.slice(0, used).map((value) => value - 1);
+    writeQueue(writer, queue, skillList.slice(0, used), queueStart, time, levels);
   }
   return writer.finish();
 }
@@ -98,6 +96,7 @@ export function encodeSnapshot(
 function writeQueue(
   writer: SnapshotWriter,
   queue: readonly QueuedSkill[],
+  skillList: readonly number[],
   start: number,
   time: number,
   levels: (number | undefined)[],
@@ -105,7 +104,7 @@ function writeQueue(
   writer.uniform(queue.length, QUEUE_LIMIT + 1);
   let previous = -1;
   for (const { typeId, level } of queue) {
-    const index = SKILLQ_SKILLS.indexOf(typeId);
+    const index = skillList.indexOf(typeId);
     const canRepeat = isTrainable(levels, previous);
     if (canRepeat) writer.bit("queueRepeat", index === previous);
     if (!canRepeat || index !== previous) {
@@ -146,11 +145,13 @@ export function snapshotCharacterId(bytes: Uint8Array): number {
 
 /**
  * Reads what `encodeSnapshot` or SkillQ wrote. SkillQ's links can leave out how long the queue takes when that follows
- * from the character's attributes; without the `training` of its skills, or when that changed since, the queue is unknown.
+ * from the character's attributes; without the `training` of its skills, or when that changed since, the queue is unknown. So it is with a skill that is
+ * not in the list yet.
  * They can also share jump clones and notes; those come last, and are not read.
  */
 export function decodeSnapshot(
   bytes: Uint8Array,
+  skillList: readonly number[],
   training: (typeId: number) => SkillTraining | undefined,
 ): ReadSnapshot {
   const reader = new SnapshotReader(bytes);
@@ -172,7 +173,7 @@ export function decodeSnapshot(
       stored.push(value);
       previousLevel = value;
       if (value === 0) continue;
-      const typeId = SKILLQ_SKILLS[i];
+      const typeId = skillList[i];
       if (typeId === undefined) throw new UnknownSkillError(`Unknown skill at ${i}`);
       skills[typeId] = value - 1;
     }
@@ -189,7 +190,7 @@ export function decodeSnapshot(
     // The queue refers to skills by their position in the list as it was when the link was made.
     const listLength = atMost(stored.length + reader.small("listLength"), MAX_SKILLS);
     const levels = Array.from({ length: listLength }, (_, i) => (hasSkills ? (stored[i] ?? 0) - 1 : undefined));
-    queue = readQueue(reader, time, levels, attributes, training);
+    queue = readQueue(reader, skillList, time, levels, attributes, training);
   }
   return { characterId, time, totalSp, skills: hasSkills ? skills : undefined, queue };
 }
@@ -204,13 +205,15 @@ function readAttributes(reader: SnapshotReader): number[] {
 
 function readQueue(
   reader: SnapshotReader,
+  skillList: readonly number[],
   time: number,
   levels: (number | undefined)[],
   attributes: readonly number[] | undefined,
   training: (typeId: number) => SkillTraining | undefined,
 ): QueuedSkill[] | undefined {
   const count = reader.uniform(QUEUE_LIMIT + 1);
-  const rows: { typeId: number | undefined; level: number }[] = [];
+  const rows: { typeId: number; level: number }[] = [];
+  let isKnown = true;
   let previous = -1;
   for (let i = 0; i < count; i++) {
     const canRepeat = isTrainable(levels, previous);
@@ -221,7 +224,7 @@ function readQueue(
       if (position === candidates.length) {
         const typeId = reader.uint("queueSkill");
         const level = reader.uniform(6);
-        const known = SKILLQ_SKILLS.indexOf(typeId);
+        const known = skillList.indexOf(typeId);
         if (known !== -1 && known < levels.length) levels[known] = level;
         rows.push({ typeId, level });
         previous = -1;
@@ -231,9 +234,13 @@ function readQueue(
     }
     const level = reader.bit("queueLevel") ? (levels[index] ?? 0) + 1 : reader.uniform(6);
     levels[index] = level;
-    rows.push({ typeId: SKILLQ_SKILLS[index], level });
+    const typeId = skillList[index];
+    if (typeId === undefined) isKnown = false;
+    else rows.push({ typeId, level });
     previous = index;
   }
+
+  if (!isKnown) return undefined;
 
   let durations: number[] | undefined;
   if (attributes !== undefined) {
@@ -241,14 +248,14 @@ function readQueue(
     if (durations === undefined) return undefined;
   }
   let boundary = reader.bit("queueStarted") ? time - unZigZag(reader.uint("queueStart")) : 0;
-  return rows.flatMap(({ typeId, level }, i) => {
+  return rows.map(({ typeId, level }, i) => {
     let end = 0;
     if (reader.bit("queueEnds")) {
       if (boundary > 0) boundary += durations?.[i] ?? 0;
       if (!reader.bit("queueExact")) boundary += unZigZag(reader.uint("queueCorrection"));
       end = boundary;
     }
-    return typeId === undefined ? [] : [{ typeId, level, end }];
+    return { typeId, level, end };
   });
 }
 
@@ -270,7 +277,7 @@ const LEVEL_SP = [0, 250, 1415, 8000, 45255, 256000];
 
 /** How long each entry trains, in seconds; undefined when that is unknown, or not what the link was made with. */
 function predictedDurations(
-  rows: readonly { typeId: number | undefined; level: number }[],
+  rows: readonly { typeId: number; level: number }[],
   attributes: readonly number[],
   training: (typeId: number) => SkillTraining | undefined,
   check: number,
@@ -278,8 +285,8 @@ function predictedDurations(
   const durations: number[] = [];
   let hash = 0x811c9dc5;
   for (const { typeId, level } of rows) {
-    const skill = typeId === undefined ? undefined : training(typeId);
-    if (typeId === undefined || skill === undefined) return undefined;
+    const skill = training(typeId);
+    if (skill === undefined) return undefined;
     const { rank, primary, secondary } = skill;
     for (const value of [typeId, rank, primary, secondary]) hash = Math.imul(hash ^ value, 0x01000193) >>> 0;
     const perMinute =

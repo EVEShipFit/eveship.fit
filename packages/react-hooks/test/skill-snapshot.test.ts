@@ -1,18 +1,26 @@
 import { expect, test } from "vitest";
 
-import { decodeSnapshot, encodeSnapshot, SnapshotWriter, type SkillSnapshot } from "../src/skill-snapshot.js";
-import { SKILLQ_SKILLS } from "../src/skillq-skills.js";
+import {
+  decodeSnapshot,
+  encodeSnapshot,
+  SnapshotWriter,
+  type SkillSnapshot,
+  UnknownSkillError,
+} from "../src/skill-snapshot.js";
+import { skillListOf } from "../src/skill-links.js";
 import { testEngine } from "./files.js";
 
+const { sde } = await testEngine();
+const SKILLS = skillListOf(sde);
 const GUNNERY = 3300;
 const PLANETOLOGY = 2406;
-const LAST = SKILLQ_SKILLS.at(-1)!;
+const LAST = SKILLS.at(-1)!;
 const UNLISTED = 99999999;
 const TIME = 1797000000;
 
 const noTraining = () => undefined;
 const roundTrip = (snapshot: SkillSnapshot, queueStart?: number) =>
-  decodeSnapshot(encodeSnapshot(snapshot, queueStart), noTraining);
+  decodeSnapshot(encodeSnapshot(snapshot, SKILLS, queueStart), SKILLS, noTraining);
 
 /** A random number generator, the same on every run. */
 function randomFrom(seed: number) {
@@ -62,22 +70,41 @@ test("reads back any character", () => {
   for (let i = 0; i < 300; i++) {
     const spread = 1 + random(6);
     const skills: Record<number, number> = {};
-    for (const typeId of SKILLQ_SKILLS) if (random(spread) === 0) skills[typeId] = random(6);
+    for (const typeId of SKILLS) if (random(spread) === 0) skills[typeId] = random(6);
     let end = TIME;
     const queue = Array.from({ length: random(26) }, () => {
       end += random(3) === 0 ? 0 : random(2 ** 21);
-      return { typeId: SKILLQ_SKILLS[random(SKILLQ_SKILLS.length)]!, level: random(6), end };
+      return { typeId: SKILLS[random(SKILLS.length)]!, level: random(6), end };
     });
     const snapshot = { characterId: random(2 ** 31), time: TIME + random(1e6), totalSp: random(5e8), skills, queue };
     expect(roundTrip(snapshot, TIME)).toEqual(snapshot);
   }
 });
 
+test("reads where the newest skills are not known yet, unless the character has those", () => {
+  const snapshot: SkillSnapshot = {
+    characterId: 1,
+    time: TIME,
+    totalSp: 5,
+    skills: { [GUNNERY]: 2 },
+    queue: [
+      { typeId: LAST, level: 1, end: TIME + 100 },
+      { typeId: GUNNERY, level: 3, end: TIME + 200 },
+    ],
+  };
+  const older = SKILLS.slice(0, -1);
+  expect(decodeSnapshot(encodeSnapshot(snapshot, SKILLS, TIME), older, noTraining)).toEqual(snapshot);
+  expect(decodeSnapshot(encodeSnapshot(snapshot, older, TIME), SKILLS, noTraining)).toEqual(snapshot);
+
+  const trained = encodeSnapshot({ ...snapshot, skills: { [LAST]: 1 } }, SKILLS);
+  expect(() => decodeSnapshot(trained, older, noTraining)).toThrow(UnknownSkillError);
+});
+
 test("garbage reads as something or throws, but never hangs", () => {
   const random = randomFrom(2);
   const read = (bytes: Uint8Array) => {
     try {
-      return decodeSnapshot(bytes, noTraining);
+      return decodeSnapshot(bytes, SKILLS, noTraining);
     } catch (error) {
       return error;
     }
@@ -98,8 +125,7 @@ const QUEUE = [
 ];
 
 /** A link as SkillQ makes it, without skills and with only what the queue's times differ from the predicted ones. */
-async function predictedLink() {
-  const { sde } = await testEngine();
+function predictedLink() {
   const training = (typeId: number) => {
     const { attributes } = sde.type(typeId)!;
     return { rank: attributes.get(275)!, primary: attributes.get(180)!, secondary: attributes.get(181)! };
@@ -109,12 +135,12 @@ async function predictedLink() {
   writer.uniform(2 + 64, 128);
   writer.uint("time", TIME - 1767225600);
   for (const value of ATTRIBUTES) writer.uniform(value - 10, 33);
-  writer.small("listLength", SKILLQ_SKILLS.length);
+  writer.small("listLength", SKILLS.length);
   writer.uniform(QUEUE.length, 26);
   let check = 0x811c9dc5;
   for (const [i, { typeId, level }] of QUEUE.entries()) {
     // At V after the first entry, the skill before is no longer one to pick from.
-    const trainable = SKILLQ_SKILLS.filter((id) => !QUEUE.slice(0, i).some((one) => one.typeId === id));
+    const trainable = SKILLS.filter((id) => !QUEUE.slice(0, i).some((one) => one.typeId === id));
     writer.uniform(trainable.indexOf(typeId), trainable.length + 1);
     writer.bit("queueLevel", false);
     writer.uniform(level, 6);
@@ -131,9 +157,9 @@ async function predictedLink() {
   return { bytes: writer.finish(), training };
 }
 
-test("works out the times SkillQ leaves out", async () => {
-  const { bytes, training } = await predictedLink();
-  expect(decodeSnapshot(bytes, training)).toEqual({
+test("works out the times SkillQ leaves out", () => {
+  const { bytes, training } = predictedLink();
+  expect(decodeSnapshot(bytes, SKILLS, training)).toEqual({
     characterId: 1633218082,
     time: TIME,
     totalSp: undefined,
@@ -142,20 +168,18 @@ test("works out the times SkillQ leaves out", async () => {
   });
 });
 
-test("leaves the queue out when its times cannot be worked out", async () => {
-  const { bytes, training } = await predictedLink();
-  expect(decodeSnapshot(bytes, noTraining).queue).toBeUndefined();
+test("leaves the queue out when its times cannot be worked out", () => {
+  const { bytes, training } = predictedLink();
+  expect(decodeSnapshot(bytes, SKILLS, noTraining).queue).toBeUndefined();
   // The skill's rank changed since the link was made.
   const changed = (typeId: number) => ({ ...training(typeId), rank: 3 });
-  expect(decodeSnapshot(bytes, changed).queue).toBeUndefined();
+  expect(decodeSnapshot(bytes, SKILLS, changed).queue).toBeUndefined();
 });
 
-test("the list has every skill once, and they can all be trained", async () => {
-  const { sde } = await testEngine();
-  expect(new Set(SKILLQ_SKILLS).size).toBe(SKILLQ_SKILLS.length);
-  const untrainable = SKILLQ_SKILLS.filter((typeId) => {
-    const attributes = sde.type(typeId)?.attributes;
-    return [275, 180, 181].some((id) => !((attributes?.get(id) ?? 0) > 0));
-  });
-  expect(untrainable).toEqual([]);
+test("the skills are still in the order of SkillQ's list", async () => {
+  // Of the 513 skills in SkillQ's list in December 2026. New skills go after those, which does not change this. When it
+  // fails, EVE added or removed one in between: the levels in links now go to the wrong skills, unless SkillQ's list
+  // changed the same way. https://github.com/squizzlabs/skillq/blob/main/js/share-skill-index.js
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(SKILLS.slice(0, 513).join()));
+  expect(Buffer.from(digest).toString("hex")).toBe("7d0fe1033396296e0bd27b36faf9d42c604b93e46f7499f69acc72f31d432a15");
 });

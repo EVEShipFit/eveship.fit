@@ -130,11 +130,10 @@ not update; one from a link replaces the one of the same EVE character.
 Skill links use SkillQ's share format, so a link works on both sites: `https://eveship.fit/#skills:<data>`
 and `https://skillq.net/#<data>`. Links from before December 2026, `https://eveship.fit/#skills:<characterId>/<data>`
 and `https://skillq.net/share/<characterId>#<data>`, are still read.
-`EsiCharacters.shareLink` makes one for a logged-in character, with its skill queue; `findSkillLink` finds one in pasted text, `skillLinkUrl` and `skillqUrl` give its address, and
-`readSkillLink` reads its skills, with what the queue finished since. Like SkillQ, it refuses links over 30 days
+`EsiCharacters.shareLink` makes one for a logged-in character, with its skill queue; `findSkillLink` finds one in pasted
+text, `skillLinkUrl` and `skillqUrl` give its address, and `readSkillLink` reads its skills, with what the queue finished since. Like SkillQ, it refuses links over 30 days
 old, and links whose signature no longer matches the character's corporation, which it asks ESI for. Pass it the `sde`
-too: links made on SkillQ leave out how long the queue takes. Without it nothing counts as finished since, and
-`queueCounted` is false.
+too: only the older links can be read without. `queueCounted` is false when it could not tell what the queue finished.
 `parseSkillList` of `@eveshipfit/fitting` reads a list with a skill and its level on each line.
 
 ```tsx
