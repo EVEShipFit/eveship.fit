@@ -21,6 +21,15 @@ export function DiscordIcon() {
   );
 }
 
+export function GuideIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden>
+      <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M10.9 5.1 9.2 9.2 5.1 10.9 6.8 6.8z" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function HeartIcon() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden>
