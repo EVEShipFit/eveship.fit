@@ -74,6 +74,10 @@
   flex: none;
 }
 
+.guide {
+  display: contents;
+}
+
 .link {
   align-items: center;
   border-radius: 999px;

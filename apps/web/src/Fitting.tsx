@@ -15,6 +15,7 @@ import styles from "./App.module.css";
 import { linkInUrl, type Data } from "./data";
 import type { Layout } from "./layout";
 import { keepFit } from "./login";
+import { Guide } from "./Guide";
 import { ScaleGrip } from "./ScaleGrip";
 import { Skills } from "./Skills";
 
@@ -25,12 +26,14 @@ export interface FittingProps {
   layout: Layout;
   /** Where to show the skills dropdown. */
   skills: HTMLElement | null;
+  /** Where to show the Guide button. */
+  guide: HTMLElement | null;
   /** Called when the window is dragged to another UI scale. */
   onScale: (scale: number) => void;
 }
 
 /** The fitting window, with its item browser and statistics. */
-export function Fitting({ data, layout, skills, onScale }: FittingProps) {
+export function Fitting({ data, layout, skills, guide, onScale }: FittingProps) {
   if (data === null) {
     return <p className={styles.message}>EVEShip.fit could not load. Please reload the page.</p>;
   }
@@ -62,6 +65,7 @@ export function Fitting({ data, layout, skills, onScale }: FittingProps) {
                 <Skills loginError={data.login.error} esiCharacters={data.characters} skillLink={data.skillLink} />,
                 skills,
               )}
+            {guide !== null && createPortal(<Guide />, guide)}
             {data.linkError !== undefined && (
               <div className={styles.contents} style={scale}>
                 <LinkError error={data.linkError} />
