@@ -14,6 +14,7 @@ import { keptCharacter } from "./character";
 import { finishLogin, type Login } from "./login";
 import { moveV1Fits } from "./v1-fits";
 
+// public/reload.js uses it too.
 const RELOADED_KEY = "eveshipfit.reloaded";
 
 /** A file of this build is gone from the server, as a newer build replaced it. */

@@ -355,20 +355,23 @@ test("the OG image of a broken link says so", async ({ page }) => {
   await expect(page.getByText("This fit could not load.")).toBeVisible();
 });
 
+const SDE = "**/assets/sde-*.dat";
+// main.tsx and og.tsx share it, so it is a chunk of its own that the page imports.
+const DATA_CHUNK = "**/assets/data-*.js";
 const COULD_NOT_LOAD = "EVEShip.fit could not load. Please reload the page.";
 
-/** Answers the SDE with `status`, up to and including page load `until`; returns how often the page loaded. */
-async function breakSde(page: Page, status: number, until = Infinity) {
+/** Answers the files at `url` with `status`, up to and including page load `until`; returns how often the page loaded. */
+async function breakFile(page: Page, url: string, status: number, until = Infinity) {
   let loads = 0;
   page.on("request", (request) => {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loads++;
   });
-  await page.route("**/assets/sde-*.dat", (route) => (loads <= until ? route.fulfill({ status }) : route.fallback()));
+  await page.route(url, (route) => (loads <= until ? route.fulfill({ status }) : route.fallback()));
   return () => loads;
 }
 
 test("the page reloads itself when a file is gone, and keeps its link", async ({ page }) => {
-  const loads = await breakSde(page, 404, 1);
+  const loads = await breakFile(page, SDE, 404, 1);
   await page.goto("/?fit=esf1:CgUIARDLBA#skills:90000001/abc");
   await expect(page.getByText("Rifter", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("dialog", { name: "Import Character" })).toBeVisible();
@@ -376,15 +379,73 @@ test("the page reloads itself when a file is gone, and keeps its link", async ({
 });
 
 test("the page reloads itself only once when a file stays gone", async ({ page }) => {
-  const loads = await breakSde(page, 404);
+  const loads = await breakFile(page, SDE, 404);
   await page.goto(RIFTER, { waitUntil: "commit" });
   await expect(page.getByText(COULD_NOT_LOAD)).toBeVisible({ timeout: 30_000 });
   expect(loads()).toBe(2);
 });
 
 test("the page does not reload itself when a file fails otherwise", async ({ page }) => {
-  const loads = await breakSde(page, 500);
+  const loads = await breakFile(page, SDE, 500);
   await page.goto(RIFTER);
   await expect(page.getByText(COULD_NOT_LOAD)).toBeVisible({ timeout: 30_000 });
   expect(loads()).toBe(1);
+});
+
+test("the page reloads itself when a script is gone, and keeps its link", async ({ page }) => {
+  const loads = await breakFile(page, DATA_CHUNK, 404, 1);
+  await page.goto("/?fit=esf1:CgUIARDLBA#skills:90000001/abc");
+  await expect(page.getByText("Rifter", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("dialog", { name: "Import Character" })).toBeVisible();
+  expect(loads()).toBe(2);
+});
+
+/** Loads the page with the data chunk failing with `status`, and waits until reload.js looked at it on the last load. */
+async function loadWithoutScript(page: Page, status: number, expectedLoads: number) {
+  const loads = await breakFile(page, DATA_CHUNK, status);
+  let checks = 0;
+  page.on("request", (request) => {
+    if (request.method() === "HEAD") checks++;
+  });
+  await page.goto(RIFTER, { waitUntil: "commit" });
+  await expect.poll(() => checks, { timeout: 30_000 }).toBe(expectedLoads);
+  // Long enough for a reload it should not do to start.
+  await page.waitForTimeout(1_000);
+  return loads();
+}
+
+test("the page reloads itself only once when a script stays gone", async ({ page }) => {
+  expect(await loadWithoutScript(page, 404, 2)).toBe(2);
+});
+
+test("the page does not reload itself when a script fails otherwise", async ({ page }) => {
+  expect(await loadWithoutScript(page, 500, 1)).toBe(1);
+});
+
+test("the page reloads itself when a stylesheet is gone", async ({ page }) => {
+  const loads = await breakFile(page, "**/assets/main-*.css", 404, 1);
+  await page.goto(RIFTER);
+  await expect(page.getByText("Rifter", { exact: true })).toBeVisible({ timeout: 30_000 });
+  expect(loads()).toBe(2);
+});
+
+test("the page checks again once back online, and reloads itself when a script is gone", async ({ page, context }) => {
+  let offline = true;
+  // Fails while offline; once back, the chunk is gone to reload.js, and there for the reloaded page.
+  await page.route("**/assets/data-*.js", (route) => {
+    if (offline) return route.abort();
+    if (route.request().method() === "HEAD") return route.fulfill({ status: 404 });
+    return route.fallback();
+  });
+  let loads = 0;
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loads++;
+  });
+  const aborted = page.waitForEvent("requestfailed", (request) => request.method() === "HEAD");
+  await page.goto(RIFTER, { waitUntil: "commit" });
+  await aborted;
+  offline = false;
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await expect.poll(() => loads, { timeout: 30_000 }).toBe(2);
 });
