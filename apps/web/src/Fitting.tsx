@@ -1,4 +1,6 @@
+import type { FitStore } from "@eveshipfit/fitting";
 import {
+  DamageProfiles,
   EveShipFitProvider,
   HologramProvider,
   ImagesProvider,
@@ -8,38 +10,41 @@ import {
 import type { Images } from "@eveshipfit/images";
 import { Dialog, FittingWindow, FittingWindowLoading, ItemBrowser, ShipStatistics } from "@eveshipfit/ui-ingame";
 import { ZKillboard } from "@eveshipfit/zkillboard";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Activity, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import styles from "./App.module.css";
 import { linkInUrl, type Data } from "./data";
 import type { Layout } from "./layout";
 import { keepFit } from "./login";
+import { Guide } from "./Guide";
 import { ScaleGrip } from "./ScaleGrip";
 import { Skills } from "./Skills";
 
 const zkillboard = new ZKillboard();
+/** Apart from the user's own, and not kept. */
+const tourProfiles = new DamageProfiles({ storage: { getItem: () => null, setItem: () => {} } });
 
 export interface FittingProps {
   data: Data | null;
   layout: Layout;
   /** Where to show the skills dropdown. */
   skills: HTMLElement | null;
+  /** Where to show the Guide button. */
+  guide: HTMLElement | null;
   /** Called when the window is dragged to another UI scale. */
   onScale: (scale: number) => void;
 }
 
 /** The fitting window, with its item browser and statistics. */
-export function Fitting({ data, layout, skills, onScale }: FittingProps) {
+export function Fitting({ data, layout, skills, guide, onScale }: FittingProps) {
+  /** The fit of the tour, which has a window of its own; the user's waits as it was. */
+  const [tourFit, setTourFit] = useState<FitStore>();
   if (data === null) {
     return <p className={styles.message}>EVEShip.fit could not load. Please reload the page.</p>;
   }
 
   const scale = { "--esf-scale": layout.scale } as CSSProperties;
-  const panelScale = { "--esf-scale": layout.panelScale } as CSSProperties;
-  const placeholder = layout.stacked
-    ? "To start, right-click a hull below and pick Simulate Ship."
-    : "To start, drag a hull here from the left,\nor right-click it and pick Simulate Ship.";
 
   return (
     <EveShipFitProvider
@@ -62,39 +67,59 @@ export function Fitting({ data, layout, skills, onScale }: FittingProps) {
                 <Skills loginError={data.login.error} esiCharacters={data.characters} skillLink={data.skillLink} />,
                 skills,
               )}
+            {guide !== null && createPortal(<Guide onFit={setTourFit} />, guide)}
             {data.linkError !== undefined && (
               <div className={styles.contents} style={scale}>
                 <LinkError error={data.linkError} />
               </div>
             )}
-            {layout.stacked ? (
-              <>
-                <div className={`${styles.panel} ${styles.window}`} style={scale}>
-                  <FittingWindow placeholder={placeholder} />
-                </div>
-                <div className={styles.panels}>
-                  <div className={`${styles.panel} ${styles.browser}`} style={panelScale}>
-                    <ItemBrowser pasteToOpen />
-                  </div>
-                  <StackedStatistics style={panelScale} />
-                </div>
-              </>
-            ) : (
-              <SideBySide scale={layout.scale}>
-                <FittingWindow
-                  browser={<ItemBrowser pasteToOpen />}
-                  statistics={<ShipStatistics />}
-                  placeholder={placeholder}
-                />
-                {layout.maxScale !== undefined && (
-                  <ScaleGrip scale={layout.scale} maxScale={layout.maxScale} onScale={onScale} />
-                )}
-              </SideBySide>
+            <Activity mode={tourFit === undefined ? "visible" : "hidden"}>
+              <Windows layout={layout} onScale={onScale} />
+            </Activity>
+            {tourFit !== undefined && (
+              // With what the user does in it apart too, such as the filters and the damage profile.
+              <EveShipFitProvider
+                engine={data.engine}
+                fit={tourFit}
+                localFits={data.localFits}
+                zkillboard={zkillboard}
+                damageProfiles={tourProfiles}
+              >
+                <Windows layout={layout} onScale={onScale} />
+              </EveShipFitProvider>
             )}
           </TextsProvider>
         </HologramProvider>
       </ImagesProvider>
     </EveShipFitProvider>
+  );
+}
+
+/** The fitting window, item browser and statistics, as the layout has them. */
+function Windows({ layout, onScale }: Pick<FittingProps, "layout" | "onScale">) {
+  const scale = { "--esf-scale": layout.scale } as CSSProperties;
+  const panelScale = { "--esf-scale": layout.panelScale } as CSSProperties;
+  const placeholder = layout.stacked
+    ? "To start, right-click a hull below and pick Simulate Ship."
+    : "To start, drag a hull here from the left,\nor right-click it and pick Simulate Ship.";
+
+  return layout.stacked ? (
+    <>
+      <div className={`${styles.panel} ${styles.window}`} style={scale}>
+        <FittingWindow placeholder={placeholder} />
+      </div>
+      <div className={styles.panels}>
+        <div className={`${styles.panel} ${styles.browser}`} style={panelScale}>
+          <ItemBrowser pasteToOpen />
+        </div>
+        <StackedStatistics style={panelScale} />
+      </div>
+    </>
+  ) : (
+    <SideBySide scale={layout.scale}>
+      <FittingWindow browser={<ItemBrowser pasteToOpen />} statistics={<ShipStatistics />} placeholder={placeholder} />
+      {layout.maxScale !== undefined && <ScaleGrip scale={layout.scale} maxScale={layout.maxScale} onScale={onScale} />}
+    </SideBySide>
   );
 }
 

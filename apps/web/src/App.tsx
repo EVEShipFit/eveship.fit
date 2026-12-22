@@ -14,6 +14,7 @@ export function App({ data, images }: { data: Data | null | undefined; images?: 
   const [main, setMain] = useState<HTMLElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const [skills, setSkills] = useState<HTMLElement | null>(null);
+  const [guide, setGuide] = useState<HTMLElement | null>(null);
   const [uiScale, setUiScale] = useState(keptUiScale);
   const layout = useLayout(main, footer, uiScale);
 
@@ -45,6 +46,7 @@ export function App({ data, images }: { data: Data | null | undefined; images?: 
         <div className={styles.actions}>
           <div ref={setSkills} className={styles.skills} />
           <nav className={styles.links} aria-label="Community">
+            <div ref={setGuide} className={styles.guide} />
             <a className={styles.link} href="https://github.com/EVEShipFit" target="_blank">
               <GitHubIcon />
               <span className={styles.text}>GitHub</span>
@@ -70,6 +72,7 @@ export function App({ data, images }: { data: Data | null | undefined; images?: 
               data={data}
               layout={layout}
               skills={skills}
+              guide={guide}
               onScale={(scale) => {
                 setUiScale(scale);
                 keepUiScale(scale);
