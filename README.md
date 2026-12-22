@@ -68,8 +68,8 @@ pnpm typecheck
 
 ### Adding a guide
 
-For a feature that is hard to find, add a guide to `apps/web/src/guides.tsx`. The Guide on the website then lists it, and
-shows it as new to everyone who has not seen it yet.
+For a feature that is hard to find, add a guide to `apps/web/src/guides.tsx`, next to its group. The Guide on the website
+then lists it, has it in the tour, and shows it as new to everyone who has not seen it yet.
 
 ### Logging in with EVE locally
 

@@ -5,25 +5,33 @@ import { createPortal } from "react-dom";
 import app from "./App.module.css";
 import styles from "./Guide.module.css";
 import { keepAnnounced, keepSeen, keptAnnounced, keptSeen } from "./guide-seen";
-import { EXAMPLE_FIT, guides, MARK, type Guide as GuideEntry } from "./guides";
+import type { ExampleFit } from "./example-fit";
+import { guides, MARK, type Guide as GuideEntry } from "./guides";
 import { GuideIcon } from "./icons";
 import { Spotlight } from "./Spotlight";
 
 /** With more new guides than this, they stay in their own groups. */
 const NEW_GROUP_LIMIT = 5;
 
-const tour = guides.filter((guide) => guide.tour);
-
 interface Shown {
   guides: readonly GuideEntry[];
   index: number;
-  target: Element | undefined;
-  /** The popovers that were open before the guide opened its own. */
-  before: ReadonlySet<Element>;
+  /** Null when the fit has none; undefined when it is not known. */
+  target: Element | null | undefined;
+  /** Still looking for its target. */
+  looking: boolean;
+  /** The user went on with the page itself; the tour waits. */
+  trying: boolean;
+}
+
+/** Looking for what a guide points at. */
+interface Search {
+  controller: AbortController;
+  ended: Promise<void>;
 }
 
 /** The Guide button, the list of guides it pops up, and what it points at on the page; needs the `EveShipFitProvider`. */
-export function Guide() {
+export function Guide({ example }: { example: ExampleFit }) {
   const engine = useEngine();
   const store = useFitStore();
   const id = useId();
@@ -34,8 +42,7 @@ export function Guide() {
   const [seen, setSeen] = useState(keptSeen);
   const [announced, setAnnounced] = useState(keptAnnounced);
   const [shown, setShown] = useState<Shown>();
-  /** Counts what was asked for, as finding one guide may end after the next was asked for. */
-  const asked = useRef(0);
+  const finding = useRef<Search>(undefined);
 
   const isNew = (guide: GuideEntry) => !seen.has(guide.id);
   const count = guides.filter(isNew).length;
@@ -46,59 +53,70 @@ export function Guide() {
     setAnnounced("all");
   };
 
-  /** Ends the guide, and closes what it opened unless `leaveOpen`. */
-  const close = (leaveOpen = false) => {
-    asked.current++;
-    unmark();
-    if (shown !== undefined && !leaveOpen) closeOthers(shown.before);
-    setShown(undefined);
-  };
-
   const see = (ids: string[]) => {
     const kept = keepSeen(ids);
     // Also what this page has seen, as the browser may not keep it.
     setSeen((before) => new Set([...before, ...kept]));
   };
 
-  const show = async (list: readonly GuideEntry[], index: number) => {
+  /** Stops looking, and runs `next` after that, as what was looking may still have opened a menu. */
+  const after = (next: (signal: AbortSignal) => Promise<void> | void) => {
+    const before = finding.current;
+    before?.controller.abort();
+    const controller = new AbortController();
+    const run = async () => {
+      await before?.ended;
+      if (!controller.signal.aborted) await next(controller.signal);
+    };
+    finding.current = { controller, ended: run().catch(console.error) };
+  };
+
+  /** Shows a guide of `list`; the others are its tour. */
+  const start = (list: readonly GuideEntry[], index: number) => {
     const guide = list[index]!;
     announce();
-    close();
-    panel.current?.hidePopover();
-    const request = ++asked.current;
-    if (!guide.withoutFit && !store.hasFit) store.replace(engine.loadText(EXAMPLE_FIT, store.character));
-    // Let React draw the example fit, and take away what was closed.
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    if (request !== asked.current) return;
-    const before = new Set(openPopovers());
-    // Finding it can take a while; by then, the user may have gone on with something else.
-    const looking = new AbortController();
-    const cancel = () => {
-      asked.current++;
-      unmark();
-      closeOthers(before);
-    };
-    const options = { capture: true, signal: looking.signal };
-    window.addEventListener("pointerdown", cancel, options);
-    window.addEventListener("keydown", (event) => event.key === "Escape" && cancel(), options);
-    const target = await guide
-      .find({ engine, store })
-      .catch((error: unknown) => {
+    tidy();
+    if (guide.withoutFit) example.putBack();
+    else if (!store.hasFit) example.show();
+    see([guide.id]);
+    setShown({ guides: list, index, target: undefined, looking: true, trying: false });
+    after(async (signal) => {
+      // Let React draw the fit, and take away what was closed.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      if (signal.aborted) return;
+      tidy();
+      const target = await guide.find({ engine, store, signal }).catch((error: unknown) => {
         console.error(error);
         return undefined;
-      })
-      .finally(() => looking.abort());
-    if (request !== asked.current) return;
-    target?.scrollIntoView({ block: "nearest" });
-    see([guide.id]);
-    setShown({ guides: list, index, target, before });
+      });
+      if (signal.aborted) return;
+      // A menu without what the guide is about says nothing.
+      if (target === undefined) tidy();
+      target?.scrollIntoView({ block: "nearest" });
+      setShown((now) => now && { ...now, target: target ?? null, looking: false });
+    });
   };
-  const start = (list: readonly GuideEntry[], index = 0) => void show(list, index).catch(console.error);
 
-  const done = () => {
-    close();
-    button.current?.focus();
+  /** Leaves the page to the user; what was still looking does not open anything over it anymore. */
+  const letTry = () => {
+    if (shown?.looking) after(() => {});
+    setShown((now) => now && { ...now, looking: false, trying: true });
   };
+
+  /** Ends the tour, and runs `next` once all that was over the page is gone. */
+  const end = (next?: () => void) => {
+    tidy();
+    after(() => {
+      tidy();
+      next?.();
+    });
+    example.putBack();
+    setShown(undefined);
+  };
+
+  const unseen = guides.findIndex(isNew);
+  const tourLabel = count === guides.length ? "Take the tour" : count > 0 ? "Continue the tour" : "Take the tour again";
+  const startTour = () => start(guides, Math.max(0, unseen));
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const found = guides.filter((guide) => {
@@ -116,7 +134,7 @@ export function Guide() {
 
   const row = (guide: GuideEntry) => (
     <li key={guide.id}>
-      <button type="button" className={styles.row} onClick={() => start([guide])}>
+      <button type="button" className={styles.row} onClick={() => start(guides, guides.indexOf(guide))}>
         <span className={styles.about}>
           <span className={styles.name}>
             {guide.title}
@@ -160,8 +178,8 @@ export function Guide() {
           <h2 id={`${id}-title`} className={styles.title}>
             Guide
           </h2>
-          <button type="button" className={styles.action} onClick={() => start(tour)}>
-            Take the tour
+          <button type="button" className={styles.action} onClick={startTour}>
+            {tourLabel}
           </button>
         </div>
         <input
@@ -191,7 +209,11 @@ export function Guide() {
           )}
         </div>
         {count > 0 && (
-          <button type="button" className={styles.markSeen} onClick={() => see(guides.map((guide) => guide.id))}>
+          <button
+            type="button"
+            className={`${styles.textButton} ${styles.markSeen}`}
+            onClick={() => see(guides.map((guide) => guide.id))}
+          >
             Mark all as seen
           </button>
         )}
@@ -200,9 +222,12 @@ export function Guide() {
         <News title={announced === undefined ? "New: a guide to EVEShip.fit" : "New since your last visit"}>
           {announced === undefined ? (
             <>
-              <p>See where everything is, in {tour.length} short steps.</p>
+              <p>
+                See where everything is, in {guides.length} short steps. Try things as you go: the tour waits for you.
+                Stop whenever you like, and continue later.
+              </p>
               <div className={styles.buttons}>
-                <button type="button" className={styles.action} data-main onClick={() => start(tour)}>
+                <button type="button" className={styles.action} data-main onClick={startTour}>
                   Take the tour
                 </button>
                 <button type="button" className={styles.action} onClick={announce}>
@@ -215,7 +240,7 @@ export function Guide() {
               <ul>{news.map(row)}</ul>
               <div className={styles.buttons}>
                 {news.length > 1 && (
-                  <button type="button" className={styles.action} data-main onClick={() => start(news)}>
+                  <button type="button" className={styles.action} data-main onClick={() => start(news, 0)}>
                     Show me all
                   </button>
                 )}
@@ -230,17 +255,27 @@ export function Guide() {
       {shown !== undefined &&
         createPortal(
           <Spotlight
-            key={shown.guides[shown.index]!.id}
-            guide={shown.guides[shown.index]!}
+            guides={shown.guides}
+            index={shown.index}
             target={shown.target}
-            step={shown.guides.length > 1 ? { index: shown.index, count: shown.guides.length } : undefined}
-            onNext={shown.index + 1 < shown.guides.length ? () => start(shown.guides, shown.index + 1) : undefined}
-            onDone={done}
-            onLeave={() => close(true)}
-            onBack={() => {
-              close();
-              panel.current?.showPopover();
+            looking={shown.looking}
+            trying={shown.trying}
+            onShow={(index) => start(shown.guides, index)}
+            onTry={letTry}
+            onEnd={() => {
+              end(() => button.current?.focus());
             }}
+            onList={() => {
+              end(() => panel.current?.showPopover());
+            }}
+            onExample={
+              shown.guides[shown.index]!.noExample || example.isUntouched
+                ? undefined
+                : () => {
+                    example.show();
+                    start(shown.guides, shown.index);
+                  }
+            }
           />,
           document.body,
         )}
@@ -248,16 +283,10 @@ export function Guide() {
   );
 }
 
-function unmark() {
+/** Closes what a guide opened, and all else that is over the page. */
+function tidy() {
   for (const marked of document.querySelectorAll(`[${MARK}]`)) marked.removeAttribute(MARK);
-}
-
-function openPopovers(): NodeListOf<HTMLElement> {
-  return document.querySelectorAll<HTMLElement>(":popover-open");
-}
-
-function closeOthers(keep: ReadonlySet<Element>) {
-  for (const open of openPopovers()) if (!keep.has(open)) open.hidePopover();
+  for (const open of document.querySelectorAll<HTMLElement>(":popover-open:not([data-guide-card])")) open.hidePopover();
 }
 
 /** A card under the Guide button, that leaves the page as it is. */

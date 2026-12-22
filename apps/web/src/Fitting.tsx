@@ -14,6 +14,7 @@ import { createPortal } from "react-dom";
 import styles from "./App.module.css";
 import { linkInUrl, type Data } from "./data";
 import type { Layout } from "./layout";
+import { ExampleFit } from "./example-fit";
 import { keepFit } from "./login";
 import { Guide } from "./Guide";
 import { ScaleGrip } from "./ScaleGrip";
@@ -34,7 +35,8 @@ export interface FittingProps {
 
 /** The fitting window, with its item browser and statistics. */
 export function Fitting({ data, layout, skills, guide, onScale }: FittingProps) {
-  if (data === null) {
+  const [example] = useState(() => data && new ExampleFit(data.engine, data.fit));
+  if (data === null || example === null) {
     return <p className={styles.message}>EVEShip.fit could not load. Please reload the page.</p>;
   }
 
@@ -53,7 +55,8 @@ export function Fitting({ data, layout, skills, guide, onScale }: FittingProps) 
       importedCharacters={data.importedCharacters}
       character={data.character}
       beforeLogin={() => {
-        if (data.fit.hasFit) keepFit(data.fit.getSnapshot().fit);
+        const fit = example.fitToKeep;
+        if (fit !== undefined) keepFit(fit);
       }}
       zkillboard={zkillboard}
     >
@@ -65,7 +68,7 @@ export function Fitting({ data, layout, skills, guide, onScale }: FittingProps) 
                 <Skills loginError={data.login.error} esiCharacters={data.characters} skillLink={data.skillLink} />,
                 skills,
               )}
-            {guide !== null && createPortal(<Guide />, guide)}
+            {guide !== null && createPortal(<Guide example={example} />, guide)}
             {data.linkError !== undefined && (
               <div className={styles.contents} style={scale}>
                 <LinkError error={data.linkError} />

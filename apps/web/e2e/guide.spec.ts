@@ -5,6 +5,13 @@ const RIFTER = "/?fit=esf1:CgUIARDLBA";
 const guideButton = (page: Page) => page.getByRole("button", { name: /^Guide/ });
 const panel = (page: Page) => page.getByRole("dialog", { name: "Guide", exact: true });
 const ring = (page: Page) => page.getByTestId("guide-ring");
+const dim = (page: Page) => page.getByTestId("guide-dim");
+const step = (page: Page, title: string) => page.getByRole("dialog", { name: title, exact: true });
+/** The user can use the page, and the tour is still there. */
+const expectWaits = async (page: Page, title: string) => {
+  await expect(dim(page)).toHaveCSS("pointer-events", "none");
+  await expect(step(page, title)).toBeVisible();
+};
 
 test("every guide points at something in the example fit", async ({ page }) => {
   test.setTimeout(120_000);
@@ -26,33 +33,57 @@ test("every guide points at something in the example fit", async ({ page }) => {
     const spotlight = page.getByRole("dialog", { name: title, exact: true });
     await expect(spotlight, title).toBeVisible();
     await expect(ring(page), title).toBeVisible();
-    await spotlight.getByRole("button", { name: "Back to the guide" }).click();
+    await spotlight.getByRole("button", { name: "All guides" }).click();
   }
   await expect(guideButton(page)).toHaveText("Guide");
 });
 
-test("the tour is offered once, and goes through its guides", async ({ page }) => {
+test("the tour is offered once, and goes through every guide without letting go of the page", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route("https://esi.evetech.net/**/markets/prices/**", (route) =>
+    route.fulfill({ json: [{ type_id: 587, average_price: 500_000, adjusted_price: 500_000 }] }),
+  );
   await page.goto("/");
   const news = page.getByRole("region", { name: "New: a guide to EVEShip.fit" });
   await news.getByRole("button", { name: "Take the tour" }).click({ timeout: 30_000 });
   await expect(news).toHaveCount(0);
+  await expect(step(page, "Pick a hull")).toBeVisible();
+  // It has to stay from step to step, or the page flashes.
+  await dim(page).evaluate((element) => element.setAttribute("data-first", ""));
 
-  for (const title of ["Pick a hull", "Strip the fitting", "Mutate a module or drone", "Damage profile"]) {
-    const step = page.getByRole("dialog", { name: title });
-    await expect(step).toBeVisible();
+  const count = Number((await page.getByText(/^1 of \d+$/).innerText()).split(" ").at(-1));
+  for (let index = 1; index <= count; index++) {
+    await expect(page.getByText(`${index} of ${count}`, { exact: true })).toBeVisible();
     await expect(ring(page)).toBeVisible();
-    if (title.startsWith("Mutate")) await expect(page.getByRole("menuitem", { name: "Mutate" })).toBeVisible();
-    await step.getByRole("button", { name: "Next" }).click();
+    await expect(dim(page)).toHaveAttribute("data-first", "");
+    if (index < count) await page.getByRole("button", { name: "Next", exact: true }).click();
   }
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  await page.getByRole("dialog", { name: "Import a fit" }).getByRole("button", { name: "Next" }).click();
-  await page.getByRole("dialog", { name: "Use your own skills" }).getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
   await expect(ring(page)).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Character" })).toBeHidden();
+  await expect(guideButton(page)).toHaveText("Guide");
 
   await page.reload();
   await expect(guideButton(page)).toBeVisible({ timeout: 30_000 });
   await expect(news).toHaveCount(0);
+});
+
+test("the tour goes back, skips to a group, and continues where it was", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Take the tour" }).click({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(step(page, "Import a fit")).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(step(page, "Pick a hull")).toBeVisible();
+  await page.getByRole("button", { name: "Go to Statistics" }).click();
+  await expect(step(page, "Damage profile")).toBeVisible();
+  await expect(ring(page)).toBeVisible();
+  await page.getByRole("button", { name: "End the tour" }).click();
+  await expect(ring(page)).toHaveCount(0);
+
+  await guideButton(page).click();
+  await panel(page).getByRole("button", { name: "Continue the tour" }).click();
+  await expect(step(page, "Find what fits in a slot")).toBeVisible();
 });
 
 test("Not now is remembered, and the guides stay new", async ({ page }) => {
@@ -102,15 +133,142 @@ test("a guide says so when the fit has nothing to point at", async ({ page }) =>
   await expect(page.getByRole("dialog", { name: "Mutate a module or drone" })).toHaveCount(0);
 });
 
-test("what a guide points at works while it shows", async ({ page }) => {
+test("the tour waits while the user tries what it points at", async ({ page }) => {
   await page.goto("/");
-  await guideButton(page).click({ timeout: 30_000 });
-  await panel(page)
-    .getByRole("button", { name: /^Mutate a module/ })
-    .click();
+  await showGuide(page, "Mutate a module or drone");
   await page.getByRole("menuitem", { name: "Mutate" }).click();
-  await expect(ring(page)).toHaveCount(0);
-  await expect(page.getByRole("region", { name: /^Mutate / })).toBeVisible();
+  const mutate = page.getByRole("region", { name: /^Mutate / });
+  await expect(mutate).toBeVisible();
+  await expectWaits(page, "Mutate a module or drone");
+
+  // Escape closes what the user opened, and only then the tour.
+  await page.keyboard.press("Escape");
+  await expect(mutate).toBeHidden();
+  await expectWaits(page, "Mutate a module or drone");
+
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(step(page, "Move to and from the cargo")).toBeVisible();
+  await expect(dim(page)).not.toHaveCSS("pointer-events", "none");
+  await page.keyboard.press("Escape");
+  await expect(dim(page)).toHaveCount(0);
+});
+
+test("a click next to what a guide points at lights up the page", async ({ page }) => {
+  await page.goto("/");
+  await showGuide(page, "Share a fit");
+  await expect(ring(page)).toBeVisible();
+  await page.mouse.click(5, 400);
+  await expectWaits(page, "Share a fit");
+});
+
+test("the example fit can be asked for, and the user's fit comes back", async ({ page }) => {
+  await page.goto(RIFTER);
+  await showGuide(page, "Mutate a module or drone");
+  await page.getByRole("button", { name: "Show it in an example fit" }).click();
+  await expect(page.getByText("Example Rifter", { exact: true })).toBeVisible();
+  await expect(ring(page)).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Mutate" })).toBeVisible();
+  await page.getByRole("button", { name: "End the tour" }).click();
+  await expect(page.getByText("Example Rifter", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Rifter", { exact: true })).toBeVisible();
+});
+
+test("the example comes back as it was, and the user's fit after it was renamed", async ({ page }) => {
+  await page.goto(RIFTER);
+  await showGuide(page, "Mutate a module or drone");
+  await page.getByRole("button", { name: "Show it in an example fit" }).click();
+  await page.getByRole("button", { name: "Go to Undo and share" }).click();
+  await page.getByRole("menuitem", { name: "Strip Fitting" }).click();
+  await page.getByRole("button", { name: "Go to Modules" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Show it in an example fit" }).click();
+  await expect(page.getByRole("button", { name: /^200mm AutoCannon II,/ }).first()).toBeVisible();
+
+  await page.mouse.click(5, 400);
+  await page.getByText("Example Rifter", { exact: true }).click();
+  const name = page.getByRole("textbox", { name: "Fit Name" });
+  await name.fill("Nothing");
+  await name.press("Escape");
+  await expectWaits(page, "Switch a module on, off or to overheat");
+  await page.getByText("Example Rifter", { exact: true }).click();
+  await name.fill("Renamed");
+  await name.press("Enter");
+  await expect(page.getByText("Renamed", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "End the tour" }).click();
+  await expect(page.getByText("Rifter", { exact: true })).toBeVisible();
+});
+
+test("asking for the example again keeps the fit that was opened last", async ({ page }) => {
+  await page.goto(RIFTER);
+  await showGuide(page, "Mutate a module or drone");
+  const ask = page.getByRole("button", { name: "Show it in an example fit" });
+  await ask.click();
+  await expect(ring(page)).toBeVisible();
+  await paste(page, "[Rifter, Pasted Rifter]\n");
+  await expect(page.getByText("Pasted Rifter", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await ask.click();
+  await expect(page.getByText("Example Rifter", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "End the tour" }).click();
+  await expect(page.getByText("Pasted Rifter", { exact: true })).toBeVisible();
+});
+
+test("the card shows next to what it points at from the start", async ({ page }) => {
+  await page.goto(RIFTER);
+  await guideButton(page).click({ timeout: 30_000 });
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    requestAnimationFrame(function look() {
+      const card = document.querySelector<HTMLElement>("[data-guide-card][data-placed]");
+      if (card) seen.push(Math.round(card.getBoundingClientRect().left));
+      requestAnimationFrame(look);
+    });
+  });
+  await panel(page)
+    .getByRole("button", { name: /^Price per item/ })
+    .click();
+  await expect(step(page, "Price per item")).toBeVisible();
+  await page.waitForTimeout(400);
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(new Set(seen).size).toBe(1);
+});
+
+test("a right-click makes the tour wait", async ({ page }) => {
+  await page.goto("/");
+  await showGuide(page, "Copy a module");
+  await expect(ring(page)).toBeVisible();
+  await page
+    .getByRole("button", { name: /^200mm AutoCannon II,/ })
+    .first()
+    .click({ button: "right" });
+  await expectWaits(page, "Copy a module");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expectWaits(page, "Copy a module");
+});
+
+test("a guide that is still looking stops when the user goes on", async ({ page }) => {
+  await page.route(/esi\.evetech\.net|zkillboard\.com/, (route) => route.abort());
+  await page.goto(RIFTER);
+  await showGuide(page, "Price per item");
+  await page.mouse.click(5, 400);
+  await page.getByRole("button", { name: /^Character/ }).click();
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("dialog", { name: "Character" })).toBeVisible();
+  await expectWaits(page, "Price per item");
+});
+
+test("a fit pasted over the example stays", async ({ page }) => {
+  await page.goto(RIFTER);
+  await showGuide(page, "Mutate a module or drone");
+  await page.getByRole("button", { name: "Show it in an example fit" }).click();
+  await expect(ring(page)).toBeVisible();
+  await paste(page, "[Rifter, Pasted Rifter]\nDamage Control II");
+  await page.getByRole("button", { name: "End the tour" }).click();
+  await expect(page.getByText("Pasted Rifter", { exact: true })).toBeVisible();
 });
 
 /** Pastes `text` as a user does, so on what has the focus. */
@@ -134,7 +292,7 @@ test("a fit can be pasted while the guide about that shows", async ({ page }) =>
   await expect(ring(page)).toBeVisible();
   await paste(page, "[Rifter, Pasted Rifter]\nDamage Control II");
   await expect(page.getByText("Pasted Rifter", { exact: true })).toBeVisible();
-  await expect(ring(page)).toHaveCount(0);
+  await expectWaits(page, "Import a fit");
 });
 
 test("Mutate points at a drone when no module can be mutated", async ({ page }) => {
