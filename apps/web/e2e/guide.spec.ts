@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const RIFTER = "/?fit=esf1:CgUIARDLBA";
 
@@ -131,7 +131,7 @@ test("only what the tour points at works, and a click elsewhere ends it", async 
   await expect(page.getByRole("region", { name: /^Mutate / })).toBeVisible();
   await expect(step(page, "Mutate a module or drone")).toBeVisible();
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(step(page, "Move to and from the cargo")).toBeVisible();
+  await expect(step(page, "Mutate an item in the cargo")).toBeVisible();
   await expect(page.getByRole("region", { name: /^Mutate / })).toHaveCount(0);
 
   await clickOutside(page);
@@ -209,6 +209,9 @@ test("the tour leaves the user's own window as it was", async ({ page }) => {
   await expect(browser.locator("[aria-pressed=true]")).not.toHaveCount(0);
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(step(page, "Try a module before you fit it")).toBeVisible();
+  await settled(page);
+  await page.getByRole("button", { name: "Back", exact: true }).last().click();
+  await expect(step(page, "Find what fits in a slot")).toBeVisible();
   await expect(browser.locator("[aria-pressed=true]")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(browser.getByRole("tab", { name: "Hulls & Fits" })).toHaveAttribute("aria-selected", "true");
@@ -400,3 +403,81 @@ test("the card does not slip away from under a press", async ({ page }) => {
   await page.mouse.up();
   await expect(step(page, "Use your own skills")).toBeVisible();
 });
+
+test("the first guide has no fit, and picks a hull", async ({ page }) => {
+  await page.goto("/");
+  await showGuide(page, "Pick a hull");
+  await settled(page);
+  const browser = page.getByRole("region", { name: "Item Browser" });
+  // Not the one of the user's own window, which is hidden.
+  const start = page.getByRole("region", { name: "Fitting Window" }).getByText(/^To start, drag a hull here/);
+  await expect(browser.getByRole("searchbox")).toHaveValue("Rifter");
+  await expect(start).toBeVisible();
+  await page.getByRole("menuitem", { name: "Simulate Ship" }).click();
+  await expect(page.getByRole("button", { name: "Empty High Slot" })).toHaveCount(3);
+  await expect(step(page, "Pick a hull")).toBeVisible();
+
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Example Rifter", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).last().click();
+  await expect(start).toBeVisible();
+  await settled(page);
+  await drag(page, browser.getByText("Rifter", { exact: true }), start);
+  await expect(page.getByRole("button", { name: "Empty High Slot" })).toHaveCount(3);
+  await expect(step(page, "Pick a hull")).toBeVisible();
+});
+
+test("modules for the empty slot are unfolded to try", async ({ page }) => {
+  await page.goto("/");
+  await showGuide(page, "Try a module before you fit it");
+  await settled(page);
+  const browser = page.getByRole("region", { name: "Item Browser" });
+  await expect(browser.getByRole("button", { name: "Low Slot", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(browser.getByRole("button", { name: "Gyrostabilizer II", exact: true })).toBeAttached();
+  await browser.getByRole("button", { name: "Overdrive Injector System II", exact: true }).dblclick();
+  await expect(page.getByRole("button", { name: /^Overdrive Injector System II,/ })).toBeVisible();
+  await expect(step(page, "Try a module before you fit it")).toBeVisible();
+});
+
+test("a module can be copied during its guide", async ({ page }) => {
+  await page.goto("/");
+  await showGuide(page, "Copy a module");
+  await settled(page);
+  const guns = page.getByRole("button", { name: /^200mm AutoCannon II,/ });
+  await expect(guns).toHaveCount(2);
+  await page.keyboard.down("Control");
+  await drag(page, guns.last(), page.getByRole("button", { name: "Empty High Slot" }));
+  await page.keyboard.up("Control");
+  await expect(guns).toHaveCount(3);
+  await expect(step(page, "Copy a module")).toBeVisible();
+});
+
+for (const [title, item] of [
+  ["Compare variations", "Show Info"],
+  ["Mutate a module or drone", "Mutate"],
+  ["Mutate an item in the cargo", "Mutate"],
+] as const)
+  test(`the card stays where it is: ${title}`, async ({ page }) => {
+    await page.goto("/");
+    await showGuide(page, title);
+    await settled(page);
+    const before = await step(page, title).boundingBox();
+    await page.getByRole("menuitem", { name: item, exact: true }).click();
+    await expect(page.getByRole("region", { name: /^(Info on|Mutate) / })).toBeVisible();
+    if (item === "Show Info") await page.getByRole("tab", { name: "Variations" }).click();
+    await page.waitForTimeout(500);
+    expect(await step(page, title).boundingBox()).toEqual(before);
+  });
+
+/** Drags as slowly as a user does; `dragTo` lets go before the page shows what the drop would do. */
+async function drag(page: Page, from: Locator, to: Locator) {
+  const [a, b] = [(await from.boundingBox())!, (await to.boundingBox())!];
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 8 });
+  await page.waitForTimeout(200);
+  await page.mouse.move(x + 2, y + 1);
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+}

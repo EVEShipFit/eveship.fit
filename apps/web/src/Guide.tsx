@@ -7,7 +7,7 @@ import app from "./App.module.css";
 import styles from "./Guide.module.css";
 import { keepAnnounced, keepSeen, keptAnnounced, keptSeen } from "./guide-seen";
 import { createExampleFit, type ExampleFit } from "./example-fit";
-import { guides, MARK, type Guide as GuideEntry, type Target } from "./guides";
+import { guides, tidy, type Guide as GuideEntry, type Target } from "./guides";
 import { GuideIcon } from "./icons";
 import { Spotlight } from "./Spotlight";
 
@@ -74,8 +74,9 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
     announce();
     tidy();
     example.current ??= createExampleFit(engine);
-    example.current.reset();
-    onFit(example.current.store);
+    const { store, reset } = example.current;
+    reset();
+    onFit(guide.withoutFit ? engine.createFit() : store);
     see([guide.id]);
     setShown({ guides: list, index, target: undefined });
     after(async (signal) => {
@@ -83,7 +84,7 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
       await new Promise((resolve) => setTimeout(resolve, 50));
       if (signal.aborted) return;
       tidy();
-      const target = await guide.find(signal).catch((error: unknown) => {
+      const target = await guide.find(signal, reset).catch((error: unknown) => {
         console.error(error);
         return undefined;
       });
@@ -259,12 +260,6 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
         )}
     </>
   );
-}
-
-/** Closes what a guide opened, and all else that is over the page. */
-function tidy() {
-  for (const marked of document.querySelectorAll(`[${MARK}]`)) marked.removeAttribute(MARK);
-  for (const open of document.querySelectorAll<HTMLElement>(":popover-open:not([data-guide-card])")) open.hidePopover();
 }
 
 /** A card under the Guide button, that leaves the page as it is. */

@@ -82,6 +82,8 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
   /** While the mouse is down on the card, it stays where it is, or the click would be lost. */
   const held = useRef(false);
   const toRaise = useRef(false);
+  /** From the press on what can be dragged until it is let go. */
+  const dragging = useRef(false);
   /** What had the focus last on the card, as opening things takes it. */
   const focused = useRef<HTMLElement>(null);
 
@@ -112,7 +114,7 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
 
     // What the user did can take the target away, such as moving it to the cargo; the light then stays.
     const goal = target === null ? undefined : (lightOn(target.elements) ?? last.light);
-    const also = target?.also && lightOn([target.also]);
+    const also = target?.also && lightOn([target.also()]);
     const open = openPopovers();
     const menus = open.map((each) => each.getBoundingClientRect());
     const { offsetWidth: width, offsetHeight: height } = card.current!;
@@ -138,7 +140,7 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
     // Not for the tooltips that come and go under the mouse.
     const blocking = open.flatMap((each, at) => (each.getAttribute("popover") === "hint" ? [] : [menus[at]!]));
     if (stays && last.spot !== undefined && !inTheWay(last.spot, width, height, blocking)) return;
-    const spot = place(goal, also, menus, width, height);
+    const spot = place(goal, also, menus, target?.room ?? [], width, height);
     if (spot.left === last.spot?.left && spot.top === last.spot.top) return;
     if (last.spot !== undefined && !still) {
       last.moved = now;
@@ -158,7 +160,7 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
     const live = guide.live === undefined ? null : at.closest(guide.live);
     if (live !== null && target?.elements.some((element) => element.contains(live))) return "works";
     if (target?.elements.some((element) => element.contains(at))) return "shown";
-    return target?.also?.contains(at) || isLit(at, drawn.current.light) ? "shown" : "outside";
+    return target?.also?.()?.contains(at) || isLit(at, drawn.current.light) ? "shown" : "outside";
   };
 
   const hold = useEffectEvent(() => {
@@ -167,7 +169,12 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
     const { translate } = getComputedStyle(card.current!);
     if (drawn.current.spot !== undefined) card.current!.style.translate = translate;
   });
-  const release = useEffectEvent(() => {
+  const release = useEffectEvent((type: string) => {
+    // A drag cancels the press.
+    if (dragging.current && type !== "pointercancel") {
+      dragging.current = false;
+      main.current?.focus({ preventScroll: true });
+    }
     const { spot } = drawn.current;
     if (!held.current) return;
     held.current = false;
@@ -180,12 +187,21 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
     // Not what the guide does itself, to open things.
     if (!event.isTrusted) return;
     const zone = zoneOf(event.target);
+    // A drag also needs the press that starts it.
+    const drags =
+      guide.drags === true &&
+      ["pointerdown", "mousedown", "dragstart"].includes(event.type) &&
+      target?.elements.some((element) => element.contains(event.target as Node)) === true;
     if (event.type === "pointerdown") {
       pressed.current = { zone, popovers: openPopovers().length };
       if (zone === "card") hold();
+      dragging.current = drags;
     }
     const onPage = event.target instanceof Element && event.target.closest(":popover-open, dialog:modal") === null;
-    const passes = zone === "works" && !(onPage && (event.type === "contextmenu" || event.type === "dragstart"));
+    // What the guide opened is then in the way.
+    if (drags && event.type === "dragstart") for (const open of openPopovers()) open.hidePopover();
+    const passes =
+      drags || (zone === "works" && !(onPage && (event.type === "contextmenu" || event.type === "dragstart")));
     if (zone !== "card" && !passes) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -210,7 +226,8 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
   const onFocus = useEffectEvent((event: FocusEvent) => {
     const zone = zoneOf(event.target);
     if (zone === "card") focused.current = event.target as HTMLElement;
-    if (looking) return;
+    // Taking the focus stops a drag before it starts.
+    if (looking || dragging.current) return;
     if (zone === "shown" || zone === "outside") main.current?.focus({ preventScroll: true });
   });
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -227,7 +244,8 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
     const options = { capture: true, signal: listening.signal };
     for (const type of ["pointerdown", "mousedown", "click", "dblclick", "contextmenu", "dragstart"])
       window.addEventListener(type, (event) => onPointer(event), options);
-    for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, () => release(), options);
+    for (const type of ["pointerup", "pointercancel", "dragend", "drop"])
+      window.addEventListener(type, () => release(type), options);
     window.addEventListener("paste", (event) => onPasted(event), options);
     window.addEventListener("focusin", (event) => onFocus(event), options);
     window.addEventListener("keydown", (event) => onKeyDown(event), options);
@@ -331,7 +349,7 @@ function Chapters({ guides, index, onShow }: Pick<SpotlightProps, "guides" | "in
 }
 
 /** All but the card. */
-const openPopovers = () => [...document.querySelectorAll(":popover-open:not([data-guide-card])")];
+const openPopovers = () => [...document.querySelectorAll<HTMLElement>(":popover-open:not([data-guide-card])")];
 
 const eased = (part: number) => 1 - (1 - part) ** 3;
 
@@ -424,21 +442,24 @@ function place(
   light: Box | undefined,
   also: Box | undefined,
   menus: readonly Box[],
+  room: readonly Box[],
   width: number,
   height: number,
 ): Spot {
   const lit = light ? [light] : [];
   const spots: Spot[] = [];
+  if (room.length > 0) spots.push(...beside(around([...lit, ...menus, ...room]), width, height));
   if (lit.length + menus.length > 0) spots.push(...beside(around([...lit, ...menus]), width, height));
   if (light !== undefined) spots.push(...beside(light, width, height));
   if (menus.length > 0) spots.push(...beside(around(menus), width, height));
+  if (room.length > 0) spots.push(...beside(around(room), width, height));
   if (spots.length === 0) return { left: (innerWidth - width) / 2, top: (innerHeight - height) / 2 };
 
   /** A menu is worse to cover than the target, and that is worse than where the user sees what it does. */
   const covers = (spot: Spot) => {
     const box = boxAt(spot, width, height);
     const all = (boxes: readonly Box[]) => boxes.reduce((sum, each) => sum + overlap(box, each), 0);
-    return 100 * all(menus) + 10 * all(lit) + all(also ? [also] : []);
+    return 100 * all(menus) + 10 * all(lit) + 5 * all(room) + all(also ? [also] : []);
   };
   let best = spots[0]!;
   for (const spot of spots) if (covers(spot) < covers(best)) best = spot;

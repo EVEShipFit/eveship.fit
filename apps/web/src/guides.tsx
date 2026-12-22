@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 export interface Target {
   /** Lit up as one. */
   elements: readonly Element[];
-  /** Lit up as well: where the user sees what the first does. */
-  also?: Element | undefined;
+  /** Lit up as well: where the user sees what the first does. Looked up again and again, as that can replace it. */
+  also?: () => Element | undefined;
+  /** Where something opens once the user does what the guide says; the card stays out of there from the start. */
+  room?: readonly DOMRect[];
 }
 
 export interface Guide {
@@ -20,16 +22,21 @@ export interface Guide {
   words: string;
   /** What can be used during the tour of what it points at, as a CSS selector; without one, only what is marked can. */
   live?: string;
+  /** What it points at can be dragged during the tour. */
+  drags?: boolean;
+  /** Shows without a fit, instead of with the example fit. */
+  withoutFit?: boolean;
   /** What to say when `find` finds nothing. */
   missing?: string;
   /**
    * Brings what the guide is about into view, opening what it is in. The tour shows the example fit, so this can look
-   * for what that has. `signal` is aborted when the user goes on before it is found.
+   * for what that has. `signal` is aborted when the user goes on before it is found; `reset` takes back what was done to
+   * the example fit.
    */
-  find: (signal: AbortSignal) => Promise<Target | undefined>;
+  find: (signal: AbortSignal, reset: () => void) => Promise<Target | undefined>;
 }
 
-/** In the example fit three times, with a charge: so one to switch on, and to copy. */
+/** In the example fit twice, with a charge, and next to an empty slot: so one to switch on, and to copy. */
 const GUN = "200mm AutoCannon II";
 
 /** Marks what to pick in an open menu, which then works; see Guide.module.css. */
@@ -48,12 +55,20 @@ export const guides: readonly Guide[] = [
     where: "Right-click a hull in the item browser",
     text: (
       <>
-        Find a hull under <b>Hulls & Fits</b>, right-click it and pick <b>Simulate Ship</b>. Dragging it to the wheel
-        works too.
+        Search for a hull under <b>Hulls & Fits</b>, right-click it and pick <b>Simulate Ship</b>. Dragging it to the
+        wheel works too.
       </>
     ),
     words: "ship start new simulate",
-    find: async (signal) => only(await browserTab(signal, "Hulls & Fits")),
+    drags: true,
+    withoutFit: true,
+    find: async (signal) => {
+      const browser = await browserTab(signal, "Hulls & Fits");
+      await searchFor(browser, "Rifter");
+      const race = await unfold(signal, browser, ["Frigate", "Minmatar"]);
+      const hull = await waitFor(signal, () => rowIn(race, "Rifter"));
+      return only(await openMenu(signal, hull, "Simulate Ship"), wheel);
+    },
   },
   {
     id: "import-fit",
@@ -87,7 +102,7 @@ export const guides: readonly Guide[] = [
     live: "*",
     find: async (signal) => {
       const browser = await modulesTab(signal);
-      return only(await waitFor(signal, () => find('[role="button"][aria-label="Empty Low Slot"]')), browser);
+      return only(await waitFor(signal, () => find('[role="button"][aria-label="Empty Low Slot"]')), () => browser);
     },
   },
   {
@@ -95,10 +110,20 @@ export const guides: readonly Guide[] = [
     group: "Modules",
     title: "Try a module before you fit it",
     where: "Hover it in the item browser",
-    text: "Hover a module in the item browser to see what it would do to your fit. Double-click it to fit it.",
+    text: "These modules fit in the empty low slot. Hover one to see what it would do to your fit, and double-click it to fit it.",
     words: "preview compare add",
     live: '[role="tabpanel"]',
-    find: async (signal) => only(await modulesTab(signal), await statistics(signal)),
+    find: async (signal) => {
+      const browser = await modulesTab(signal);
+      press(findIn(browser, 'button[aria-label="Low Slot"]'));
+      await drawn();
+      // Some that show well in the statistics.
+      const speed = await unfold(signal, browser, ["Propulsion", "Propulsion Upgrades", "Overdrives"]);
+      await unfold(signal, browser, ["Turrets & Launchers", "Weapon Upgrades", "Gyrostabilizers"]);
+      scrollListTo(speed?.parentElement?.closest("li"));
+      const also = await statistics(signal);
+      return only(browser, () => also);
+    },
   },
   {
     id: "module-state",
@@ -108,44 +133,35 @@ export const guides: readonly Guide[] = [
     text: "Click a module to go to its next state: offline, online, active, overheated. Shift-click goes back.",
     words: "overload heat activate offline online state",
     live: "*",
-    find: async (signal) => only(await module(signal, GUN)),
+    find: async (signal) => {
+      const gun = await module(signal, GUN);
+      gun?.scrollIntoView({ block: "center" });
+      return gun && { elements: [gun], room: await roomForTooltip(gun) };
+    },
   },
   {
     id: "copy-module",
     group: "Modules",
     title: "Copy a module",
     where: "Drag it with Ctrl held",
-    text: "Drag a module to another slot with Ctrl held (⌥ on a Mac) to copy it, with its charge.",
+    text: "Hold Ctrl (⌥ on a Mac) and drag a module to another slot to copy it, with its charge.",
     words: "duplicate drag",
-    find: async (signal) => only(await module(signal, GUN)),
-  },
-  {
-    id: "variations",
-    group: "Modules",
-    title: "Compare variations",
-    where: "Right-click a module, Show Info, Variations",
-    text: (
-      <>
-        Right-click a module, pick <b>Show Info</b> and then <b>Variations</b>. Hover one to see what it changes, and
-        double-click it to fit it instead.
-      </>
-    ),
-    words: "meta faction tech alternatives replace",
-    find: async (signal) => only(await openMenu(signal, await module(signal, "Damage Control II"), "Show Info")),
-  },
-  {
-    id: "mutate",
-    group: "Modules",
-    title: "Mutate a module or drone",
-    where: "Right-click it, pick Mutate",
-    text: (
-      <>
-        Right-click a module, or a drone in the drone bay, and pick <b>Mutate</b>. Then choose a mutaplasmid and set
-        each attribute.
-      </>
-    ),
-    words: "mutation mutaplasmid abyssal roll",
-    find: async (signal) => only(await openMenu(signal, await module(signal, "Warp Scrambler II"), "Mutate")),
+    drags: true,
+    find: async (signal) => {
+      const empty = await waitFor(signal, () => find('[role="button"][aria-label="Empty High Slot"]'));
+      const guns = findAll(`section[aria-label="Fitting"] [aria-label^="${GUN}, "]`);
+      empty?.scrollIntoView({ block: "center" });
+      // The slots, as what is in them changes.
+      const slots = [guns.at(-1), empty].flatMap((each) => each?.parentElement ?? []);
+      const [gun, copy] = slots.map((slot) => slot.getBoundingClientRect());
+      if (gun === undefined || copy === undefined) return undefined;
+      const room = await roomForTooltip(guns.at(-1)!);
+      // The copy has one too.
+      const next = room.map(
+        ({ x, y, width, height }) => new DOMRect(x + copy.x - gun.x, y + copy.y - gun.y, width, height),
+      );
+      return { elements: slots, room: [...room, ...next] };
+    },
   },
   {
     id: "move-to-cargo",
@@ -162,6 +178,36 @@ export const guides: readonly Guide[] = [
     find: async (signal) => only(await openMenu(signal, await module(signal, "Gyrostabilizer II"), "Move to Cargo")),
   },
   {
+    id: "variations",
+    group: "Modules",
+    title: "Compare variations",
+    where: "Right-click a module, Show Info, Variations",
+    text: (
+      <>
+        Right-click a module, pick <b>Show Info</b> and then <b>Variations</b>. Hover one to see what it changes, and
+        double-click it to fit it instead.
+      </>
+    ),
+    words: "meta faction tech alternatives replace",
+    find: (signal, reset) =>
+      withRoom(signal, reset, async () => openMenu(signal, await module(signal, "Damage Control II"), "Show Info")),
+  },
+  {
+    id: "mutate",
+    group: "Modules",
+    title: "Mutate a module or drone",
+    where: "Right-click it, pick Mutate",
+    text: (
+      <>
+        Right-click a module, or a drone in the drone bay, and pick <b>Mutate</b>. Then choose a mutaplasmid and set
+        each attribute.
+      </>
+    ),
+    words: "mutation mutaplasmid abyssal roll",
+    find: (signal, reset) =>
+      withRoom(signal, reset, async () => openMenu(signal, await module(signal, "Warp Scrambler II"), "Mutate")),
+  },
+  {
     id: "mutate-cargo",
     group: "Modules",
     title: "Mutate an item in the cargo",
@@ -172,17 +218,18 @@ export const guides: readonly Guide[] = [
       </>
     ),
     words: "mutation mutaplasmid abyssal roll",
-    find: async (signal) => {
-      const button = await waitFor(signal, () => find('button[aria-label="Cargo Hold"]'));
-      button?.scrollIntoView({ block: "center" });
-      const list = button && openPopover(button);
-      const item = await waitFor(
-        signal,
-        () => list?.querySelector('button[aria-label="Remove Stasis Webifier II"]')?.closest("li") ?? undefined,
-      );
-      await openMenu(signal, item, "Mutate");
-      return only(button);
-    },
+    find: (signal, reset) =>
+      withRoom(signal, reset, async () => {
+        const button = await waitFor(signal, () => find('button[aria-label="Cargo Hold"]'));
+        button?.scrollIntoView({ block: "center" });
+        const list = button && openPopover(button);
+        const item = await waitFor(
+          signal,
+          () => list?.querySelector('button[aria-label="Remove Stasis Webifier II"]')?.closest("li") ?? undefined,
+        );
+        await openMenu(signal, item, "Mutate");
+        return button;
+      }),
   },
   {
     id: "damage-profile",
@@ -281,7 +328,7 @@ export const guides: readonly Guide[] = [
     live: "*",
     find: async (signal) => {
       const also = await statistics(signal);
-      return only(await waitFor(signal, () => find('[aria-label="Simulation History"]')), also);
+      return only(await waitFor(signal, () => find('[aria-label="Simulation History"]')), () => also);
     },
   },
   {
@@ -318,13 +365,56 @@ function isShown(element: Element): boolean {
   return width > 0 && height > 0 && element.checkVisibility() && element.closest("[inert]") === null;
 }
 
+/** The wheel, when all of it is on the screen. */
+function wheel(): Element | undefined {
+  const shown = find('section[aria-label="Fitting"]');
+  const top = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+  const box = shown?.getBoundingClientRect();
+  return box && box.top >= top && box.bottom <= innerHeight ? shown : undefined;
+}
+
+function findAll(selector: string, scope: ParentNode = document): HTMLElement[] {
+  return [...scope.querySelectorAll<HTMLElement>(selector)].filter(isShown);
+}
+
 function find(selector: string): HTMLElement | undefined {
-  return [...document.querySelectorAll<HTMLElement>(selector)].find(isShown);
+  return findAll(selector)[0];
+}
+
+function findIn(scope: ParentNode | undefined, selector: string): HTMLElement | undefined {
+  return scope && findAll(selector, scope)[0];
+}
+
+/** Lets React draw what was just done. */
+const drawn = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+/** Closes what a guide opened, and all else that is over the page. */
+export function tidy() {
+  for (const marked of document.querySelectorAll(`[${MARK}]`)) marked.removeAttribute(MARK);
+  for (const open of document.querySelectorAll<HTMLElement>(":popover-open:not([data-guide-card])")) open.hidePopover();
 }
 
 /** What a guide that points at one element gives. */
-function only(element: Element | undefined, also?: Element): Target | undefined {
+function only(element: Element | undefined, also?: Target["also"]): Target | undefined {
   return element && { elements: [element], also };
+}
+
+const openTooltips = () => [...document.querySelectorAll<HTMLElement>('[popover="hint"]:popover-open')];
+
+/** Clicks a button that has a tooltip, without that. */
+function press(button: HTMLElement | undefined) {
+  button?.click();
+  for (const tooltip of openTooltips()) tooltip.hidePopover();
+}
+
+/** Where the tooltip of `element` goes, which the user sees when using it; shows it out of sight, as the guide is still looking. */
+async function roomForTooltip(element: Element): Promise<DOMRect[]> {
+  hover(element);
+  await drawn();
+  const tooltips = openTooltips();
+  const room = tooltips.map((tooltip) => tooltip.getBoundingClientRect());
+  for (const tooltip of tooltips) tooltip.hidePopover();
+  return room;
 }
 
 /** What `look` finds, once React has drawn it; undefined when it takes too long, or the user went on. */
@@ -350,12 +440,56 @@ async function browserTab(signal: AbortSignal, name: string): Promise<Element | 
   return browser;
 }
 
-/** The modules, without the filters that an earlier guide left on. */
+/** The modules, without what an earlier guide left: a filter, a search or what it unfolded. */
 async function modulesTab(signal: AbortSignal): Promise<Element | undefined> {
   const browser = await browserTab(signal, "Modules");
-  const pressed = browser?.querySelectorAll<HTMLElement>('[role="tabpanel"] [aria-pressed="true"]') ?? [];
-  for (const filter of pressed) if (isShown(filter)) filter.click();
+  if (browser === undefined) return undefined;
+  await waitFor(signal, () => find('ul[aria-label="Modules"]'));
+  for (const filter of findAll('[role="tabpanel"] [aria-pressed="true"]', browser)) press(filter);
+  press(findIn(browser, 'button[aria-label="Collapse All Groups"]'));
+  await searchFor(browser, "");
   return browser;
+}
+
+/** Types `text` in the search field of the tab that shows. */
+async function searchFor(browser: Element | undefined, text: string) {
+  const field = findIn(browser, 'input[type="search"]') as HTMLInputElement | undefined;
+  if (field !== undefined && field.value !== text) {
+    // React only sees a value that is set past its own setter.
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, text);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  await drawn();
+}
+
+/** The row of a group in the item browser, without how many it has. */
+function rowIn(scope: ParentNode | undefined, name: string): HTMLElement | undefined {
+  return (scope ? findAll('[role="button"][aria-expanded]', scope) : []).find((row) =>
+    [...row.querySelectorAll("span")].some((span) => span.textContent.replace(/ \[\d+\]$/, "") === name),
+  );
+}
+
+/** Scrolls the list of the item browser, and not the page, to have `group` at its top. */
+function scrollListTo(group: Element | null | undefined) {
+  let list = group?.parentElement;
+  while (list && list.scrollHeight <= list.clientHeight) list = list.parentElement;
+  if (!group || !list?.closest('[role="tabpanel"]')) return;
+  list.scrollTop += group.getBoundingClientRect().top - list.getBoundingClientRect().top;
+}
+
+/** Opens a group in the item browser, by the names of the groups it is in; gives the group with all in it. */
+async function unfold(
+  signal: AbortSignal,
+  browser: Element | undefined,
+  path: readonly string[],
+): Promise<Element | undefined> {
+  let group = browser;
+  for (const name of path) {
+    const row = await waitFor(signal, () => rowIn(group, name));
+    if (row?.getAttribute("aria-expanded") === "false") row.click();
+    group = row?.closest("li") ?? undefined;
+  }
+  return group;
 }
 
 function statistics(signal: AbortSignal): Promise<Element | undefined> {
@@ -403,6 +537,38 @@ async function openMenu(
   const item = await waitFor(signal, () => find(`[role="menu"]:popover-open [data-label="${label}"]`));
   item?.setAttribute(MARK, "");
   return item && element;
+}
+
+/**
+ * What a guide that has `open` open a menu gives, with room for what picking the marked item shows: it does that once,
+ * out of sight as the guide is still looking, so the card is already out of its way.
+ */
+async function withRoom(
+  signal: AbortSignal,
+  reset: () => void,
+  open: () => Promise<Element | undefined>,
+): Promise<Target | undefined> {
+  await open();
+  if (signal.aborted) return undefined;
+  document.querySelector<HTMLElement>(`[${MARK}]`)?.click();
+  const card = await waitFor(signal, () => find('section[popover="auto"]:popover-open'));
+  const room: DOMRect[] = [];
+  if (card !== undefined) {
+    await drawn();
+    room.push(card.getBoundingClientRect());
+    const tabs = findAll('[role="tab"]', card);
+    if (tabs.length > 1) {
+      tabs.at(-1)!.click();
+      await drawn();
+      room.push(card.getBoundingClientRect());
+    }
+  }
+  tidy();
+  if (signal.aborted) return undefined;
+  reset();
+  await drawn();
+  const element = await open();
+  return element && { elements: [element], room };
 }
 
 /** Opens the popover of `button`. */

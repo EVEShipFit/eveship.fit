@@ -1,6 +1,9 @@
 import type { Engine, FitStore } from "@eveshipfit/fitting";
 
-/** Has an empty slot, and what can be mutated on the wheel and in the cargo; the guides look for these by name. */
+/**
+ * Has an empty low slot, an empty high slot next to a gun, and what can be mutated on the wheel and in the cargo; the
+ * guides look for these by name.
+ */
 const EXAMPLE = `[Rifter, Example Rifter]
 Damage Control II
 Gyrostabilizer II
@@ -10,7 +13,6 @@ Small Armor Repairer II
 Warp Scrambler II
 Stasis Webifier I
 
-200mm AutoCannon II, Republic Fleet EMP S
 200mm AutoCannon II, Republic Fleet EMP S
 200mm AutoCannon II, Republic Fleet EMP S
 
@@ -29,14 +31,18 @@ export interface ExampleFit {
 
 export function createExampleFit(engine: Engine): ExampleFit {
   const fit = engine.loadText(EXAMPLE);
-  const store = engine.createFit({ ...fit, items: [] });
-  // Some steps, for the guide about the history.
-  const racks: string[] = [];
-  for (const rack of ["high", "medium", "low"]) {
-    racks.push(rack);
-    store.replace({ ...fit, items: fit.items.filter((item) => racks.includes(item.slot.type)) });
-  }
-  const reset = () => store.replace(fit);
+  const store = engine.createFit();
+  const reset = () => {
+    store.replace({ ...fit, items: [] });
+    store.clearHistory();
+    // Some steps, for the guide about the history.
+    const racks: string[] = [];
+    for (const rack of ["high", "medium", "low"]) {
+      racks.push(rack);
+      store.replace({ ...fit, items: fit.items.filter((item) => racks.includes(item.slot.type)) });
+    }
+    store.replace(fit);
+  };
   reset();
   return { store, reset };
 }
