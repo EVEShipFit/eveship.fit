@@ -1,12 +1,11 @@
-import { canMutate, type BaySlotType, type Engine, type Fit, type FitStore } from "@eveshipfit/fitting";
 import type { ReactNode } from "react";
 
-/** What a guide looks in to find what it points at. */
-export interface GuidePage {
-  engine: Engine;
-  store: FitStore;
-  /** Aborted when the user goes on before it is found. */
-  signal: AbortSignal;
+/** What a guide points at. */
+export interface Target {
+  /** Lit up as one. */
+  elements: readonly Element[];
+  /** Lit up as well: where the user sees what the first does. */
+  also?: Element | undefined;
 }
 
 export interface Guide {
@@ -19,43 +18,22 @@ export interface Guide {
   text: ReactNode;
   /** What else people search for. */
   words: string;
-  /** Works by hovering, and what that does shows elsewhere on the page: so hovering lights up the page. */
-  hover?: boolean;
-  /** Needs no fit; the others load an example while there is none. */
-  withoutFit?: boolean;
-  /** What to say when `find` finds nothing in this fit. */
+  /** What can be used during the tour of what it points at, as a CSS selector; without one, only what is marked can. */
+  live?: string;
+  /** What to say when `find` finds nothing. */
   missing?: string;
-  /** What is missing is not in the fit, so the example fit does not have it either. */
-  noExample?: boolean;
-  /** Brings what the guide is about into view, opening what it is in; undefined when this fit has none. */
-  find: (page: GuidePage) => Promise<Element | undefined>;
+  /**
+   * Brings what the guide is about into view, opening what it is in. The tour shows the example fit, so this can look
+   * for what that has. `signal` is aborted when the user goes on before it is found.
+   */
+  find: (signal: AbortSignal) => Promise<Target | undefined>;
 }
 
-/** Marks what to pick in an open menu; see Guide.module.css. */
+/** In the example fit three times, with a charge: so one to switch on, and to copy. */
+const GUN = "200mm AutoCannon II";
+
+/** Marks what to pick in an open menu, which then works; see Guide.module.css. */
 export const MARK = "data-guide-mark";
-
-/**
- * Shown by the guides while there is no fit, or when asked for. Has an empty slot, and what can be mutated on the wheel
- * and in the cargo.
- */
-export const EXAMPLE_FIT = `[Rifter, Example Rifter]
-Damage Control II
-Gyrostabilizer II
-Small Armor Repairer II
-
-1MN Afterburner II
-Warp Scrambler II
-Stasis Webifier I
-
-200mm AutoCannon II, Republic Fleet EMP S
-200mm AutoCannon II, Republic Fleet EMP S
-200mm AutoCannon II, Republic Fleet EMP S
-
-Small Projectile Burst Aerator I
-
-
-Stasis Webifier II x1
-Nanite Repair Paste x30`;
 
 /**
  * Every guide, in the order of the Guide and its tour: as one makes a fit, and logging in last, as that leaves the page.
@@ -75,8 +53,7 @@ export const guides: readonly Guide[] = [
       </>
     ),
     words: "ship start new simulate",
-    withoutFit: true,
-    find: (page) => browserTab(page, "Hulls & Fits"),
+    find: async (signal) => only(await browserTab(signal, "Hulls & Fits")),
   },
   {
     id: "import-fit",
@@ -89,12 +66,13 @@ export const guides: readonly Guide[] = [
       </>
     ),
     words: "eft paste clipboard load zkillboard esi",
-    withoutFit: true,
-    find: (page) => {
+    find: async (signal) => {
       openPanel("Item Browser");
-      return waitFor(page, () =>
-        [...document.querySelectorAll<HTMLElement>('section[aria-label="Item Browser"] button')].find(
-          (button) => button.textContent === "Import…" && isShown(button),
+      return only(
+        await waitFor(signal, () =>
+          [...document.querySelectorAll<HTMLElement>('section[aria-label="Item Browser"] button')].find(
+            (button) => button.textContent === "Import…" && isShown(button),
+          ),
         ),
       );
     },
@@ -106,11 +84,11 @@ export const guides: readonly Guide[] = [
     where: "Click an empty slot",
     text: "Click an empty slot, and the item browser shows only what fits in it.",
     words: "filter search empty high mid low rig",
-    missing: "It works once the fit has an empty slot.",
-    find: async () =>
-      ["High", "Mid", "Low", "Rig"]
-        .map((rack) => find(`[role="button"][aria-label="Empty ${rack} Slot"]`))
-        .find((slot) => slot !== undefined),
+    live: "*",
+    find: async (signal) => {
+      const browser = await modulesTab(signal);
+      return only(await waitFor(signal, () => find('[role="button"][aria-label="Empty Low Slot"]')), browser);
+    },
   },
   {
     id: "preview-module",
@@ -119,8 +97,8 @@ export const guides: readonly Guide[] = [
     where: "Hover it in the item browser",
     text: "Hover a module in the item browser to see what it would do to your fit. Double-click it to fit it.",
     words: "preview compare add",
-    hover: true,
-    find: (page) => browserTab(page, "Modules"),
+    live: '[role="tabpanel"]',
+    find: async (signal) => only(await modulesTab(signal), await statistics(signal)),
   },
   {
     id: "module-state",
@@ -129,8 +107,8 @@ export const guides: readonly Guide[] = [
     where: "Click it on the wheel",
     text: "Click a module to go to its next state: offline, online, active, overheated. Shift-click goes back.",
     words: "overload heat activate offline online state",
-    missing: "It works once a module is fitted.",
-    find: async (page) => findCharged(page) ?? findModule(page),
+    live: "*",
+    find: async (signal) => only(await module(signal, GUN)),
   },
   {
     id: "copy-module",
@@ -139,8 +117,7 @@ export const guides: readonly Guide[] = [
     where: "Drag it with Ctrl held",
     text: "Drag a module to another slot with Ctrl held (⌥ on a Mac) to copy it, with its charge.",
     words: "duplicate drag",
-    missing: "It works once a module is fitted.",
-    find: async (page) => findCharged(page) ?? findModule(page),
+    find: async (signal) => only(await module(signal, GUN)),
   },
   {
     id: "variations",
@@ -154,11 +131,7 @@ export const guides: readonly Guide[] = [
       </>
     ),
     words: "meta faction tech alternatives replace",
-    missing: "It shows once a module is fitted.",
-    find: async (page) => {
-      const module = findModule(page);
-      return module && (await openMenu(page, module, "Show Info"));
-    },
+    find: async (signal) => only(await openMenu(signal, await module(signal, "Damage Control II"), "Show Info")),
   },
   {
     id: "mutate",
@@ -172,11 +145,7 @@ export const guides: readonly Guide[] = [
       </>
     ),
     words: "mutation mutaplasmid abyssal roll",
-    missing: "It shows on what a mutaplasmid works on, such as a Warp Scrambler II. This fit has none.",
-    find: async (page) => {
-      const module = findModule(page, (item) => isMutable(page.engine, item));
-      return module ? openMenu(page, module, "Mutate") : openBayMenu(page, "drone_bay", "Drone Bay");
-    },
+    find: async (signal) => only(await openMenu(signal, await module(signal, "Warp Scrambler II"), "Mutate")),
   },
   {
     id: "move-to-cargo",
@@ -190,11 +159,7 @@ export const guides: readonly Guide[] = [
       </>
     ),
     words: "swap refit unfit hold",
-    missing: "It shows once a module is fitted.",
-    find: async (page) => {
-      const module = findModule(page);
-      return module && (await openMenu(page, module, "Move to Cargo"));
-    },
+    find: async (signal) => only(await openMenu(signal, await module(signal, "Gyrostabilizer II"), "Move to Cargo")),
   },
   {
     id: "mutate-cargo",
@@ -207,26 +172,38 @@ export const guides: readonly Guide[] = [
       </>
     ),
     words: "mutation mutaplasmid abyssal roll",
-    missing: "It shows once the cargo has an item that a mutaplasmid works on.",
-    find: (page) => openBayMenu(page, "cargo", "Cargo Hold"),
+    find: async (signal) => {
+      const button = await waitFor(signal, () => find('button[aria-label="Cargo Hold"]'));
+      button?.scrollIntoView({ block: "center" });
+      const list = button && openPopover(button);
+      const item = await waitFor(
+        signal,
+        () => list?.querySelector('button[aria-label="Remove Stasis Webifier II"]')?.closest("li") ?? undefined,
+      );
+      await openMenu(signal, item, "Mutate");
+      return only(button);
+    },
   },
   {
     id: "damage-profile",
     group: "Statistics",
     title: "Damage profile",
-    where: "Under Defense, the name next to the ehp",
+    where: "Under Defense, next to the ehp",
     text: (
       <>
-        The ehp is for this mix of incoming damage. Pick another one here, or make your own with <b>New profile…</b>
+        The ehp is for a mix of incoming damage. The line below each damage type shows its part in that mix; in{" "}
+        <b>Uniform</b> all four are as long. Click the name to pick another mix, or to make your own.
       </>
     ),
-    words: "ehp tank resistance uniform em thermal kinetic explosive",
-    find: async (page) => {
-      openPanel("Statistics");
-      const picker = await waitFor(page, () => find('button[aria-label^="Damage profile:"]'));
-      picker?.scrollIntoView({ block: "center" });
-      if (picker !== undefined) openPopover(picker);
-      return picker;
+    words: "ehp tank resistance uniform lines bars em thermal kinetic explosive",
+    live: "*",
+    find: async (signal) => {
+      const defense = await openDefense(signal);
+      const picker = defense?.querySelector('button[aria-label^="Damage profile:"]');
+      const lines = [...(defense?.querySelectorAll('[role="meter"][aria-label^="Incoming "]') ?? [])];
+      if (!picker || lines.length === 0) return undefined;
+      picker.scrollIntoView({ block: "center" });
+      return { elements: [picker, ...lines] };
     },
   },
   {
@@ -236,16 +213,14 @@ export const guides: readonly Guide[] = [
     where: "Under Defense, click the hp/s",
     text: "Click this to see the repair rate of your armor, hull or shield, or how fast the shield recharges.",
     words: "tank boost recharge hp/s rep",
-    find: async (page) => {
-      openPanel("Statistics");
-      await waitFor(page, () => find('section[aria-label="Defense"]'));
-      find('section[aria-label="Defense"] button[aria-expanded="false"]')?.click();
-      const picker = await waitFor(page, () =>
-        find('section[aria-label="Defense"] button[popovertarget]:not([aria-label^="Damage profile:"])'),
-      );
-      picker?.scrollIntoView({ block: "center" });
-      if (picker !== undefined) openPopover(picker);
-      return picker;
+    live: "*",
+    find: async (signal) => {
+      const defense = await openDefense(signal);
+      const picker = defense?.querySelector<HTMLElement>('button[popovertarget]:not([aria-label^="Damage profile:"])');
+      if (!picker) return undefined;
+      picker.scrollIntoView({ block: "center" });
+      openPopover(picker);
+      return only(picker);
     },
   },
   {
@@ -255,10 +230,11 @@ export const guides: readonly Guide[] = [
     where: "Hover the info icon next to the fit's name",
     text: "Hover this icon for the bonuses of the ship. Click it for everything else about the ship.",
     words: "traits role skill hull",
-    find: async () =>
-      find('button[aria-label="Link Fit"]')?.parentElement?.parentElement?.querySelector(
-        'button[aria-label="Show Info"]',
-      ) ?? undefined,
+    live: "*",
+    find: async (signal) => {
+      const link = await waitFor(signal, () => find('button[aria-label="Link Fit"]'));
+      return only(hover(link?.parentElement?.parentElement?.querySelector('button[aria-label="Show Info"]')));
+    },
   },
   {
     id: "price",
@@ -268,13 +244,14 @@ export const guides: readonly Guide[] = [
     text: "Hover the price to see what each item costs.",
     words: "isk cost value market",
     missing: "It shows below the statistics once the prices have loaded.",
-    noExample: true,
-    find: (page) => {
+    find: async (signal) => {
       openPanel("Statistics");
-      return waitFor(page, () => {
-        const price = find('[aria-label="Estimated Price"]');
-        return price?.textContent === "" ? undefined : price;
+      const price = await waitFor(signal, () => {
+        const shown = find('[aria-label="Estimated Price"]');
+        return shown?.textContent === "" ? undefined : shown;
       });
+      price?.scrollIntoView({ block: "center" });
+      return only(hover(price));
     },
   },
   {
@@ -289,10 +266,9 @@ export const guides: readonly Guide[] = [
       </>
     ),
     words: "remove all clear empty unfit",
-    missing: "It shows once something is fitted.",
-    find: async (page) => {
-      const ship = find("[data-centre]");
-      return ship && (await openMenu(page, ship, "Strip to Cargo"));
+    find: async (signal) => {
+      const ship = await waitFor(signal, () => find("[data-centre]"));
+      return only(await openMenu(signal, ship, "Strip to Cargo"));
     },
   },
   {
@@ -302,8 +278,11 @@ export const guides: readonly Guide[] = [
     where: "Simulation History, below the wheel",
     text: "Every change you make is a step here. Hover one to see the fit as it was, and click it to go back to it.",
     words: "undo redo revert",
-    hover: true,
-    find: async () => find('[aria-label="Simulation History"]'),
+    live: "*",
+    find: async (signal) => {
+      const also = await statistics(signal);
+      return only(await waitFor(signal, () => find('[aria-label="Simulation History"]')), also);
+    },
   },
   {
     id: "share-fit",
@@ -312,7 +291,7 @@ export const guides: readonly Guide[] = [
     where: "The link icon next to the fit's name",
     text: "Click this icon to copy a link to your fit. Everyone who opens it sees the same fit.",
     words: "link url copy send",
-    find: async () => find('button[aria-label="Link Fit"]'),
+    find: async (signal) => only(await waitFor(signal, () => find('button[aria-label="Link Fit"]'))),
   },
   {
     id: "own-skills",
@@ -321,8 +300,7 @@ export const guides: readonly Guide[] = [
     where: "Character, at the top of the page",
     text: "Log in with EVE Online to see what your fit does with your own skills. Everything stays in your browser.",
     words: "login sso esi account pilot",
-    withoutFit: true,
-    find: () => openCharacters("Your characters"),
+    find: async () => only(openCharacters("Your characters")),
   },
   {
     id: "other-skills",
@@ -331,8 +309,7 @@ export const guides: readonly Guide[] = [
     where: "Character, at the top of the page",
     text: "Add someone by their share link, or by a list of skills copied from the game.",
     words: "import share skillq friend pilot",
-    withoutFit: true,
-    find: () => openCharacters("Other characters"),
+    find: async () => only(openCharacters("Other characters")),
   },
 ];
 
@@ -345,8 +322,13 @@ function find(selector: string): HTMLElement | undefined {
   return [...document.querySelectorAll<HTMLElement>(selector)].find(isShown);
 }
 
+/** What a guide that points at one element gives. */
+function only(element: Element | undefined, also?: Element): Target | undefined {
+  return element && { elements: [element], also };
+}
+
 /** What `look` finds, once React has drawn it; undefined when it takes too long, or the user went on. */
-async function waitFor<T>({ signal }: GuidePage, look: () => T | undefined): Promise<T | undefined> {
+async function waitFor<T>(signal: AbortSignal, look: () => T | undefined): Promise<T | undefined> {
   const until = performance.now() + 1000;
   while (!signal.aborted) {
     const found = look();
@@ -358,57 +340,55 @@ async function waitFor<T>({ signal }: GuidePage, look: () => T | undefined): Pro
 
 /** Slides out the item browser or statistics; they are always there when the layout is stacked. */
 function openPanel(name: "Item Browser" | "Statistics") {
-  document.querySelector<HTMLElement>(`button[aria-label="${name}"][aria-expanded="false"]`)?.click();
+  find(`button[aria-label="${name}"][aria-expanded="false"]`)?.click();
 }
 
-async function browserTab(page: GuidePage, name: string): Promise<Element | undefined> {
+async function browserTab(signal: AbortSignal, name: string): Promise<Element | undefined> {
   openPanel("Item Browser");
-  const browser = await waitFor(page, () => find('section[aria-label="Item Browser"]'));
+  const browser = await waitFor(signal, () => find('section[aria-label="Item Browser"]'));
   [...(browser?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])].find((tab) => tab.textContent === name)?.click();
   return browser;
 }
 
-type Item = Fit["items"][number];
-
-/** Whether the menu of `item` has Mutate; for what is mutated, it has Edit Mutation instead. */
-function isMutable({ sde }: Engine, { type_id, mutation }: Item): boolean {
-  const type = sde.type(type_id);
-  return type !== undefined && !mutation && canMutate(sde, type);
+/** The modules, without the filters that an earlier guide left on. */
+async function modulesTab(signal: AbortSignal): Promise<Element | undefined> {
+  const browser = await browserTab(signal, "Modules");
+  const pressed = browser?.querySelectorAll<HTMLElement>('[role="tabpanel"] [aria-pressed="true"]') ?? [];
+  for (const filter of pressed) if (isShown(filter)) filter.click();
+  return browser;
 }
 
-const racks: ReadonlySet<string> = new Set(["high", "medium", "low"]);
-
-/** The first fitted module that `test` takes. */
-function findModule({ engine, store }: GuidePage, test: (item: Item) => boolean = () => true): Element | undefined {
-  const item = store.getSnapshot().fit.items.find((each) => racks.has(each.slot.type) && test(each));
-  const name = item && engine.sde.type(item.type_id)?.name;
-  if (name === undefined) return undefined;
-  return find(`section[aria-label="Fitting"] [aria-label^="${CSS.escape(name)}, "]`);
+function statistics(signal: AbortSignal): Promise<Element | undefined> {
+  openPanel("Statistics");
+  return waitFor(signal, () => find('section[aria-label="Statistics"]'));
 }
 
-/** A module with a charge, such as a gun: one to switch on, and to copy. */
-function findCharged(page: GuidePage): Element | undefined {
-  return findModule(page, (item) => item.charge !== undefined);
+/** The defense in the statistics, folded open. */
+async function openDefense(signal: AbortSignal): Promise<Element | undefined> {
+  openPanel("Statistics");
+  const defense = await waitFor(signal, () => find('section[aria-label="Defense"]'));
+  defense?.querySelector<HTMLElement>('button[aria-expanded="false"]')?.click();
+  return waitFor(signal, () => (defense?.querySelector('[role="meter"]') ? defense : undefined));
 }
 
-/** Opens a bay, and the menu of the first item in it that can be mutated; returns the bay's button. */
-async function openBayMenu(page: GuidePage, bay: BaySlotType, label: string): Promise<Element | undefined> {
-  const { engine, store } = page;
-  const button = find(`button[aria-label="${label}"]`);
-  const item = store.getSnapshot().fit.items.find((each) => each.slot.type === bay && isMutable(engine, each));
-  const name = item && engine.sde.type(item.type_id)?.name;
-  if (button === undefined || name === undefined) return undefined;
-  button.scrollIntoView({ block: "center" });
-  const list = openPopover(button);
-  const row = await waitFor(
-    page,
-    () => list?.querySelector(`button[aria-label="Remove ${CSS.escape(name)}"]`)?.closest("li") ?? undefined,
-  );
-  return row && (await openMenu(page, row, "Mutate")) && button;
+/** The first module of this name on the wheel. */
+function module(signal: AbortSignal, name: string): Promise<Element | undefined> {
+  return waitFor(signal, () => find(`section[aria-label="Fitting"] [aria-label^="${name}, "]`));
+}
+
+/** Shows the tooltip of `element`. */
+function hover(element: Element | null | undefined): Element | undefined {
+  element?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+  return element ?? undefined;
 }
 
 /** Right-clicks `element`, and marks `label` in the menu that opens; undefined when it has no such item. */
-async function openMenu<T extends Element>(page: GuidePage, element: T, label: string): Promise<T | undefined> {
+async function openMenu(
+  signal: AbortSignal,
+  element: Element | undefined,
+  label: string,
+): Promise<Element | undefined> {
+  if (element === undefined || signal.aborted) return undefined;
   element.scrollIntoView({ block: "center" });
   const { left, top, width, height } = element.getBoundingClientRect();
   element.dispatchEvent(
@@ -420,7 +400,7 @@ async function openMenu<T extends Element>(page: GuidePage, element: T, label: s
       clientY: top + height / 2,
     }),
   );
-  const item = await waitFor(page, () => find(`[role="menu"]:popover-open [data-label="${label}"]`));
+  const item = await waitFor(signal, () => find(`[role="menu"]:popover-open [data-label="${label}"]`));
   item?.setAttribute(MARK, "");
   return item && element;
 }
@@ -433,15 +413,13 @@ function openPopover(button: HTMLElement): HTMLElement | undefined {
 }
 
 /** Opens the Character card, and marks the button under the heading `group`. */
-async function openCharacters(group: string): Promise<Element | undefined> {
+function openCharacters(group: string): Element | undefined {
   const card = document.querySelector('dialog[aria-label="Character"]');
   const button = card && find(`[popovertarget="${CSS.escape(card.id)}"]`);
   if (!button) return undefined;
   openPopover(button);
   const heading = [...card.querySelectorAll("h2")].find((each) => each.textContent === group);
-  // The last before the line that ends the group: the button to add one.
-  let last = heading?.nextElementSibling;
-  while (last?.nextElementSibling && last.nextElementSibling.tagName !== "HR") last = last.nextElementSibling;
-  last?.setAttribute(MARK, "");
+  // After who is in the group, or a text: the button to add one.
+  heading?.nextElementSibling?.nextElementSibling?.setAttribute(MARK, "");
   return button;
 }

@@ -1,12 +1,16 @@
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef } from "react";
 
 import styles from "./Guide.module.css";
-import type { Guide } from "./guides";
+import { MARK, type Guide, type Target } from "./guides";
 
 const MARGIN = 12;
 const RING = 4;
 /** How long the light takes to glide to the next target; the card does the same in Guide.module.css. */
 const GLIDE_MS = 280;
+/** How long the second light then takes to open. */
+const ALSO_MS = 200;
+/** On the root while the card glides: what is over the page waits, so the card does not go under it. */
+const MOVING = "data-guide-moving";
 
 interface Box {
   left: number;
@@ -26,114 +30,192 @@ interface Spot {
 
 /** What is on the screen now, which the next step starts from. */
 interface Drawn {
-  guide?: Guide;
-  target?: Element | null;
+  target?: Target | null;
   light?: Light;
   spot?: Spot;
   /** Where the light glides from, and since when. */
   from?: Light;
   since: number;
+  /** When the card last went somewhere else. */
+  moved: number;
   /** What it was last drawn for. */
   goal: string;
   inputs: string;
+  /** The size of the window when the target was found. */
+  size: string;
 }
+
+/**
+ * Where a click lands: on the `card`; on what `works` during the tour; on what is only `shown`; or `outside` of all that,
+ * which ends the tour.
+ */
+type Zone = "card" | "works" | "shown" | "outside";
 
 export interface SpotlightProps {
   /** Every guide of the tour, and which one shows. */
   guides: readonly Guide[];
   index: number;
-  /** What to light up; null when the fit has none, and undefined when it is not known. */
-  target: Element | null | undefined;
-  /** Still looking for the target; the light stays where it was. */
-  looking: boolean;
-  /** The user is trying it out: the page is lit, and the card waits. */
-  trying: boolean;
+  /** What to light up; undefined while it is looked for, as the light then stays where it was, and null when there is none. */
+  target: Target | null | undefined;
   onShow: (index: number) => void;
-  /** Called when the user goes on with the page itself, such as what the guide points at. */
-  onTry: () => void;
   onEnd: () => void;
+  /** Called before the page takes what the user pastes. */
+  onPaste: () => void;
   onList: () => void;
-  /** Shows the guide in the example fit; undefined when that would not help. */
-  onExample?: () => void;
 }
 
 /** Dims the page but for `target`, with the guide next to it; stays while the tour goes from one to the next. */
-export function Spotlight(props: SpotlightProps) {
-  const { guides, index, target, looking, trying, onShow, onTry, onEnd, onList, onExample } = props;
+export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onList }: SpotlightProps) {
   const guide = guides[index]!;
+  const looking = target === undefined;
   const id = useId();
   const dim = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
+  const alsoRing = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLButtonElement>(null);
-  const drawn = useRef<Drawn>({ since: 0, goal: "", inputs: "" });
+  const drawn = useRef<Drawn>({ since: 0, moved: 0, goal: "", inputs: "", size: "" });
+  /** The popovers that the guide opened; what the user opens from there works. */
+  const opened = useRef<ReadonlySet<Element>>(new Set());
+  /** Where the user pressed the mouse, and how many popovers there were, as that can close them. */
+  const pressed = useRef<{ zone: Zone; popovers: number }>({ zone: "outside", popovers: 0 });
+  /** While the mouse is down on the card, it stays where it is, or the click would be lost. */
+  const held = useRef(false);
+  const toRaise = useRef(false);
+  /** What had the focus last on the card, as opening things takes it. */
+  const focused = useRef<HTMLElement>(null);
+
+  const raise = useEffectEvent(() => {
+    toRaise.current = false;
+    opened.current = new Set(openPopovers());
+    // Shown again, it is on top of the menu the guide opened.
+    if (card.current!.matches(":popover-open")) card.current!.hidePopover();
+    card.current!.showPopover();
+    const last = focused.current;
+    (last && card.current!.contains(last) ? last : main.current)?.focus({ preventScroll: true });
+  });
 
   const draw = useEffectEvent((now: number) => {
-    if (looking) return;
+    if (target === undefined || held.current) return;
+    if (toRaise.current) raise();
     const last = drawn.current;
     // Not the first time, as it would then fly in from the corner.
     if (last.spot !== undefined) card.current!.dataset.glides = "";
-    const next = last.guide !== guide || last.target !== target;
-    if (next) Object.assign(last, { guide, target, from: last.light, since: now });
+    const next = last.target !== target;
+    const size = `${innerWidth} ${innerHeight}`;
+    if (next) Object.assign(last, { target, from: last.light, since: now, size });
+    // Another layout has the target anew.
+    if (target !== null && last.size !== size && !target.elements.some((element) => element.isConnected)) {
+      onShow(index);
+      return;
+    }
 
-    const goal = target?.isConnected ? lightOn(target) : undefined;
-    const others = [...document.querySelectorAll(":popover-open")].filter((open) => open !== card.current);
-    const menus = others.map((open) => open.getBoundingClientRect());
+    // What the user did can take the target away, such as moving it to the cargo; the light then stays.
+    const goal = target === null ? undefined : (lightOn(target.elements) ?? last.light);
+    const also = target?.also && lightOn([target.also]);
+    const open = openPopovers();
+    const menus = open.map((each) => each.getBoundingClientRect());
     const { offsetWidth: width, offsetHeight: height } = card.current!;
-    const glided = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 1
-      : Math.min(1, (now - last.since) / GLIDE_MS);
-    const inputs = JSON.stringify([goal, menus, width, height, innerWidth, innerHeight, glided]);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const part = (since: number, length: number) => (still ? 1 : Math.max(0, Math.min(1, (now - since) / length)));
+    const glided = part(last.since, GLIDE_MS);
+    const widened = part(last.since + GLIDE_MS, ALSO_MS);
+    if (glided === 1 && part(last.moved, GLIDE_MS) === 1) document.documentElement.removeAttribute(MOVING);
+    const inputs = JSON.stringify([goal, also, menus, width, height, innerWidth, innerHeight, glided, widened]);
     if (!next && inputs === last.inputs) return;
     last.inputs = inputs;
 
-    last.light = goal && between(last.from ?? grow(goal, 24), goal, 1 - (1 - glided) ** 3);
-    ring.current!.hidden = last.light === undefined;
-    dim.current!.style.clipPath = "";
-    if (last.light !== undefined) {
-      const { left, top, right, bottom, radius } = last.light;
-      Object.assign(ring.current!.style, {
-        left: `${left}px`,
-        top: `${top}px`,
-        width: `${right - left}px`,
-        height: `${bottom - top}px`,
-        borderRadius: `${radius}px`,
-      });
-      dim.current!.style.clipPath = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0Z${outline(last.light)}")`;
-    }
+    last.light = goal && between(last.from ?? grow(goal, 24), goal, eased(glided));
+    const second = also && widened > 0 ? between(middleOf(also), also, eased(widened)) : undefined;
+    drawRing(ring.current!, last.light);
+    drawRing(alsoRing.current!, second);
+    const holes = [last.light, second].map((light) => light && outline(light)).join("");
+    dim.current!.style.clipPath = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0Z${holes}")`;
 
-    // Who tries something out does not want the card to run off, unless it is in the way.
     const moved = JSON.stringify([goal, innerWidth, innerHeight]);
-    const stays = !next && (trying || moved === last.goal);
+    const stays = !next && moved === last.goal;
     last.goal = moved;
-    if (!stays || last.spot === undefined || inTheWay(last.spot, width, height, goal, menus)) {
-      last.spot = place(goal, menus, width, height);
-      card.current!.style.translate = `${last.spot.left}px ${last.spot.top}px`;
-      card.current!.dataset.placed = "";
+    // Not for the tooltips that come and go under the mouse.
+    const blocking = open.flatMap((each, at) => (each.getAttribute("popover") === "hint" ? [] : [menus[at]!]));
+    if (stays && last.spot !== undefined && !inTheWay(last.spot, width, height, blocking)) return;
+    const spot = place(goal, also, menus, width, height);
+    if (spot.left === last.spot?.left && spot.top === last.spot.top) return;
+    if (last.spot !== undefined && !still) {
+      last.moved = now;
+      document.documentElement.setAttribute(MOVING, "");
     }
+    last.spot = spot;
+    card.current!.style.translate = `${spot.left}px ${spot.top}px`;
+    card.current!.dataset.placed = "";
   });
 
-  /** For a click, and for a right-click. */
-  const onClick = useEffectEvent((event: MouseEvent) => {
-    // Not the clicks with which a guide opens things.
-    if (event.isTrusted && !isIn(card.current, event)) onTry();
+  const zoneOf = (at: EventTarget | null): Zone => {
+    if (!(at instanceof Element)) return "outside";
+    if (card.current?.contains(at)) return "card";
+    if (at.closest(`dialog:modal, [${MARK}], [${MARK}] + div`) !== null) return "works";
+    const popover = at.closest(":popover-open");
+    if (popover !== null) return guide.live || !opened.current.has(popover) ? "works" : "shown";
+    const live = guide.live === undefined ? null : at.closest(guide.live);
+    if (live !== null && target?.elements.some((element) => element.contains(live))) return "works";
+    if (target?.elements.some((element) => element.contains(at))) return "shown";
+    return target?.also?.contains(at) || isLit(at, drawn.current.light) ? "shown" : "outside";
+  };
+
+  const hold = useEffectEvent(() => {
+    held.current = true;
+    // It can be on its way.
+    const { translate } = getComputedStyle(card.current!);
+    if (drawn.current.spot !== undefined) card.current!.style.translate = translate;
   });
-  const onDrag = useEffectEvent((event: DragEvent) => {
-    if (isIn(card.current, event)) return;
-    onTry();
-    card.current!.dataset.dragging = "";
+  const release = useEffectEvent(() => {
+    const { spot } = drawn.current;
+    if (!held.current) return;
+    held.current = false;
+    if (spot === undefined) return;
+    drawn.current.moved = performance.now();
+    card.current!.style.translate = `${spot.left}px ${spot.top}px`;
   });
-  const onPaste = useEffectEvent(() => onTry());
-  const onHover = useEffectEvent((event: PointerEvent) => {
-    if (guide.hover && !looking && !trying && isIn(target, event)) onTry();
+
+  const onPointer = useEffectEvent((event: Event) => {
+    // Not what the guide does itself, to open things.
+    if (!event.isTrusted) return;
+    const zone = zoneOf(event.target);
+    if (event.type === "pointerdown") {
+      pressed.current = { zone, popovers: openPopovers().length };
+      if (zone === "card") hold();
+    }
+    const onPage = event.target instanceof Element && event.target.closest(":popover-open, dialog:modal") === null;
+    const passes = zone === "works" && !(onPage && (event.type === "contextmenu" || event.type === "dragstart"));
+    if (zone !== "card" && !passes) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    if (event.type !== "click" && event.type !== "contextmenu") return;
+    if (zone === "outside") {
+      // Not for the rest of a double-click, or when what was clicked just went; nor for a selection that ends here.
+      const moving = looking || document.documentElement.hasAttribute(MOVING);
+      if (!moving && (event as MouseEvent).detail <= 1 && pressed.current.zone === "outside") onEnd();
+    }
+    // Such a click closes a menu, while the guide is still about that.
+    else if (
+      (zone === "shown" || (zone === "card" && !(event.target as Element).closest("button"))) &&
+      openPopovers().length < pressed.current.popovers
+    )
+      onShow(index);
+  });
+  const onPasted = useEffectEvent((event: ClipboardEvent) => {
+    if (event.target instanceof Element && event.target.closest("input, textarea, select, dialog") !== null) return;
+    onPaste();
+  });
+  const onFocus = useEffectEvent((event: FocusEvent) => {
+    const zone = zoneOf(event.target);
+    if (zone === "card") focused.current = event.target as HTMLElement;
+    if (looking) return;
+    if (zone === "shown" || zone === "outside") main.current?.focus({ preventScroll: true });
   });
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    // It then closes what the user opened, or stops what they type, and not also the tour.
-    if (event.target instanceof Element && event.target.matches("input, textarea, select")) return;
-    if (document.querySelector("dialog:modal") !== null) return;
-    if (trying && [...document.querySelectorAll(":popover-open")].some((open) => open !== card.current)) return;
-    onEnd();
+    // A dialog closes first.
+    if (event.key === "Escape" && document.querySelector("dialog:modal") === null) onEnd();
   });
 
   useEffect(() => {
@@ -141,39 +223,34 @@ export function Spotlight(props: SpotlightProps) {
       frame = requestAnimationFrame(follow);
       draw(now);
     });
-    const onDrop = () => delete card.current?.dataset.dragging;
     const listening = new AbortController();
     const options = { capture: true, signal: listening.signal };
-    window.addEventListener("click", (event) => onClick(event), options);
-    window.addEventListener("contextmenu", (event) => onClick(event), options);
-    window.addEventListener("dragstart", (event) => onDrag(event), options);
-    window.addEventListener("dragend", onDrop, options);
-    window.addEventListener("drop", onDrop, options);
-    window.addEventListener("paste", () => onPaste(), options);
-    window.addEventListener("pointermove", (event) => onHover(event), options);
+    for (const type of ["pointerdown", "mousedown", "click", "dblclick", "contextmenu", "dragstart"])
+      window.addEventListener(type, (event) => onPointer(event), options);
+    for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, () => release(), options);
+    window.addEventListener("paste", (event) => onPasted(event), options);
+    window.addEventListener("focusin", (event) => onFocus(event), options);
     window.addEventListener("keydown", (event) => onKeyDown(event), options);
     return () => {
       cancelAnimationFrame(frame);
       listening.abort();
+      document.documentElement.removeAttribute(MOVING);
     };
   }, []);
 
-  const raise = useEffectEvent(() => {
-    // Shown again, it is on top of the menu the guide opened.
-    if (card.current!.matches(":popover-open")) card.current!.hidePopover();
-    card.current!.showPopover();
-    if (!trying) main.current?.focus({ preventScroll: true });
-  });
   // Before it is drawn, as that measures it.
   useLayoutEffect(() => {
-    if (!looking) raise();
+    toRaise.current = !looking;
+    if (looking) document.documentElement.setAttribute(MOVING, "");
+    else if (!held.current) raise();
   }, [looking]);
 
   const isLast = index === guides.length - 1;
   return (
     <>
-      <div ref={dim} className={styles.dim} data-trying={trying || undefined} data-testid="guide-dim" />
-      <div ref={ring} className={styles.ring} data-trying={trying || undefined} data-testid="guide-ring" hidden />
+      <div ref={dim} className={styles.dim} data-testid="guide-dim" />
+      <div ref={ring} className={styles.ring} data-testid="guide-ring" hidden />
+      <div ref={alsoRing} className={styles.ring} hidden />
       <div
         ref={card}
         popover="manual"
@@ -200,16 +277,7 @@ export function Spotlight(props: SpotlightProps) {
             {guide.title}
           </h2>
           <p>{guide.text}</p>
-          {!looking && target === null && guide.missing !== undefined && (
-            <p className={styles.where}>
-              {guide.missing}{" "}
-              {onExample && (
-                <button type="button" className={styles.textButton} onClick={onExample}>
-                  Show it in an example fit
-                </button>
-              )}
-            </p>
-          )}
+          {target === null && guide.missing !== undefined && <p className={styles.where}>{guide.missing}</p>}
         </div>
         <div className={styles.buttons}>
           <button type="button" className={`${styles.textButton} ${styles.allGuides}`} onClick={onList}>
@@ -262,15 +330,53 @@ function Chapters({ guides, index, onShow }: Pick<SpotlightProps, "guides" | "in
   );
 }
 
-function isIn(element: Element | null | undefined, { target }: Event): boolean {
-  return target instanceof Node && element?.contains(target) === true;
+/** All but the card. */
+const openPopovers = () => [...document.querySelectorAll(":popover-open:not([data-guide-card])")];
+
+const eased = (part: number) => 1 - (1 - part) ** 3;
+
+function middleOf({ left, top, right, bottom }: Light): Light {
+  const x = (left + right) / 2;
+  const y = (top + bottom) / 2;
+  return { left: x, right: x, top: y, bottom: y, radius: 0 };
 }
 
-/** Around `target`; what is about as wide as high, as a module on the wheel, gets a circle. */
-function lightOn(target: Element): Light {
-  const { left, top, right, bottom, width, height } = target.getBoundingClientRect();
+function isLit(element: Element, light: Light | undefined): boolean {
+  if (light === undefined) return false;
+  const { left, top, right, bottom } = element.getBoundingClientRect();
+  return left >= light.left && right <= light.right && top >= light.top && bottom <= light.bottom;
+}
+
+function drawRing(ring: HTMLElement, light: Light | undefined) {
+  ring.hidden = light === undefined;
+  if (light === undefined) return;
+  Object.assign(ring.style, {
+    left: `${light.left}px`,
+    top: `${light.top}px`,
+    width: `${light.right - light.left}px`,
+    height: `${light.bottom - light.top}px`,
+    borderRadius: `${light.radius}px`,
+  });
+}
+
+/** Around all of `elements`; what is about as wide as high, as a module on the wheel, gets a circle. */
+function lightOn(elements: readonly (Element | undefined)[]): Light | undefined {
+  const boxes = elements.flatMap((element) => (element?.isConnected ? [element.getBoundingClientRect()] : []));
+  if (boxes.length === 0) return undefined;
+  const box = around(boxes);
+  const width = box.right - box.left;
+  const height = box.bottom - box.top;
   const round = Math.abs(width - height) < 0.2 * Math.max(width, height);
-  return grow({ left, top, right, bottom, radius: round ? Math.min(width, height) / 2 : 2 }, RING);
+  return grow({ ...box, radius: round ? Math.min(width, height) / 2 : 2 }, RING);
+}
+
+function around(boxes: readonly Box[]): Box {
+  return {
+    left: Math.min(...boxes.map((box) => box.left)),
+    top: Math.min(...boxes.map((box) => box.top)),
+    right: Math.max(...boxes.map((box) => box.right)),
+    bottom: Math.max(...boxes.map((box) => box.bottom)),
+  };
 }
 
 function grow({ left, top, right, bottom, radius }: Light, by: number): Light {
@@ -298,41 +404,57 @@ function outline({ left, top, right, bottom, radius }: Light): string {
   );
 }
 
-function inTheWay({ left, top }: Spot, width: number, height: number, light: Box | undefined, menus: readonly Box[]) {
-  const outside = left + width > innerWidth || top + height > innerHeight;
-  return (
-    outside ||
-    [...(light ? [light] : []), ...menus].some(
-      (box) => box.left < left + width && box.right > left && box.top < top + height && box.bottom > top,
-    )
-  );
+function overlap(a: Box, b: Box): number {
+  const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return width > 0 && height > 0 ? width * height : 0;
 }
 
-/** Where a card of this size goes: next to the target and the menus, or else at least off the menus. */
-function place(target: Box | undefined, menus: readonly Box[], width: number, height: number): Spot {
-  const all = target === undefined ? menus : [target, ...menus];
-  if (all.length === 0) return { left: (innerWidth - width) / 2, top: (innerHeight - height) / 2 };
-  return beside(all, width, height) ?? beside(menus, width, height) ?? { left: MARGIN, top: lowest(height) };
+function boxAt({ left, top }: Spot, width: number, height: number): Box {
+  return { left, top, right: left + width, bottom: top + height };
 }
 
-const lowest = (height: number) => Math.max(MARGIN, innerHeight - height - MARGIN);
+function inTheWay(spot: Spot, width: number, height: number, menus: readonly Box[]): boolean {
+  const box = boxAt(spot, width, height);
+  return menus.some((menu) => overlap(box, menu) > 0);
+}
 
-/** Next to all of `boxes`; undefined when there is no room on any side. */
-function beside(boxes: readonly Box[], width: number, height: number): Spot | undefined {
-  if (boxes.length === 0) return undefined;
-  const maxLeft = innerWidth - width - MARGIN;
-  const maxTop = lowest(height);
-  const box = {
-    left: Math.min(...boxes.map((each) => each.left)),
-    top: Math.min(...boxes.map((each) => each.top)),
-    right: Math.max(...boxes.map((each) => each.right)),
-    bottom: Math.max(...boxes.map((each) => each.bottom)),
+/** Where a card of this size goes: the first spot that covers nothing, or else the one that covers the least. */
+function place(
+  light: Box | undefined,
+  also: Box | undefined,
+  menus: readonly Box[],
+  width: number,
+  height: number,
+): Spot {
+  const lit = light ? [light] : [];
+  const spots: Spot[] = [];
+  if (lit.length + menus.length > 0) spots.push(...beside(around([...lit, ...menus]), width, height));
+  if (light !== undefined) spots.push(...beside(light, width, height));
+  if (menus.length > 0) spots.push(...beside(around(menus), width, height));
+  if (spots.length === 0) return { left: (innerWidth - width) / 2, top: (innerHeight - height) / 2 };
+
+  /** A menu is worse to cover than the target, and that is worse than where the user sees what it does. */
+  const covers = (spot: Spot) => {
+    const box = boxAt(spot, width, height);
+    const all = (boxes: readonly Box[]) => boxes.reduce((sum, each) => sum + overlap(box, each), 0);
+    return 100 * all(menus) + 10 * all(lit) + all(also ? [also] : []);
   };
-  const left = Math.max(MARGIN, Math.min(box.left, maxLeft));
-  const top = Math.max(MARGIN, Math.min(box.top, maxTop));
-  if (box.left - width - MARGIN >= MARGIN) return { left: box.left - width - MARGIN, top };
-  if (box.right + MARGIN <= maxLeft) return { left: box.right + MARGIN, top };
-  if (box.bottom + MARGIN <= maxTop) return { left, top: box.bottom + MARGIN };
-  if (box.top - height - MARGIN >= MARGIN) return { left, top: box.top - height - MARGIN };
-  return undefined;
+  let best = spots[0]!;
+  for (const spot of spots) if (covers(spot) < covers(best)) best = spot;
+  return best;
+}
+
+/** Left, right, below and above `box`, moved to where the card is in the window. */
+function beside(box: Box, width: number, height: number): Spot[] {
+  const inside = ({ left, top }: Spot): Spot => ({
+    left: Math.max(MARGIN, Math.min(left, innerWidth - width - MARGIN)),
+    top: Math.max(MARGIN, Math.min(top, innerHeight - height - MARGIN)),
+  });
+  return [
+    { left: box.left - width - MARGIN, top: box.top },
+    { left: box.right + MARGIN, top: box.top },
+    { left: box.left, top: box.bottom + MARGIN },
+    { left: box.left, top: box.top - height - MARGIN },
+  ].map(inside);
 }

@@ -306,13 +306,7 @@
   background: rgb(4 6 8 / 70%);
   inset: 0;
   position: fixed;
-  transition: opacity 200ms ease;
   z-index: 10;
-}
-
-.dim[data-trying] {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .ring {
@@ -321,12 +315,7 @@
   box-sizing: border-box;
   pointer-events: none;
   position: fixed;
-  transition: opacity 200ms ease;
   z-index: 11;
-}
-
-.ring[data-trying] {
-  opacity: 0.5;
 }
 
 /* Glides to the next target together with the light; see GLIDE_MS in Spotlight.tsx. */
@@ -349,11 +338,6 @@
     opacity 200ms ease;
 }
 
-.spotlight[data-dragging] {
-  opacity: 0.3;
-  pointer-events: none;
-}
-
 @keyframes appear {
   from {
     opacity: 0;
@@ -362,7 +346,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dim,
-  .ring,
   .content,
   .chapters span,
   .spotlight[data-placed],
@@ -370,6 +353,11 @@
     animation: none;
     transition: none;
   }
+}
+
+/* What the guide opens shows once the card is where it goes, so the card does not go under it. */
+[data-guide-moving] :popover-open:not([data-guide-card]) {
+  opacity: 0 !important;
 }
 
 /* What to pick in a menu or card that the guide opened. */

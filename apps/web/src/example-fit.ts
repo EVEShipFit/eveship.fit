@@ -1,61 +1,42 @@
-import type { Engine, Fit, FitStore } from "@eveshipfit/fitting";
+import type { Engine, FitStore } from "@eveshipfit/fitting";
 
-import { EXAMPLE_FIT } from "./guides";
+/** Has an empty slot, and what can be mutated on the wheel and in the cargo; the guides look for these by name. */
+const EXAMPLE = `[Rifter, Example Rifter]
+Damage Control II
+Gyrostabilizer II
+Small Armor Repairer II
 
-/** The example fit of the guides, and the user's own fit while the example is in its place. */
-export class ExampleFit {
-  readonly #engine: Engine;
-  readonly #store: FitStore;
-  /** The user's fit, that the example is shown instead of. */
-  #own: Fit | undefined;
-  /** The example as it was loaded. */
-  #loaded: Fit | undefined;
-  /** The example with what the user did to it so far; undefined while another fit is open. */
-  #current: Fit | undefined;
+1MN Afterburner II
+Warp Scrambler II
+Stasis Webifier I
 
-  constructor(engine: Engine, store: FitStore) {
-    this.#engine = engine;
-    this.#store = store;
-    store.subscribe(this.#follow);
-  }
+200mm AutoCannon II, Republic Fleet EMP S
+200mm AutoCannon II, Republic Fleet EMP S
+200mm AutoCannon II, Republic Fleet EMP S
 
-  /** The example is open, just as it was loaded. */
-  get isUntouched(): boolean {
-    return this.#current !== undefined && this.#current === this.#loaded;
-  }
+Small Projectile Burst Aerator I
 
-  /** The fit to keep for the user: theirs, also while the example is in its place. */
-  get fitToKeep(): Fit | undefined {
-    return this.#own ?? (this.#store.hasFit ? this.#store.getSnapshot().fit : undefined);
-  }
 
-  /** Opens the example as it was at first. */
-  show() {
-    const own = this.#current === undefined && this.#store.hasFit ? this.#store.getSnapshot().fit : this.#own;
-    this.#current = undefined;
-    this.#store.replace(this.#engine.loadText(EXAMPLE_FIT, this.#store.character));
-    this.#own = own;
-    this.#loaded = this.#current = this.#store.getSnapshot().fit;
-  }
+Stasis Webifier II x1
+Nanite Repair Paste x30`;
 
-  /** Opens the user's own fit again, if the example is in its place. */
-  putBack() {
-    const own = this.#own;
-    if (own === undefined) return;
-    this.#own = this.#current = undefined;
-    this.#store.replace(own);
-  }
-
-  /** Once the user opens another fit, that is their own. */
-  readonly #follow = () => {
-    if (this.#current === undefined) return;
-    const { fit } = this.#store.getSnapshot();
-    if (isAnother(this.#current, fit)) this.#own = this.#current = undefined;
-    else this.#current = fit;
-  };
+/** The fit that the tour is about, in a store of its own: the user's fit is not touched. */
+export interface ExampleFit {
+  readonly store: FitStore;
+  /** Takes back what was done to it. */
+  readonly reset: () => void;
 }
 
-/** Whether `next` is another fit, and not an edit of `fit`: an edit never changes both the name and the items. */
-function isAnother(fit: Fit, next: Fit): boolean {
-  return fit.ship.type_id !== next.ship.type_id || (fit.name !== next.name && fit.items !== next.items);
+export function createExampleFit(engine: Engine): ExampleFit {
+  const fit = engine.loadText(EXAMPLE);
+  const store = engine.createFit({ ...fit, items: [] });
+  // Some steps, for the guide about the history.
+  const racks: string[] = [];
+  for (const rack of ["high", "medium", "low"]) {
+    racks.push(rack);
+    store.replace({ ...fit, items: fit.items.filter((item) => racks.includes(item.slot.type)) });
+  }
+  const reset = () => store.replace(fit);
+  reset();
+  return { store, reset };
 }

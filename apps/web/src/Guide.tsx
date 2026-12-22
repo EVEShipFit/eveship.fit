@@ -1,12 +1,13 @@
-import { useEngine, useFitStore } from "@eveshipfit/react-hooks";
+import type { FitStore } from "@eveshipfit/fitting";
+import { useEngine } from "@eveshipfit/react-hooks";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 
 import app from "./App.module.css";
 import styles from "./Guide.module.css";
 import { keepAnnounced, keepSeen, keptAnnounced, keptSeen } from "./guide-seen";
-import type { ExampleFit } from "./example-fit";
-import { guides, MARK, type Guide as GuideEntry } from "./guides";
+import { createExampleFit, type ExampleFit } from "./example-fit";
+import { guides, MARK, type Guide as GuideEntry, type Target } from "./guides";
 import { GuideIcon } from "./icons";
 import { Spotlight } from "./Spotlight";
 
@@ -16,12 +17,8 @@ const NEW_GROUP_LIMIT = 5;
 interface Shown {
   guides: readonly GuideEntry[];
   index: number;
-  /** Null when the fit has none; undefined when it is not known. */
-  target: Element | null | undefined;
-  /** Still looking for its target. */
-  looking: boolean;
-  /** The user went on with the page itself; the tour waits. */
-  trying: boolean;
+  /** Undefined while it is looked for, and null when there is none. */
+  target: Target | null | undefined;
 }
 
 /** Looking for what a guide points at. */
@@ -31,9 +28,8 @@ interface Search {
 }
 
 /** The Guide button, the list of guides it pops up, and what it points at on the page; needs the `EveShipFitProvider`. */
-export function Guide({ example }: { example: ExampleFit }) {
+export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void }) {
   const engine = useEngine();
-  const store = useFitStore();
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDialogElement>(null);
@@ -43,6 +39,7 @@ export function Guide({ example }: { example: ExampleFit }) {
   const [announced, setAnnounced] = useState(keptAnnounced);
   const [shown, setShown] = useState<Shown>();
   const finding = useRef<Search>(undefined);
+  const example = useRef<ExampleFit>(undefined);
 
   const isNew = (guide: GuideEntry) => !seen.has(guide.id);
   const count = guides.filter(isNew).length;
@@ -76,41 +73,35 @@ export function Guide({ example }: { example: ExampleFit }) {
     const guide = list[index]!;
     announce();
     tidy();
-    if (guide.withoutFit) example.putBack();
-    else if (!store.hasFit) example.show();
+    example.current ??= createExampleFit(engine);
+    example.current.reset();
+    onFit(example.current.store);
     see([guide.id]);
-    setShown({ guides: list, index, target: undefined, looking: true, trying: false });
+    setShown({ guides: list, index, target: undefined });
     after(async (signal) => {
       // Let React draw the fit, and take away what was closed.
       await new Promise((resolve) => setTimeout(resolve, 50));
       if (signal.aborted) return;
       tidy();
-      const target = await guide.find({ engine, store, signal }).catch((error: unknown) => {
+      const target = await guide.find(signal).catch((error: unknown) => {
         console.error(error);
         return undefined;
       });
       if (signal.aborted) return;
-      // A menu without what the guide is about says nothing.
-      if (target === undefined) tidy();
-      target?.scrollIntoView({ block: "nearest" });
-      setShown((now) => now && { ...now, target: target ?? null, looking: false });
+      target?.elements[0]?.scrollIntoView({ block: "nearest" });
+      setShown((now) => now && { ...now, target: target ?? null });
     });
   };
 
-  /** Leaves the page to the user; what was still looking does not open anything over it anymore. */
-  const letTry = () => {
-    if (shown?.looking) after(() => {});
-    setShown((now) => now && { ...now, looking: false, trying: true });
-  };
-
-  /** Ends the tour, and runs `next` once all that was over the page is gone. */
+  /** Ends the tour, back to the user's own fit; runs `next` once all that was over the page is gone. */
   const end = (next?: () => void) => {
     tidy();
     after(() => {
       tidy();
       next?.();
     });
-    example.putBack();
+    example.current = undefined;
+    onFit(undefined);
     setShown(undefined);
   };
 
@@ -223,8 +214,8 @@ export function Guide({ example }: { example: ExampleFit }) {
           {announced === undefined ? (
             <>
               <p>
-                See where everything is, in {guides.length} short steps. Try things as you go: the tour waits for you.
-                Stop whenever you like, and continue later.
+                See where everything is, in {guides.length} short steps with an example fit. Stop whenever you like, and
+                continue later.
               </p>
               <div className={styles.buttons}>
                 <button type="button" className={styles.action} data-main onClick={startTour}>
@@ -258,24 +249,11 @@ export function Guide({ example }: { example: ExampleFit }) {
             guides={shown.guides}
             index={shown.index}
             target={shown.target}
-            looking={shown.looking}
-            trying={shown.trying}
             onShow={(index) => start(shown.guides, index)}
-            onTry={letTry}
-            onEnd={() => {
-              end(() => button.current?.focus());
-            }}
-            onList={() => {
-              end(() => panel.current?.showPopover());
-            }}
-            onExample={
-              shown.guides[shown.index]!.noExample || example.isUntouched
-                ? undefined
-                : () => {
-                    example.show();
-                    start(shown.guides, shown.index);
-                  }
-            }
+            onEnd={() => end(() => button.current?.focus())}
+            // At once, so what is pasted goes to the user's own fit.
+            onPaste={() => flushSync(() => end())}
+            onList={() => end(() => panel.current?.showPopover())}
           />,
           document.body,
         )}
