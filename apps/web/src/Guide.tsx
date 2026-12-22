@@ -13,12 +13,16 @@ import { Spotlight } from "./Spotlight";
 
 /** With more new guides than this, they stay in their own groups. */
 const NEW_GROUP_LIMIT = 5;
+/** The news names this many guides at most. */
+const NEWS_LIMIT = 3;
 
 interface Shown {
   guides: readonly GuideEntry[];
   index: number;
   /** Undefined while it is looked for, and null when there is none. */
   target: Target | null | undefined;
+  /** How many guides were new when the tour started. The button says so until it ends, or what is next to it moves. */
+  count: number;
 }
 
 /** Looking for what a guide points at. */
@@ -78,7 +82,7 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
     reset();
     onFit(guide.withoutFit ? engine.createFit() : store);
     see([guide.id]);
-    setShown({ guides: list, index, target: undefined });
+    setShown((now) => ({ guides: list, index, target: undefined, count: now?.count ?? count }));
     after(async (signal) => {
       // Let React draw the fit, and take away what was closed.
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -106,6 +110,7 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
     setShown(undefined);
   };
 
+  const badge = shown?.count ?? count;
   const unseen = guides.findIndex(isNew);
   const tourLabel = count === guides.length ? "Take the tour" : count > 0 ? "Continue the tour" : "Take the tour again";
   const startTour = () => start(guides, Math.max(0, unseen));
@@ -124,14 +129,14 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
     })),
   ].filter((group) => group.guides.length > 0);
 
-  const row = (guide: GuideEntry) => (
+  const row = (guide: GuideEntry, tagged: boolean) => (
     <li key={guide.id}>
       <button type="button" className={styles.row} onClick={() => start(guides, guides.indexOf(guide))}>
         <span className={styles.about}>
           <span className={styles.name}>
             {guide.title}
-            {isNew(guide) && " "}
-            {isNew(guide) && <span className={styles.new}>New</span>}
+            {tagged && " "}
+            {tagged && <span className={styles.new}>New</span>}
           </span>
           <span className={styles.where}>{guide.where}</span>
         </span>
@@ -147,9 +152,9 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
       <button ref={button} type="button" className={`${app.link} ${styles.button}`} popoverTarget={id}>
         <GuideIcon />
         <span className={app.text}>Guide</span>
-        {count > 0 && (
-          <span className={styles.count} title={`${count} you have not seen yet`}>
-            {count}
+        {badge > 0 && (
+          <span className={styles.count} title={`${badge} you have not seen yet`}>
+            {badge}
           </span>
         )}
       </button>
@@ -187,7 +192,7 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
           {groups.map((group) => (
             <section key={group.name} aria-label={group.name}>
               <h3 className={styles.group}>{group.name}</h3>
-              <ul>{group.guides.map(row)}</ul>
+              <ul>{group.guides.map((guide) => row(guide, isNew(guide) && group.guides !== apart))}</ul>
             </section>
           ))}
           {groups.length === 0 && (
@@ -211,37 +216,36 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
         )}
       </dialog>
       {news.length > 0 && shown === undefined && (
-        <News title={announced === undefined ? "New: a guide to EVEShip.fit" : "New since your last visit"}>
+        <News title={announced === undefined ? "New: a guide to EVEShip.fit" : "New in the guide"}>
           {announced === undefined ? (
-            <>
-              <p>
-                See where everything is, in {guides.length} short steps with an example fit. Stop whenever you like, and
-                continue later.
-              </p>
-              <div className={styles.buttons}>
-                <button type="button" className={styles.action} data-main onClick={startTour}>
-                  Take the tour
-                </button>
-                <button type="button" className={styles.action} onClick={announce}>
-                  Not now
-                </button>
-              </div>
-            </>
+            <p>
+              See where everything is, in {guides.length} short steps with an example fit. Stop whenever you like, and
+              continue later.
+            </p>
           ) : (
-            <>
-              <ul>{news.map(row)}</ul>
-              <div className={styles.buttons}>
-                {news.length > 1 && (
-                  <button type="button" className={styles.action} data-main onClick={() => start(news, 0)}>
-                    Show me all
-                  </button>
-                )}
-                <button type="button" className={styles.action} onClick={announce}>
-                  Dismiss
-                </button>
-              </div>
-            </>
+            <ul className={styles.newsList}>
+              {news.slice(0, NEWS_LIMIT).map((guide) => (
+                <li key={guide.id}>
+                  <span className={styles.name}>{guide.title}</span>
+                  <span className={styles.where}>{guide.where}</span>
+                </li>
+              ))}
+              {news.length > NEWS_LIMIT && <li className={styles.where}>And {news.length - NEWS_LIMIT} more</li>}
+            </ul>
           )}
+          <div className={styles.buttons}>
+            <button
+              type="button"
+              className={styles.action}
+              data-main
+              onClick={announced === undefined ? startTour : () => start(news, 0)}
+            >
+              {announced === undefined ? "Take the tour" : "Show me"}
+            </button>
+            <button type="button" className={styles.action} onClick={announce}>
+              Not now
+            </button>
+          </div>
         </News>
       )}
       {shown !== undefined &&

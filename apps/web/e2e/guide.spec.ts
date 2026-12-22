@@ -7,12 +7,12 @@ const panel = (page: Page) => page.getByRole("dialog", { name: "Guide", exact: t
 const ring = (page: Page) => page.getByTestId("guide-ring");
 const dim = (page: Page) => page.getByTestId("guide-dim");
 const step = (page: Page, title: string) => page.getByRole("dialog", { name: title, exact: true });
-/** Where a click ends the tour. */
+/** On nothing that the tour points at. */
 const clickOutside = async (page: Page) => {
   await settled(page);
   await page.mouse.click(5, 400);
 };
-/** The card is where it goes; until then, clicks do nothing. */
+/** The card is where it goes. */
 const settled = (page: Page) => expect(page.locator("[data-guide-moving]")).toHaveCount(0);
 
 test("every guide points at something in the example fit", async ({ page }) => {
@@ -111,15 +111,17 @@ test("a guide added later is new, and shows by itself", async ({ page }) => {
   });
   await page.reload();
 
-  const news = page.getByRole("region", { name: "New since your last visit" });
+  const news = page.getByRole("region", { name: "New in the guide" });
   await expect(news).toBeVisible({ timeout: 30_000 });
   await expect(guideButton(page)).toHaveText("Guide1");
-  await news.getByRole("button", { name: /^Damage profile/ }).click();
+  await expect(news).toContainText("Damage profile");
+  await news.getByRole("button", { name: "Show me" }).click();
   await expect(page.getByRole("dialog", { name: "Damage profile" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(guideButton(page)).toHaveText("Guide");
 });
 
-test("only what the tour points at works, and a click elsewhere ends it", async ({ page }) => {
+test("only what the tour points at works, and a click elsewhere does nothing", async ({ page }) => {
   await page.goto("/");
   await showGuide(page, "Mutate a module or drone");
   // Not what it does not point at.
@@ -135,8 +137,9 @@ test("only what the tour points at works, and a click elsewhere ends it", async 
   await expect(page.getByRole("region", { name: /^Mutate / })).toHaveCount(0);
 
   await clickOutside(page);
-  await expect(dim(page)).toHaveCount(0);
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  await settled(page);
+  await expect(step(page, "Mutate an item in the cargo")).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Mutate" })).toBeVisible();
 });
 
 test("Escape ends the tour, also with something open", async ({ page }) => {
@@ -149,15 +152,38 @@ test("Escape ends the tour, also with something open", async ({ page }) => {
   await expect(page.getByRole("region", { name: /^Mutate / })).toHaveCount(0);
 });
 
-test("a click that ends the tour does nothing else", async ({ page }) => {
+test("a click elsewhere keeps the tour, and what was done in it", async ({ page }) => {
   await page.goto("/");
-  await showGuide(page, "Share a fit");
-  await expect(ring(page)).toBeVisible();
+  await showGuide(page, "Pick a hull");
   await settled(page);
+  await page.getByRole("menuitem", { name: "Simulate Ship" }).click();
+  await expect(page.getByRole("button", { name: "Empty High Slot" })).toHaveCount(3);
   const box = (await page.getByRole("button", { name: /^Character/ }).boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(dim(page)).toHaveCount(0);
+  await clickOutside(page);
+  await expect(step(page, "Pick a hull")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Character" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Empty High Slot" })).toHaveCount(3);
+});
+
+test("the button next to the Guide stays in place when the last new guide is seen", async ({ page }) => {
+  await page.goto("/");
+  await guideButton(page).click({ timeout: 30_000 });
+  await panel(page).getByRole("button", { name: "Mark all as seen" }).click();
+  await page.evaluate(() => {
+    const ids = JSON.parse(localStorage.getItem("eveshipfit.guidesSeen")!) as string[];
+    localStorage.setItem("eveshipfit.guidesSeen", JSON.stringify(ids.filter((id) => id !== "other-skills")));
+  });
+  await page.reload();
+  await showGuide(page, "Use your own skills");
+  await settled(page);
+  const before = await step(page, "Use your own skills").boundingBox();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(step(page, "Use someone else's skills")).toBeVisible();
+  await settled(page);
+  expect((await step(page, "Use someone else's skills").boundingBox())!.x).toBe(before!.x);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(guideButton(page)).toHaveText("Guide");
 });
 
 test("a module can be switched during its guide, and the next one has the example as it was", async ({ page }) => {

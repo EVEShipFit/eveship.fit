@@ -54,6 +54,12 @@
   padding: 0;
 }
 
+.newsList li {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
 .card p,
 .spotlight p {
   line-height: 1.45;

@@ -46,8 +46,7 @@ interface Drawn {
 }
 
 /**
- * Where a click lands: on the `card`; on what `works` during the tour; on what is only `shown`; or `outside` of all that,
- * which ends the tour.
+ * Where a click lands: on the `card`; on what `works` during the tour; on what is only `shown`; or `outside` of all that.
  */
 type Zone = "card" | "works" | "shown" | "outside";
 
@@ -77,8 +76,8 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
   const drawn = useRef<Drawn>({ since: 0, moved: 0, goal: "", inputs: "", size: "" });
   /** The popovers that the guide opened; what the user opens from there works. */
   const opened = useRef<ReadonlySet<Element>>(new Set());
-  /** Where the user pressed the mouse, and how many popovers there were, as that can close them. */
-  const pressed = useRef<{ zone: Zone; popovers: number }>({ zone: "outside", popovers: 0 });
+  /** How many popovers there were when the user pressed the mouse, as that can close them. */
+  const pressed = useRef(0);
   /** While the mouse is down on the card, it stays where it is, or the click would be lost. */
   const held = useRef(false);
   const toRaise = useRef(false);
@@ -183,6 +182,11 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
     card.current!.style.translate = `${spot.left}px ${spot.top}px`;
   });
 
+  const nudge = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    card.current!.animate({ scale: [1, 1.03, 1] }, { duration: 220, easing: "ease-out" });
+  };
+
   const onPointer = useEffectEvent((event: Event) => {
     // Not what the guide does itself, to open things.
     if (!event.isTrusted) return;
@@ -193,7 +197,7 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
       ["pointerdown", "mousedown", "dragstart"].includes(event.type) &&
       target?.elements.some((element) => element.contains(event.target as Node)) === true;
     if (event.type === "pointerdown") {
-      pressed.current = { zone, popovers: openPopovers().length };
+      pressed.current = openPopovers().length;
       if (zone === "card") hold();
       dragging.current = drags;
     }
@@ -207,17 +211,11 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
       event.stopImmediatePropagation();
     }
     if (event.type !== "click" && event.type !== "contextmenu") return;
-    if (zone === "outside") {
-      // Not for the rest of a double-click, or when what was clicked just went; nor for a selection that ends here.
-      const moving = looking || document.documentElement.hasAttribute(MOVING);
-      if (!moving && (event as MouseEvent).detail <= 1 && pressed.current.zone === "outside") onEnd();
-    }
+    if (looking || zone === "works" || (zone === "card" && (event.target as Element).closest("button"))) return;
     // Such a click closes a menu, while the guide is still about that.
-    else if (
-      (zone === "shown" || (zone === "card" && !(event.target as Element).closest("button"))) &&
-      openPopovers().length < pressed.current.popovers
-    )
-      onShow(index);
+    if (openPopovers().length < pressed.current) onShow(index);
+    // It does nothing else, so say where the tour goes on.
+    if (zone === "outside") nudge();
   });
   const onPasted = useEffectEvent((event: ClipboardEvent) => {
     if (event.target instanceof Element && event.target.closest("input, textarea, select, dialog") !== null) return;
@@ -285,7 +283,13 @@ export function Spotlight({ guides, index, target, onShow, onEnd, onPaste, onLis
               {index + 1} of {guides.length}
             </span>
           )}
-          <button type="button" className={styles.close} aria-label="End the tour" onClick={onEnd}>
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="End the tour"
+            title="End the tour (Esc)"
+            onClick={onEnd}
+          >
             ×
           </button>
         </div>
