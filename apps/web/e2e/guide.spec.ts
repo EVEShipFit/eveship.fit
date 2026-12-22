@@ -46,7 +46,7 @@ test("the tour is offered once, and goes through every guide without letting go 
     route.fulfill({ json: [{ type_id: 587, average_price: 500_000, adjusted_price: 500_000 }] }),
   );
   await page.goto("/");
-  const news = page.getByRole("region", { name: "New: a guide to EVEShip.fit" });
+  const news = page.getByRole("region", { name: "A tour of EVEShip.fit" });
   await news.getByRole("button", { name: "Take the tour" }).click({ timeout: 30_000 });
   await expect(news).toHaveCount(0);
   await expect(step(page, "Pick a hull")).toBeVisible();

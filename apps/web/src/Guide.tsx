@@ -216,11 +216,10 @@ export function Guide({ onFit }: { onFit: (fit: FitStore | undefined) => void })
         )}
       </dialog>
       {news.length > 0 && shown === undefined && (
-        <News title={announced === undefined ? "New: a guide to EVEShip.fit" : "New in the guide"}>
+        <News title={announced === undefined ? "A tour of EVEShip.fit" : "New in the guide"}>
           {announced === undefined ? (
             <p>
-              See where everything is, in {guides.length} short steps with an example fit. Stop whenever you like, and
-              continue later.
+              See what you can do here, including what is easy to miss. It uses an example fit, so yours stays as it is.
             </p>
           ) : (
             <ul className={styles.newsList}>
