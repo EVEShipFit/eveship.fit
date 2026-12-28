@@ -47,8 +47,8 @@ export const Multispectral: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 67 km")).toBeVisible();
     await expect(canvas.getByText("Optimal range within 35 km")).toBeVisible();
-    await expect(canvas.getByText("3.2 Gravimetric ECM Jammer Strength")).toBeVisible();
-    await expect(canvas.getByText("3.2 RADAR ECM Jammer Strength")).toBeVisible();
+    await expect(canvas.getByText("3.3 Gravimetric ECM Jammer Strength")).toBeVisible();
+    await expect(canvas.getByText("3.3 RADAR ECM Jammer Strength")).toBeVisible();
   },
 };
 
