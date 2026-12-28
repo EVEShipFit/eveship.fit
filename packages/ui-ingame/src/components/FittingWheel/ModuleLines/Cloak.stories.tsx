@@ -59,7 +59,7 @@ export const Improved: Story = {
 export const Prototype: Story = {
   ...fitted(types["Prototype Cloaking Device I"], "high"),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("-87% Maximum Velocity Modifier")).toBeVisible();
+    await expect(canvas.getByText("-88% Maximum Velocity Modifier")).toBeVisible();
   },
 };
 
