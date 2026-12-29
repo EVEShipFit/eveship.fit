@@ -40,6 +40,6 @@
     "tsdown": "catalog:"
   },
   "peerDependencies": {
-    "@eveshipfit/dogma-engine": "^16.1.0"
+    "@eveshipfit/dogma-engine": "^16.2.0"
   }
 }

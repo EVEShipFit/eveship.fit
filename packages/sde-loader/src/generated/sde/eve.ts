@@ -2,6 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion */
 
+export { BuffDomain } from './eve/buff-domain.js';
 export { Category } from './eve/category.js';
 export { DbuffAggregateMode } from './eve/dbuff-aggregate-mode.js';
 export { DbuffCollection } from './eve/dbuff-collection.js';
@@ -11,6 +12,7 @@ export { DogmaAttribute } from './eve/dogma-attribute.js';
 export { DogmaAttributeCategory } from './eve/dogma-attribute-category.js';
 export { DogmaEffect } from './eve/dogma-effect.js';
 export { DogmaUnit } from './eve/dogma-unit.js';
+export { EffectBuff } from './eve/effect-buff.js';
 export { EffectCategory } from './eve/effect-category.js';
 export { FighterAbility } from './eve/fighter-ability.js';
 export { Group } from './eve/group.js';
@@ -26,5 +28,6 @@ export { MutaplasmidMapping } from './eve/mutaplasmid-mapping.js';
 export { Sde } from './eve/sde.js';
 export { Type } from './eve/type.js';
 export { TypeDogmaAttribute } from './eve/type-dogma-attribute.js';
+export { TypeDogmaAttributePrecise } from './eve/type-dogma-attribute-precise.js';
 export { TypeDogmaEffect } from './eve/type-dogma-effect.js';
 export { TypeFighterAbility } from './eve/type-fighter-ability.js';

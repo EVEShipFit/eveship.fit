@@ -55,6 +55,9 @@ test("a violation says what is wrong, and with what", () => {
   expect(text(item(0), { type: "max_type", type_id: 2889, used: 2, allowed: 1 })).toBe(
     "Type 2889: only 1 can be fitted",
   );
+  expect(text(item(0), { type: "active_while_cloaked" })).toBe("Type 2889: cannot be active while cloaked");
+  expect(text(item(0), { type: "cannot_cloak" })).toBe("Type 2889: the ship cannot cloak");
+  expect(text(item(0), { type: "activation_blocked" })).toBe("Type 2889: activation is blocked");
   expect(text(charge(0), { type: "resource", resource: "charge_capacity", used: 2, available: 1 })).toBe(
     "Type 185: too big for Type 2889",
   );

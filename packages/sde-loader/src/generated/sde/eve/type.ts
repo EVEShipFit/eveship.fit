@@ -5,6 +5,7 @@
 import * as flatbuffers from 'flatbuffers';
 
 import { TypeDogmaAttribute } from '../eve/type-dogma-attribute.js';
+import { TypeDogmaAttributePrecise } from '../eve/type-dogma-attribute-precise.js';
 import { TypeDogmaEffect } from '../eve/type-dogma-effect.js';
 import { TypeFighterAbility } from '../eve/type-fighter-ability.js';
 
@@ -147,8 +148,38 @@ variationParentTypeId():number {
   return offset ? this.bb!.readInt32(this.bb_pos + offset) : 0;
 }
 
+dogmaAttributesPrecise(index: number, obj?:TypeDogmaAttributePrecise):TypeDogmaAttributePrecise|null {
+  const offset = this.bb!.__offset(this.bb_pos, 40);
+  return offset ? (obj || new TypeDogmaAttributePrecise()).__init(this.bb!.__vector(this.bb_pos + offset) + index * 16, this.bb!) : null;
+}
+
+dogmaAttributesPreciseLength():number {
+  const offset = this.bb!.__offset(this.bb_pos, 40);
+  return offset ? this.bb!.__vector_len(this.bb_pos + offset) : 0;
+}
+
+capacityPrecise():number|null {
+  const offset = this.bb!.__offset(this.bb_pos, 42);
+  return offset ? this.bb!.readFloat64(this.bb_pos + offset) : null;
+}
+
+massPrecise():number|null {
+  const offset = this.bb!.__offset(this.bb_pos, 44);
+  return offset ? this.bb!.readFloat64(this.bb_pos + offset) : null;
+}
+
+radiusPrecise():number|null {
+  const offset = this.bb!.__offset(this.bb_pos, 46);
+  return offset ? this.bb!.readFloat64(this.bb_pos + offset) : null;
+}
+
+volumePrecise():number|null {
+  const offset = this.bb!.__offset(this.bb_pos, 48);
+  return offset ? this.bb!.readFloat64(this.bb_pos + offset) : null;
+}
+
 static startType(builder:flatbuffers.Builder) {
-  builder.startObject(18);
+  builder.startObject(23);
 }
 
 static addId(builder:flatbuffers.Builder, id:number) {
@@ -252,13 +283,37 @@ static addVariationParentTypeId(builder:flatbuffers.Builder, variationParentType
   builder.addFieldInt32(17, variationParentTypeId, 0);
 }
 
+static addDogmaAttributesPrecise(builder:flatbuffers.Builder, dogmaAttributesPreciseOffset:flatbuffers.Offset) {
+  builder.addFieldOffset(18, dogmaAttributesPreciseOffset, 0);
+}
+
+static startDogmaAttributesPreciseVector(builder:flatbuffers.Builder, numElems:number) {
+  builder.startVector(16, numElems, 8);
+}
+
+static addCapacityPrecise(builder:flatbuffers.Builder, capacityPrecise:number) {
+  builder.addFieldFloat64(19, capacityPrecise, null);
+}
+
+static addMassPrecise(builder:flatbuffers.Builder, massPrecise:number) {
+  builder.addFieldFloat64(20, massPrecise, null);
+}
+
+static addRadiusPrecise(builder:flatbuffers.Builder, radiusPrecise:number) {
+  builder.addFieldFloat64(21, radiusPrecise, null);
+}
+
+static addVolumePrecise(builder:flatbuffers.Builder, volumePrecise:number) {
+  builder.addFieldFloat64(22, volumePrecise, null);
+}
+
 static endType(builder:flatbuffers.Builder):flatbuffers.Offset {
   const offset = builder.endObject();
   builder.requiredField(offset, 6) // name
   return offset;
 }
 
-static createType(builder:flatbuffers.Builder, id:number, nameOffset:flatbuffers.Offset, groupId:number, categoryId:number, published:boolean, factionId:number, marketGroupId:number, metaGroupId:number, raceId:number, capacity:number|null, mass:number|null, radius:number|null, volume:number|null, dogmaAttributesOffset:flatbuffers.Offset, dogmaEffectsOffset:flatbuffers.Offset, fighterAbilitiesOffset:flatbuffers.Offset, modeTypeIdsOffset:flatbuffers.Offset, variationParentTypeId:number):flatbuffers.Offset {
+static createType(builder:flatbuffers.Builder, id:number, nameOffset:flatbuffers.Offset, groupId:number, categoryId:number, published:boolean, factionId:number, marketGroupId:number, metaGroupId:number, raceId:number, capacity:number|null, mass:number|null, radius:number|null, volume:number|null, dogmaAttributesOffset:flatbuffers.Offset, dogmaEffectsOffset:flatbuffers.Offset, fighterAbilitiesOffset:flatbuffers.Offset, modeTypeIdsOffset:flatbuffers.Offset, variationParentTypeId:number, dogmaAttributesPreciseOffset:flatbuffers.Offset, capacityPrecise:number|null, massPrecise:number|null, radiusPrecise:number|null, volumePrecise:number|null):flatbuffers.Offset {
   Type.startType(builder);
   Type.addId(builder, id);
   Type.addName(builder, nameOffset);
@@ -282,6 +337,15 @@ static createType(builder:flatbuffers.Builder, id:number, nameOffset:flatbuffers
   Type.addFighterAbilities(builder, fighterAbilitiesOffset);
   Type.addModeTypeIds(builder, modeTypeIdsOffset);
   Type.addVariationParentTypeId(builder, variationParentTypeId);
+  Type.addDogmaAttributesPrecise(builder, dogmaAttributesPreciseOffset);
+  if (capacityPrecise !== null)
+    Type.addCapacityPrecise(builder, capacityPrecise);
+  if (massPrecise !== null)
+    Type.addMassPrecise(builder, massPrecise);
+  if (radiusPrecise !== null)
+    Type.addRadiusPrecise(builder, radiusPrecise);
+  if (volumePrecise !== null)
+    Type.addVolumePrecise(builder, volumePrecise);
   return Type.endType(builder);
 }
 }
