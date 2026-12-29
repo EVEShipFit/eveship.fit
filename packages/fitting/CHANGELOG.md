@@ -1,5 +1,11 @@
 # @eveshipfit/fitting
 
+## 2.13.3
+
+### Patch Changes
+
+- Require `@eveshipfit/dogma-engine` 17.0.0 ([#440](https://github.com/EVEShipFit/eveship.fit/pull/440))
+
 ## 2.13.2
 
 ### Patch Changes
