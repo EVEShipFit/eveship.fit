@@ -1,5 +1,13 @@
 # @eveshipfit/fitting
 
+## 2.13.2
+
+### Patch Changes
+
+- Require `@eveshipfit/dogma-engine` 16.2.0 ([#438](https://github.com/EVEShipFit/eveship.fit/pull/438))
+- Updated dependencies [[`b490a52`](https://github.com/EVEShipFit/eveship.fit/commit/b490a52f98713b55ba3a9e734b841c5c7c8fab40)]:
+  - @eveshipfit/sde-loader@5.0.0
+
 ## 2.13.1
 
 ### Patch Changes
