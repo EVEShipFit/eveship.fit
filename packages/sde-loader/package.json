@@ -39,7 +39,7 @@
     "tsdown": "catalog:"
   },
   "peerDependencies": {
-    "@eveshipfit/sde": "^16.3857798.4"
+    "@eveshipfit/sde": "^16.0.0"
   },
   "peerDependenciesMeta": {
     "@eveshipfit/sde": {
