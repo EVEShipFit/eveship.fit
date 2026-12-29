@@ -143,10 +143,10 @@ export class SdeType {
     this.metaGroupId = orUndefined(raw.metaGroupId());
     this.raceId = orUndefined(raw.raceId());
     this.variationParentTypeId = orUndefined(raw.variationParentTypeId());
-    this.capacity = raw.capacity() ?? undefined;
-    this.mass = raw.mass() ?? undefined;
-    this.radius = raw.radius() ?? undefined;
-    this.volume = raw.volume() ?? undefined;
+    this.capacity = raw.capacityPrecise() ?? raw.capacity() ?? undefined;
+    this.mass = raw.massPrecise() ?? raw.mass() ?? undefined;
+    this.radius = raw.radiusPrecise() ?? raw.radius() ?? undefined;
+    this.volume = raw.volumePrecise() ?? raw.volume() ?? undefined;
   }
 
   get name(): string {
@@ -166,6 +166,10 @@ export class SdeType {
       const attributes = new Map<number, number>();
       for (let i = 0; i < this.#raw.dogmaAttributesLength(); i++) {
         const attribute = this.#raw.dogmaAttributes(i)!;
+        attributes.set(attribute.attributeId(), attribute.value());
+      }
+      for (let i = 0; i < this.#raw.dogmaAttributesPreciseLength(); i++) {
+        const attribute = this.#raw.dogmaAttributesPrecise(i)!;
         attributes.set(attribute.attributeId(), attribute.value());
       }
       this.#attributes = attributes;
@@ -262,7 +266,7 @@ export function toAttribute(raw: DogmaAttribute): SdeAttribute {
     id: raw.id(),
     name: raw.name() ?? "",
     displayName: raw.displayName() || undefined,
-    defaultValue: raw.defaultValue(),
+    defaultValue: raw.defaultValuePrecise() ?? raw.defaultValue(),
     highIsGood: raw.highIsGood(),
     stackable: raw.stackable(),
     published: raw.published(),

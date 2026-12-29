@@ -86,8 +86,13 @@ iconId():number {
   return offset ? this.bb!.readInt32(this.bb_pos + offset) : 0;
 }
 
+defaultValuePrecise():number|null {
+  const offset = this.bb!.__offset(this.bb_pos, 28);
+  return offset ? this.bb!.readFloat64(this.bb_pos + offset) : null;
+}
+
 static startDogmaAttribute(builder:flatbuffers.Builder) {
-  builder.startObject(12);
+  builder.startObject(13);
 }
 
 static addId(builder:flatbuffers.Builder, id:number) {
@@ -138,13 +143,17 @@ static addIconId(builder:flatbuffers.Builder, iconId:number) {
   builder.addFieldInt32(11, iconId, 0);
 }
 
+static addDefaultValuePrecise(builder:flatbuffers.Builder, defaultValuePrecise:number) {
+  builder.addFieldFloat64(12, defaultValuePrecise, null);
+}
+
 static endDogmaAttribute(builder:flatbuffers.Builder):flatbuffers.Offset {
   const offset = builder.endObject();
   builder.requiredField(offset, 6) // name
   return offset;
 }
 
-static createDogmaAttribute(builder:flatbuffers.Builder, id:number, nameOffset:flatbuffers.Offset, displayNameOffset:flatbuffers.Offset, defaultValue:number, highIsGood:boolean, stackable:boolean, published:boolean, unitId:number, minAttributeId:number, maxAttributeId:number, categoryId:number, iconId:number):flatbuffers.Offset {
+static createDogmaAttribute(builder:flatbuffers.Builder, id:number, nameOffset:flatbuffers.Offset, displayNameOffset:flatbuffers.Offset, defaultValue:number, highIsGood:boolean, stackable:boolean, published:boolean, unitId:number, minAttributeId:number, maxAttributeId:number, categoryId:number, iconId:number, defaultValuePrecise:number|null):flatbuffers.Offset {
   DogmaAttribute.startDogmaAttribute(builder);
   DogmaAttribute.addId(builder, id);
   DogmaAttribute.addName(builder, nameOffset);
@@ -158,6 +167,8 @@ static createDogmaAttribute(builder:flatbuffers.Builder, id:number, nameOffset:f
   DogmaAttribute.addMaxAttributeId(builder, maxAttributeId);
   DogmaAttribute.addCategoryId(builder, categoryId);
   DogmaAttribute.addIconId(builder, iconId);
+  if (defaultValuePrecise !== null)
+    DogmaAttribute.addDefaultValuePrecise(builder, defaultValuePrecise);
   return DogmaAttribute.endDogmaAttribute(builder);
 }
 }

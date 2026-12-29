@@ -7,10 +7,10 @@ catalog:
   "@changesets/changelog-github": 2.0.0
   "@changesets/cli": ^3.1.0
   "@cloudflare/workers-types": ^5.20261201.1
-  "@eveshipfit/dogma-engine": ^16.1.0
+  "@eveshipfit/dogma-engine": ^16.2.0
   "@eveshipfit/hologram": ^1.3772124.0
   "@eveshipfit/images": ^3.3766037.1
-  "@eveshipfit/sde": ^14.3772124.1
+  "@eveshipfit/sde": ^16.3857798.4
   "@fontsource-variable/noto-sans": ^5.3.0
   "@playwright/test": ^1.65.2
   "@rolldown/plugin-babel": ^0.3.2

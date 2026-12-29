@@ -120,6 +120,7 @@ describe("lookups", () => {
 
   test("the engine's own attributes have negative IDs", () => {
     expect(sde.attribute(-1)?.name).toBe("alignTime");
+    expect(sde.attribute(-1)?.defaultValue).toBeCloseTo(Math.log(4) / 1e6, 15);
     expect(sde.attributeId("alignTime")).toBe(-1);
   });
 

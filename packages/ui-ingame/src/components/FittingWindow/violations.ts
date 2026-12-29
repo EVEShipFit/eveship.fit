@@ -24,6 +24,9 @@ const byRule: Record<Exclude<Rule["type"], "resource">, ViolationKind> = {
   ship_item: "error",
   max_group: "error",
   max_type: "error",
+  active_while_cloaked: "error",
+  cannot_cloak: "error",
+  activation_blocked: "error",
   not_a_hull: "error",
   not_a_mode: "error",
   not_a_skill: "error",
@@ -155,6 +158,12 @@ export function violationText({ target, rule }: Violation, fit: Fit, names: Name
       return `${subject}: only ${rule.allowed} ${names.group(rule.group_id)} can be ${rule.limit}`;
     case "max_type":
       return `${subject}: only ${rule.allowed} can be fitted`;
+    case "active_while_cloaked":
+      return `${subject}: cannot be active while cloaked`;
+    case "cannot_cloak":
+      return `${subject}: the ship cannot cloak`;
+    case "activation_blocked":
+      return `${subject}: activation is blocked`;
     case "not_a_hull":
       return `${names.type(fit.ship.type_id)}: not a ship, structure, container or deployable`;
     case "not_a_mode":

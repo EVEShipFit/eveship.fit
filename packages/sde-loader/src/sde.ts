@@ -56,7 +56,7 @@ import {
   type ShipGroupNode,
 } from "./trees.js";
 
-const MIN_MAJOR_VERSION = 14;
+const MIN_MAJOR_VERSION = 16;
 
 export class Sde {
   readonly bytes: Uint8Array;
