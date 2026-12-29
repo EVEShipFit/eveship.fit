@@ -1,5 +1,11 @@
 # @eveshipfit/sde-loader
 
+## 5.0.0
+
+### Major Changes
+
+- Require `@eveshipfit/sde` 16 or newer, and use its precise f64 values ([#438](https://github.com/EVEShipFit/eveship.fit/pull/438))
+
 ## 4.1.0
 
 ### Minor Changes

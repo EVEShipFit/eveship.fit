@@ -1,5 +1,14 @@
 # @eveshipfit/ui-ingame
 
+## 2.3.8
+
+### Patch Changes
+
+- Show the new dogma-engine 16.2 violations ([#438](https://github.com/EVEShipFit/eveship.fit/pull/438))
+- Updated dependencies [[`b490a52`](https://github.com/EVEShipFit/eveship.fit/commit/b490a52f98713b55ba3a9e734b841c5c7c8fab40)]:
+  - @eveshipfit/fitting@2.13.2
+  - @eveshipfit/react-hooks@3.3.2
+
 ## 2.3.7
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @eveshipfit/react-hooks
 
+## 3.3.2
+
+### Patch Changes
+
+- Updated dependencies [[`b490a52`](https://github.com/EVEShipFit/eveship.fit/commit/b490a52f98713b55ba3a9e734b841c5c7c8fab40), [`b490a52`](https://github.com/EVEShipFit/eveship.fit/commit/b490a52f98713b55ba3a9e734b841c5c7c8fab40)]:
+  - @eveshipfit/fitting@2.13.2
+  - @eveshipfit/sde-loader@5.0.0
+
 ## 3.3.1
 
 ### Patch Changes
