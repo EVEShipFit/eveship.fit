@@ -19,8 +19,8 @@ catalogs:
       specifier: ^5.20261201.1
       version: 5.20261201.1
     '@eveshipfit/dogma-engine':
-      specifier: ^16.2.0
-      version: 16.2.0
+      specifier: ^17.0.0
+      version: 17.0.0
     '@eveshipfit/hologram':
       specifier: ^1.3772124.0
       version: 1.3772124.0
@@ -166,7 +166,7 @@ importers:
         version: 8.1.4
       '@eveshipfit/dogma-engine':
         specifier: 'catalog:'
-        version: 16.2.0
+        version: 17.0.0
       '@eveshipfit/fitting':
         specifier: workspace:*
         version: link:../../packages/fitting
@@ -229,7 +229,7 @@ importers:
     dependencies:
       '@eveshipfit/dogma-engine':
         specifier: 'catalog:'
-        version: 16.2.0
+        version: 17.0.0
       '@eveshipfit/esi':
         specifier: workspace:*
         version: link:../../packages/esi
@@ -315,7 +315,7 @@ importers:
     devDependencies:
       '@eveshipfit/dogma-engine':
         specifier: 'catalog:'
-        version: 16.2.0
+        version: 17.0.0
       '@eveshipfit/sde':
         specifier: 'catalog:'
         version: 16.3857798.4
@@ -928,8 +928,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@eveshipfit/dogma-engine@16.2.0':
-    resolution: {integrity: sha512-ed18tB7thkKGemQS43Qj5RMPKhzOEHgDwAVgOVVHpzhf3aVQRotoccDlyWVALFysuhE7rm3LeF6rovEZhgx9WQ==}
+  '@eveshipfit/dogma-engine@17.0.0':
+    resolution: {integrity: sha512-Nqd0LixUeVABpCbYdsj236Q47QUvs0FGAEbrUrSfE2G/BtM3Mp6sedWdyYVpqDzRd1R1PhMBwognTQuZmBWoKQ==}
 
   '@eveshipfit/hologram@1.3772124.0':
     resolution: {integrity: sha512-A/qcDgl5ny8pskj1X26aEvwGgzf7dcHFY4N9yPQBQnE68WSW/mI2yDjPoQOYxmWPXawvyWAgu7rwMYtMFyucmw==}
@@ -3739,7 +3739,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@eveshipfit/dogma-engine@16.2.0': {}
+  '@eveshipfit/dogma-engine@17.0.0': {}
 
   '@eveshipfit/hologram@1.3772124.0':
     dependencies:
