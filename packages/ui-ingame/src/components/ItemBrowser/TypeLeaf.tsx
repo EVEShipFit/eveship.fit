@@ -12,7 +12,7 @@ import {
   useSde,
   useShowInfo,
   useTypePrice,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 import type { MarketGroupNode, MetaFolder, MetaSortedTypes, ModuleGroupNode, SdeType } from "@eveshipfit/sde-loader";
 import { useEffect, useEffectEvent, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
 

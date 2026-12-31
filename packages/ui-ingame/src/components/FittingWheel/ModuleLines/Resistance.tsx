@@ -1,5 +1,5 @@
 import type { ItemRef } from "@eveshipfit/fitting";
-import { useAttribute } from "@eveshipfit/react-hooks";
+import { useAttribute } from "@eveshipfit/react";
 
 import styles from "../ModuleTooltip.module.css";
 import { Attribute, Bonus } from "./parts/Attribute";

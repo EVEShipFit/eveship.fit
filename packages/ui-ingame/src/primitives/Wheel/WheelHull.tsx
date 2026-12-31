@@ -1,4 +1,4 @@
-import { useHologram } from "@eveshipfit/react-hooks";
+import { useHologram } from "@eveshipfit/react";
 
 import styles from "./WheelHull.module.css";
 

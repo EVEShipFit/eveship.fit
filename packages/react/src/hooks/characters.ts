@@ -9,7 +9,13 @@ import { typesInUse, type Character, type Engine, type Fit, type FitStore } from
 import { missingSkills, type MissingSkill } from "@eveshipfit/skills";
 import { useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
-import { CharacterContext, EsiCharactersContext, ImportedCharactersContext, useRequiredContext } from "../context.js";
+import {
+  CharacterContext,
+  EsiCharactersContext,
+  ImportedCharactersContext,
+  OnLoginContext,
+  useRequiredContext,
+} from "../context.js";
 import { useFitStore } from "./fit.js";
 import { useSde } from "./sde.js";
 
@@ -31,7 +37,7 @@ export interface CharactersControls {
   readonly current: string;
   /** Fly the fit with this character. */
   readonly select: (id: string) => void;
-  /** Sends the browser to EVE's login, read-only unless `canSave`; undefined without the provider's `characters`. */
+  /** Starts EVE's login flow via the provider's `onLogin` callback, read-only unless `canSave`; undefined without both `characters` and `onLogin`. */
   readonly login: ((canSave?: boolean) => void) | undefined;
   /** Loads a logged-in character's skills again. */
   readonly refresh: (id: string) => void;
@@ -56,7 +62,8 @@ export function useCharacters(): CharactersControls {
   const logins = useEsiCharacters(esiCharacters);
   const importedCharacters = useContext(ImportedCharactersContext);
   const imported = useImportedCharacters(importedCharacters);
-  const { current, setCurrent, beforeLogin } = useRequiredContext(CharacterContext);
+  const onLogin = useContext(OnLoginContext);
+  const { current, setCurrent } = useRequiredContext(CharacterContext);
 
   return {
     characters: [
@@ -71,10 +78,10 @@ export function useCharacters(): CharactersControls {
     },
     login:
       esiCharacters &&
+      onLogin &&
       ((canSave) => {
-        beforeLogin?.();
         esiCharacters.login(canSave).then(
-          (url) => location.assign(url),
+          (url) => onLogin(url),
           (error: unknown) => console.error(error),
         );
       }),

@@ -9,7 +9,7 @@
     { "path": "./packages/storage" },
     { "path": "./packages/storage/tsconfig.web.json" },
     { "path": "./packages/characters" },
-    { "path": "./packages/react-hooks" },
+    { "path": "./packages/react" },
     { "path": "./packages/ui-ingame" },
     { "path": "./apps/web" },
     { "path": "./apps/storybook" },

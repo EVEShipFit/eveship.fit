@@ -1,5 +1,5 @@
 import type { FitPriceItem } from "@eveshipfit/fitting";
-import { formatNumber, useType } from "@eveshipfit/react-hooks";
+import { formatNumber, useType } from "@eveshipfit/react";
 
 import { Icon } from "../../primitives/Icon/Icon";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";

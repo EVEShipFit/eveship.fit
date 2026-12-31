@@ -1,4 +1,4 @@
-import { useImages } from "@eveshipfit/react-hooks";
+import { useImages } from "@eveshipfit/react";
 import { useEffect, useState, type CSSProperties } from "react";
 
 import styles from "./WheelGauge.module.css";

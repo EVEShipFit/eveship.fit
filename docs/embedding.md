@@ -4,7 +4,7 @@ The fitting wheel of [EVEShip.fit](https://eveship.fit) is a React component you
 built from a few packages:
 
 - [`@eveshipfit/fitting`](../packages/fitting) calculates fits, using EVE's data from [`@eveshipfit/sde`](https://www.npmjs.com/package/@eveshipfit/sde).
-- [`@eveshipfit/react-hooks`](../packages/react-hooks) makes a fit available to React components.
+- [`@eveshipfit/react`](../packages/react) makes a fit available to React components.
 - [`@eveshipfit/ui-ingame`](../packages/ui-ingame) draws the wheel, using the icons of [`@eveshipfit/images`](https://www.npmjs.com/package/@eveshipfit/images).
 
 This guide takes you from installing them to a wheel on your page.
@@ -12,7 +12,7 @@ This guide takes you from installing them to a wheel on your page.
 ## 1. Install
 
 ```sh
-npm install @eveshipfit/ui-ingame @eveshipfit/react-hooks @eveshipfit/fitting @eveshipfit/dogma-engine @eveshipfit/sde-loader @eveshipfit/sde @eveshipfit/images @eveshipfit/hologram
+npm install @eveshipfit/ui-ingame @eveshipfit/react @eveshipfit/fitting @eveshipfit/dogma-engine @eveshipfit/sde-loader @eveshipfit/sde @eveshipfit/images @eveshipfit/hologram
 ```
 
 ## 2. Serve the data files
@@ -74,7 +74,7 @@ inside it draws that fit:
 
 ```tsx
 import "@eveshipfit/ui-ingame/theme.css";
-import { EveShipFitProvider, ImagesProvider } from "@eveshipfit/react-hooks";
+import { EveShipFitProvider, ImagesProvider } from "@eveshipfit/react";
 import { FittingWheel } from "@eveshipfit/ui-ingame";
 
 const fit = engine.createFit(engine.loadText(eft));
@@ -132,7 +132,7 @@ the images folder, and wrap the wheel in a `HologramProvider`:
 ```tsx
 import { loadHologram } from "@eveshipfit/hologram";
 import hologramUrl from "@eveshipfit/hologram/dist/hologram.dat?url";
-import { HologramProvider } from "@eveshipfit/react-hooks";
+import { HologramProvider } from "@eveshipfit/react";
 
 const hologram = await loadHologram({ url: hologramUrl }, { baseUrl: "/hologram/" });
 
@@ -164,6 +164,6 @@ New ships and modules come with new versions of [`@eveshipfit/sde`](https://www.
 ## Going further
 
 [`@eveshipfit/ui-ingame`](../packages/ui-ingame) has more of EVEShip.fit, like `ShipStatistics` and the whole
-`FittingWindow`. To draw things your own way, the hooks of [`@eveshipfit/react-hooks`](../packages/react-hooks) give you
+`FittingWindow`. To draw things your own way, the hooks of [`@eveshipfit/react`](../packages/react) give you
 everything the wheel shows. [`@eveshipfit/fitting`](../packages/fitting) does the calculations, and
 [`@eveshipfit/esi`](../packages/esi) talks to ESI.

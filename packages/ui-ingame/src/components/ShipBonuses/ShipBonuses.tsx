@@ -1,4 +1,4 @@
-import { formatNumber, useSde, useTypeBonuses } from "@eveshipfit/react-hooks";
+import { formatNumber, useSde, useTypeBonuses } from "@eveshipfit/react";
 import type { Sde, SdeTypeBonus } from "@eveshipfit/sde-loader";
 import { Fragment, type ReactNode } from "react";
 

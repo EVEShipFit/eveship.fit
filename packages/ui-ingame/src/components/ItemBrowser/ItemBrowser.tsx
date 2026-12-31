@@ -1,4 +1,4 @@
-import { useBrowse } from "@eveshipfit/react-hooks";
+import { useBrowse } from "@eveshipfit/react";
 import { Activity, useDeferredValue, useId, useState, type ReactNode } from "react";
 
 import { focusTree, isTreeRow } from "../../primitives/TreeList/TreeList";

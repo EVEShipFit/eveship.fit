@@ -6,7 +6,7 @@ import {
   useImplantTree,
   useMissingSkills,
   usePlacement,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 import type { MarketGroupNode, SdeType } from "@eveshipfit/sde-loader";
 import { useEffect, useMemo, useRef, useState } from "react";
 

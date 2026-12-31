@@ -19,7 +19,7 @@ import {
   useSde,
   useSnapshot,
   type BayContent,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 import { useRef, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";

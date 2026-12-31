@@ -15,7 +15,7 @@ import {
   type Info,
   type InfoAttribute,
   type ShownInfo,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 import type { SdeType } from "@eveshipfit/sde-loader";
 import { useEffect, useEffectEvent, useId, useState } from "react";
 

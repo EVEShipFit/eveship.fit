@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@eveshipfit/fitting": "workspace:*",
-    "@eveshipfit/react-hooks": "workspace:*"
+    "@eveshipfit/react": "workspace:*"
   },
   "devDependencies": {
     "@babel/core": "catalog:",

@@ -1,11 +1,5 @@
 import type { FitStore } from "@eveshipfit/fitting";
-import {
-  EveShipFitProvider,
-  HologramProvider,
-  ImagesProvider,
-  TextsProvider,
-  useHasFit,
-} from "@eveshipfit/react-hooks";
+import { EveShipFitProvider, HologramProvider, ImagesProvider, TextsProvider, useHasFit } from "@eveshipfit/react";
 import { damageProfiles } from "@eveshipfit/storage/memory";
 import type { Images } from "@eveshipfit/images";
 import { Dialog, FittingWindow, FittingWindowLoading, ItemBrowser, ShipStatistics } from "@eveshipfit/ui-ingame";
@@ -53,8 +47,9 @@ export function Fitting({ data, layout, skills, guide, onScale }: FittingProps) 
       characters={data.characters}
       importedCharacters={data.importedCharacters}
       character={data.character}
-      beforeLogin={() => {
+      onLogin={(url) => {
         if (data.fit.hasFit) keepFit(data.fit.getSnapshot().fit);
+        location.assign(url);
       }}
       pricer={data.pricer}
     >

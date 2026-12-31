@@ -12,7 +12,9 @@ import type { ReactNode } from "react";
 import { beforeAll, expect, test, vi } from "vitest";
 
 import {
+  EngineProvider,
   EveShipFitProvider,
+  FitProvider,
   HologramProvider,
   ImagesProvider,
   TextsProvider,
@@ -103,7 +105,142 @@ function withDamageControl(): FitStore {
 
 test("hooks throw outside the provider", () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  expect(() => renderHook(() => useFit())).toThrow("This hook needs to be inside an <EveShipFitProvider>");
+  expect(() => renderHook(() => useEngine())).toThrow("This hook needs to be inside <EngineProvider>");
+  expect(() => renderHook(() => useFit())).toThrow("This hook needs to be inside <FitProvider>");
+});
+
+test("EngineProvider serves app-wide hooks without a FitProvider", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const localFits = memory.localFits();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <EngineProvider engine={engine} localFits={localFits}>
+      {children}
+    </EngineProvider>
+  );
+
+  const { result } = renderHook(() => ({ engine: useEngine(), sde: useSde(), localFits: useLocalFits() }), { wrapper });
+  expect(result.current.engine).toBe(engine);
+  expect(result.current.sde).toBe(engine.sde);
+  expect(result.current.localFits.fits).toEqual([]);
+
+  expect(() => renderHook(() => useFit(), { wrapper })).toThrow("This hook needs to be inside <FitProvider>");
+});
+
+test("FitProviders under one EngineProvider isolate per-fit state and share app-wide stores", () => {
+  const localFits = memory.localFits();
+  const damageProfiles = memory.damageProfiles();
+  damageProfiles.save({ name: "Thermal", profile: { em: 0, thermal: 1, kinetic: 0, explosive: 0 } });
+  const firstFit = engine.createFit({ ship: { type_id: RIFTER }, items: [] });
+  const secondFit = engine.createFit({ ship: { type_id: byName("Tristan").id }, items: [] });
+
+  const first = renderHook(
+    () => ({
+      fit: useFit(),
+      preview: usePreview(),
+      characters: useCharacters(),
+      profiles: useDamageProfiles(),
+      localFits: useLocalFits(),
+    }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <EngineProvider engine={engine} localFits={localFits} damageProfiles={damageProfiles}>
+          <FitProvider fit={firstFit} damageProfile="Thermal">
+            {children}
+          </FitProvider>
+        </EngineProvider>
+      ),
+    },
+  );
+  const second = renderHook(
+    () => ({
+      fit: useFit(),
+      preview: usePreview(),
+      characters: useCharacters(),
+      profiles: useDamageProfiles(),
+      localFits: useLocalFits(),
+    }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <EngineProvider engine={engine} localFits={localFits} damageProfiles={damageProfiles}>
+          <FitProvider fit={secondFit} character="no-skills">
+            {children}
+          </FitProvider>
+        </EngineProvider>
+      ),
+    },
+  );
+
+  expect(first.result.current.fit.ship.type_id).toBe(RIFTER);
+  expect(second.result.current.fit.ship.type_id).toBe(byName("Tristan").id);
+  expect(first.result.current.profiles.current).toBe("Thermal");
+  expect(second.result.current.profiles.current).toBeUndefined();
+  expect(first.result.current.characters.current).toBe("all-skills-v");
+  expect(second.result.current.characters.current).toBe("no-skills");
+
+  act(() => first.result.current.preview.show((draft) => void draft.fit(DAMAGE_CONTROL_II)));
+  expect(first.result.current.preview.preview).toBeDefined();
+  expect(second.result.current.preview.preview).toBeUndefined();
+
+  act(() => first.result.current.localFits.save(first.result.current.fit));
+  expect(second.result.current.localFits.fits).toEqual([first.result.current.fit]);
+});
+
+test("a nested FitProvider overrides only the fit-level contexts", () => {
+  const outerFit = engine.createFit({ ship: { type_id: RIFTER }, items: [] });
+  const innerFit = engine.createFit({ ship: { type_id: byName("Tristan").id }, items: [] });
+  const localFits = memory.localFits();
+
+  const { result } = renderHook(() => ({ fit: useFit(), engine: useEngine(), localFits: useLocalFits() }), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <EveShipFitProvider engine={engine} fit={outerFit} localFits={localFits}>
+        <FitProvider fit={innerFit}>{children}</FitProvider>
+      </EveShipFitProvider>
+    ),
+  });
+
+  expect(result.current.engine).toBe(engine);
+  expect(result.current.fit.ship.type_id).toBe(byName("Tristan").id);
+  act(() => result.current.localFits.save(result.current.fit));
+  expect(localFits.list()).toEqual([result.current.fit]);
+});
+
+test("provider defaults localFits and damageProfiles to in-memory stores", () => {
+  const { result } = renderHook(() => ({ localFits: useLocalFits(), profiles: useDamageProfiles(), fit: useFit() }), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <EveShipFitProvider engine={engine}>{children}</EveShipFitProvider>
+    ),
+  });
+
+  act(() => result.current.localFits.save(result.current.fit));
+  expect(result.current.localFits.fits).toEqual([result.current.fit]);
+
+  act(() => result.current.profiles.save({ name: "EM", profile: { em: 1, thermal: 0, kinetic: 0, explosive: 0 } }));
+  expect(result.current.profiles.profiles).toHaveLength(1);
+});
+
+test("login invokes onLogin with the authorization URL and is unavailable without onLogin", async () => {
+  const localFits = memory.localFits();
+  const characters = new EsiCharacters({
+    esi: {} as unknown as Esi,
+    sso: {
+      authorize: async () => ({ url: "https://login.eveonline.com/auth", state: "state", verifier: "verifier" }),
+    } as unknown as Sso,
+    engine: Promise.resolve(engine),
+    localFits,
+    storage: memory.keyValueStorage(),
+    session: memory.keyValueStorage(),
+    secrets: memory.secretStorage(),
+  });
+
+  const withoutHandler = render(() => useCharacters(), { characters, localFits });
+  expect(withoutHandler.result.current.login).toBeUndefined();
+
+  const onLogin = vi.fn<(url: string) => void>();
+  const withHandler = render(() => useCharacters(), { characters, localFits, onLogin });
+  expect(withHandler.result.current.login).toBeDefined();
+
+  withHandler.result.current.login!(true);
+  await waitFor(() => expect(onLogin).toHaveBeenCalledWith("https://login.eveonline.com/auth"));
 });
 
 test("without a fit, the provider starts an empty Rifter", () => {
@@ -886,7 +1023,7 @@ test("images need no engine, only their own provider", () => {
   expect(result.current).toBe(images);
 
   vi.spyOn(console, "error").mockImplementation(() => {});
-  expect(() => render(() => useImages())).toThrow("This hook needs to be inside an <ImagesProvider>");
+  expect(() => render(() => useImages())).toThrow("This hook needs to be inside <ImagesProvider>");
 });
 
 test("the hologram is optional", () => {
@@ -918,7 +1055,7 @@ test("attribute tooltips need both the engine and their own provider", async () 
 
   vi.spyOn(console, "error").mockImplementation(() => {});
   expect(() => render(() => useAttributeTooltip("scanLadarStrength"))).toThrow(
-    "This hook needs to be inside an <TextsProvider>",
+    "This hook needs to be inside <TextsProvider>",
   );
 });
 

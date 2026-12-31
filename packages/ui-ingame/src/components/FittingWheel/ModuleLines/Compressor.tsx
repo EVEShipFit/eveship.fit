@@ -1,4 +1,4 @@
-import { useAttribute, useImages } from "@eveshipfit/react-hooks";
+import { useAttribute, useImages } from "@eveshipfit/react";
 import type { CSSProperties } from "react";
 
 import { range } from "../../ShipStatistics/units";

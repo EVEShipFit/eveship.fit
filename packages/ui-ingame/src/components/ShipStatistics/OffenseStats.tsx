@@ -1,4 +1,4 @@
-import { useAttribute } from "@eveshipfit/react-hooks";
+import { useAttribute } from "@eveshipfit/react";
 
 import { Stat } from "../../primitives/Stat/Stat";
 import { StatsSection } from "../../primitives/StatsSection/StatsSection";

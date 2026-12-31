@@ -1,13 +1,13 @@
-# @eveshipfit/react-hooks
+# @eveshipfit/react
 
-React provider and hooks over [`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting).
+Headless, DOM-free React providers and hooks over [`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting).
 
 Part of [EVEShip.fit](https://eveship.fit).
 
 ## Install
 
 ```sh
-npm install @eveshipfit/react-hooks @eveshipfit/fitting @eveshipfit/dogma-engine @eveshipfit/sde-loader @eveshipfit/sde @eveshipfit/images react
+npm install @eveshipfit/react @eveshipfit/fitting @eveshipfit/dogma-engine @eveshipfit/sde-loader @eveshipfit/sde @eveshipfit/images react
 ```
 
 ## Usage
@@ -15,7 +15,7 @@ npm install @eveshipfit/react-hooks @eveshipfit/fitting @eveshipfit/dogma-engine
 Create the engine once (see `@eveshipfit/fitting`) and wrap the app in `EveShipFitProvider`:
 
 ```tsx
-import { EveShipFitProvider, useAttribute, useFitStore, useSlots } from "@eveshipfit/react-hooks";
+import { EveShipFitProvider, useAttribute, useFitStore, useSlots } from "@eveshipfit/react";
 
 root.render(
   <EveShipFitProvider engine={engine}>
@@ -41,6 +41,28 @@ Without a `fit`, the provider starts with an empty Rifter.
 
 For an empty store of `createFit()`, `useHasFit` is false and the hooks that read the fit throw; check it before
 showing those.
+
+### Multiple fits (`EngineProvider` and `FitProvider`)
+
+`EveShipFitProvider` composes two providers that you can use separately when showing more than one fit at a time:
+
+- **`EngineProvider`** holds app-wide services: `engine`, `pricer`, `localFits`, `damageProfiles`, `characters`,
+  `importedCharacters`, and `onLogin`.
+- **`FitProvider`** holds per-fit state (`fit`, preview, character, damage profile, and editor coordination) and can be
+  nested anywhere inside an `EngineProvider` (or `EveShipFitProvider`).
+
+```tsx
+import { EngineProvider, FitProvider } from "@eveshipfit/react";
+
+<EngineProvider engine={engine} pricer={pricer} localFits={fits} damageProfiles={profiles}>
+  <FitProvider fit={firstFit}>
+    <FitView />
+  </FitProvider>
+  <FitProvider fit={secondFit}>
+    <FitView />
+  </FitProvider>
+</EngineProvider>;
+```
 
 ### Previews
 
@@ -102,12 +124,12 @@ has a free slot for it, and `useDroneRoom` how many more drones of a type can be
 a whole fit.
 
 To fly with a real character's skills, pass an `EsiCharacters` (from
-[`@eveshipfit/characters`](https://www.npmjs.com/package/@eveshipfit/characters)) to the provider.
-`useCharacters().login` sends the browser to EVE's login, read-only unless given `true`; the provider's `beforeLogin`
-runs just before it leaves. When it comes back, call `finishLogin` with the `code` and `state` of the URL, and pass the
-ID it returns as the provider's `character`. `loadAll` loads every character's skills, with what the skill queue
-finished, and their fittings into the `LocalFits` given, once per session; `refresh` loads one again; `saveFit` saves a
-fit in EVE for a character that may; `remove` logs one out.
+[`@eveshipfit/characters`](https://www.npmjs.com/package/@eveshipfit/characters)) and an `onLogin` handler (for
+example, `(url) => location.assign(url)` on the web) to the provider. `useCharacters().login` opens EVE's login via
+`onLogin`, read-only unless given `true`. When it comes back, call `finishLogin` with the `code` and `state` of the
+URL, and pass the ID it returns as the provider's `character`. `loadAll` loads every character's skills, with what the
+skill queue finished, and their fittings into the `LocalFits` given, once per session; `refresh` loads one again;
+`saveFit` saves a fit in EVE for a character that may; `remove` logs one out.
 
 ```tsx
 import { DEFAULT_CHARACTERS_KEY, EsiCharacters } from "@eveshipfit/characters";
@@ -138,7 +160,13 @@ const code = url.searchParams.get("code");
 const character = code ? String(await characters.finishLogin(code, url.searchParams.get("state")!)) : undefined;
 characters.loadAll();
 
-<EveShipFitProvider engine={engine} localFits={fits} characters={characters} character={character}>
+<EveShipFitProvider
+  engine={engine}
+  localFits={fits}
+  characters={characters}
+  character={character}
+  onLogin={(loginUrl) => location.assign(loginUrl)}
+>
 ```
 
 To fly with someone else's skills, pass an `ImportedCharacters` (from
@@ -177,14 +205,26 @@ type through the same `pricer`.
 ### Saved fits
 
 `useLocalFits` lists, saves and removes fits in the provider's `localFits` (from
-[`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage); IndexedDB via `@eveshipfit/storage/web`
-when left out).
+[`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage); in-memory when left out). Pass
+`localFits()` from `@eveshipfit/storage/web` to persist fits in IndexedDB.
 
 ### Damage profiles
 
 `useDamageProfiles` picks the damage profile the ehp is for: uniform, or one people made, kept in the provider's
-`damageProfiles` (from [`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage); `localStorage` via
-`@eveshipfit/storage/web` when left out). The pick itself is not kept; each provider starts at uniform.
+`damageProfiles` (from [`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage); in-memory when left
+out). Pass `damageProfiles()` from `@eveshipfit/storage/web` to persist profiles in `localStorage`. Each `FitProvider`
+starts at uniform unless `damageProfile` is given.
+
+### Boundaries
+
+`@eveshipfit/react` is a strictly DOM-free (`lib: ["es2024"]`, no `react-dom`) headless React layer. It owns providers,
+React hooks, editor coordination state, and EVE value formatting. Non-React domain logic lives in
+[`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting),
+[`@eveshipfit/skills`](https://www.npmjs.com/package/@eveshipfit/skills),
+[`@eveshipfit/pricing`](https://www.npmjs.com/package/@eveshipfit/pricing),
+[`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage), and
+[`@eveshipfit/characters`](https://www.npmjs.com/package/@eveshipfit/characters); visual components and DOM bindings
+live in [`@eveshipfit/ui-ingame`](https://www.npmjs.com/package/@eveshipfit/ui-ingame).
 
 ## License
 

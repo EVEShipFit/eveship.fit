@@ -353,7 +353,7 @@ export const DeletePersonalFitting: Story = {
 
 /** With a single character that cannot delete fits yet, Delete from still asks, saying how to allow it. */
 export const DeletePersonalFittingViewOnly: Story = {
-  parameters: { esiCharacters: [{ ...kiwi, fits: [fleetRifter] }], beforeLogin: fn() },
+  parameters: { esiCharacters: [{ ...kiwi, fits: [fleetRifter] }], onLogin: fn() },
   play: async ({ canvas, parameters, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
     const hulls = within(canvas.getByRole("list", { name: "Hulls" }));
@@ -365,7 +365,7 @@ export const DeletePersonalFittingViewOnly: Story = {
     await userEvent.hover(canvas.getByRole("menuitem", { name: "Delete from" }));
     const submenu = within(await waitFor(() => canvas.getByRole("menu", { name: "Delete from" })));
     await userEvent.click(submenu.getByRole("menuitem", { name: "Kiwi Pilot Allow deleting" }));
-    await expect(parameters.beforeLogin).toHaveBeenCalled();
+    await waitFor(() => expect(parameters.onLogin).toHaveBeenCalledWith("https://login.eveonline.com/"));
     await expect(canvas.queryByRole("dialog")).toBeNull();
   },
 };
@@ -415,7 +415,7 @@ export const NoPersonalFittings: Story = {
 
 /** An EVE character that can only view fits offers to allow saving. */
 export const NoPersonalFittingsViewOnly: Story = {
-  parameters: { esiCharacters: [kiwi], flying: String(kiwi.id), beforeLogin: fn() },
+  parameters: { esiCharacters: [kiwi], flying: String(kiwi.id), onLogin: fn() },
   play: async ({ canvas, parameters, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Personal Fittings" }));
     const hint = within(canvas.getByRole("status"));
@@ -423,7 +423,7 @@ export const NoPersonalFittingsViewOnly: Story = {
     await expect(hint.queryByRole("button", { name: /Show Browser Fittings/ })).toBeNull();
 
     await userEvent.click(hint.getByRole("button", { name: "Allow saving" }));
-    await expect(parameters.beforeLogin).toHaveBeenCalled();
+    await waitFor(() => expect(parameters.onLogin).toHaveBeenCalledWith("https://login.eveonline.com/"));
   },
 };
 

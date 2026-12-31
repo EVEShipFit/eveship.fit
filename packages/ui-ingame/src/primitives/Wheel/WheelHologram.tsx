@@ -1,5 +1,5 @@
 import { showShip } from "@eveshipfit/hologram";
-import { useHologram } from "@eveshipfit/react-hooks";
+import { useHologram } from "@eveshipfit/react";
 import { useEffect, useState } from "react";
 
 import styles from "./WheelHologram.module.css";

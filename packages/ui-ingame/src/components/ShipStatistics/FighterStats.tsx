@@ -1,5 +1,5 @@
 import { squadronSize } from "@eveshipfit/fitting";
-import { useSde, useShownSnapshot } from "@eveshipfit/react-hooks";
+import { useSde, useShownSnapshot } from "@eveshipfit/react";
 
 import { StatsSection } from "../../primitives/StatsSection/StatsSection";
 import { useManageFighters } from "../FittingWindow/manageFighters";

@@ -62,7 +62,7 @@ export interface InfoTarget {
 
 /** What the info points at, and on which side of it. */
 export interface InfoAnchor {
-  readonly element: Element;
+  readonly element: unknown;
   readonly side: "left" | "right";
 }
 
@@ -95,7 +95,6 @@ export interface CharacterState {
   /** The ID of the character flying the fit, as `useCharacters` lists it. */
   current: string;
   setCurrent: (id: string) => void;
-  beforeLogin: (() => void) | undefined;
   /** Who saves go to since it was picked; undefined until then. */
   saveTo: FitOwner | undefined;
   setSaveTo: (owner: FitOwner) => void;
@@ -120,6 +119,7 @@ export const DamageProfileContext = createContext<DamageProfileState | undefined
 export const DamageProfilesContext = createContext<DamageProfiles | undefined>(undefined);
 export const EsiCharactersContext = createContext<EsiCharacters | undefined>(undefined);
 export const ImportedCharactersContext = createContext<ImportedCharacters | undefined>(undefined);
+export const OnLoginContext = createContext<((url: string) => void) | undefined>(undefined);
 export const LocalFitsContext = createContext<LocalFits | undefined>(undefined);
 export const ImagesContext = createContext<Images | undefined>(undefined);
 export const HologramContext = createContext<Hologram | undefined>(undefined);
@@ -127,8 +127,8 @@ export const TextsContext = createContext<Texts | undefined>(undefined);
 export const PricerContext = createContext<Pricer | undefined>(undefined);
 
 /** Like `useContext`, but throws outside the provider instead of returning `undefined`. */
-export function useRequiredContext<T>(context: Context<T | undefined>, provider = "EveShipFitProvider"): T {
+export function useRequiredContext<T>(context: Context<T | undefined>, provider = "FitProvider"): T {
   const value = useContext(context);
-  if (value === undefined) throw new Error(`This hook needs to be inside an <${provider}>`);
+  if (value === undefined) throw new Error(`This hook needs to be inside <${provider}>`);
   return value;
 }

@@ -12,7 +12,7 @@ import {
   usePersonalFits,
   useShowInfo,
   useSnapshotIfAny,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 import type { SdeType } from "@eveshipfit/sde-loader";
 import { Fragment, useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 

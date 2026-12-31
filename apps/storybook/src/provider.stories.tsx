@@ -1,10 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { useAttribute } from "./hooks/attribute.js";
-import { useFit } from "./hooks/fit.js";
-import { useType } from "./hooks/sde.js";
-import { useSlots } from "./hooks/slots.js";
+import { useAttribute, useFit, useSlots, useType } from "@eveshipfit/react";
 
 /** The provider with the real engine in a real browser; the hooks themselves are tested in `test/`. */
 function Smoke() {

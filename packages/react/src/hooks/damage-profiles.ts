@@ -20,7 +20,7 @@ export interface DamageProfilesControls {
 }
 
 export function useDamageProfiles(): DamageProfilesControls {
-  const damageProfiles = useRequiredContext(DamageProfilesContext);
+  const damageProfiles = useRequiredContext(DamageProfilesContext, "EngineProvider");
   const { current: picked, setCurrent } = useRequiredContext(DamageProfileContext);
   const profiles = useSyncExternalStore(damageProfiles.subscribe, damageProfiles.list);
   const found = profiles.find((one) => one.name === picked);

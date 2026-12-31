@@ -1,4 +1,4 @@
-import { formatClock, formatDuration, useAttribute } from "@eveshipfit/react-hooks";
+import { formatClock, formatDuration, useAttribute } from "@eveshipfit/react";
 
 import { CapacitorRing } from "../../primitives/CapacitorRing/CapacitorRing";
 import { Stat } from "../../primitives/Stat/Stat";

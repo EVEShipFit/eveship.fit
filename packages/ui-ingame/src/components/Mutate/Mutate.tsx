@@ -28,7 +28,7 @@ import {
   usePreview,
   useSde,
   type ShownMutation,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 import type { Sde } from "@eveshipfit/sde-loader";
 import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 

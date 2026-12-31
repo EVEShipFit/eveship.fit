@@ -85,12 +85,12 @@ if (link !== undefined) {
 React dependencies. Pass storage primitives from [`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage)
 (`/web`, `/memory`, or a custom backend such as an OS keychain). Skill link codecs and missing-skill math live in
 [`@eveshipfit/skills`](https://www.npmjs.com/package/@eveshipfit/skills); React bindings live in
-[`@eveshipfit/react-hooks`](https://www.npmjs.com/package/@eveshipfit/react-hooks).
+[`@eveshipfit/react`](https://www.npmjs.com/package/@eveshipfit/react).
 
 ### React
 
 `subscribe` and `list` are bound on both stores, so they work directly with `useSyncExternalStore`, or pass them to
-`EveShipFitProvider` of [`@eveshipfit/react-hooks`](https://www.npmjs.com/package/@eveshipfit/react-hooks).
+`EveShipFitProvider` of [`@eveshipfit/react`](https://www.npmjs.com/package/@eveshipfit/react).
 
 ## License
 

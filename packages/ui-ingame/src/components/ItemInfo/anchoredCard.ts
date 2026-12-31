@@ -1,4 +1,4 @@
-import type { InfoAnchor } from "@eveshipfit/react-hooks";
+import type { InfoAnchor } from "@eveshipfit/react";
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
 
 /** Opens a popover card next to `anchor`; closes it when the anchor goes away or the page scrolls under it. */
@@ -22,7 +22,7 @@ export function useAnchoredCard(
   useEffect(() => {
     card.current?.showPopover();
     const element = anchor?.element;
-    if (element === undefined) return;
+    if (!(element instanceof Element)) return;
 
     const gone = new MutationObserver(() => {
       if (!element.isConnected) close();

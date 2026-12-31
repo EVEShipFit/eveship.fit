@@ -8,7 +8,7 @@ import {
   useModuleTree,
   usePlacement,
   useSnapshotIfAny,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 import type { SdeType } from "@eveshipfit/sde-loader";
 import { useMemo, useState } from "react";
 

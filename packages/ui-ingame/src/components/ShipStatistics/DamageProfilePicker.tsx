@@ -1,5 +1,5 @@
 import type { DamageProfile } from "@eveshipfit/fitting";
-import { UNIFORM, useDamageProfiles, type NamedDamageProfile } from "@eveshipfit/react-hooks";
+import { UNIFORM, useDamageProfiles, type NamedDamageProfile } from "@eveshipfit/react";
 import { useId, useRef, useState, type CSSProperties } from "react";
 
 import { Dialog } from "../../primitives/Dialog/Dialog";

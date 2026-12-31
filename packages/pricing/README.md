@@ -50,7 +50,7 @@ For the cost of a whole fit, pass `pricer.getSnapshot().price` to `fitPrice` of 
 ### React
 
 `subscribe` and `getSnapshot` are bound, so a `Pricer` goes straight into `useSyncExternalStore` (or pass it as
-`pricer` to `EveShipFitProvider` of `@eveshipfit/react-hooks`):
+`pricer` to `EveShipFitProvider` of `@eveshipfit/react`):
 
 ```ts
 const snapshot = useSyncExternalStore(pricer.subscribe, pricer.getSnapshot);

@@ -24,7 +24,7 @@
       "path": "../../packages/pricing"
     },
     {
-      "path": "../../packages/react-hooks"
+      "path": "../../packages/react"
     },
     {
       "path": "../../packages/sde-loader"

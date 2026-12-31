@@ -17,7 +17,7 @@
     "@eveshipfit/hologram": "catalog:",
     "@eveshipfit/images": "catalog:",
     "@eveshipfit/pricing": "workspace:*",
-    "@eveshipfit/react-hooks": "workspace:*",
+    "@eveshipfit/react": "workspace:*",
     "@eveshipfit/sde": "catalog:",
     "@eveshipfit/sde-loader": "workspace:*",
     "@eveshipfit/skills": "workspace:*",

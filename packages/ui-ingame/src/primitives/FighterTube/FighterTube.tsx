@@ -1,4 +1,4 @@
-import { useImages } from "@eveshipfit/react-hooks";
+import { useImages } from "@eveshipfit/react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 
 import { Icon, type IconName } from "../Icon/Icon";

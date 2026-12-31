@@ -1,4 +1,4 @@
-import { useChargedModules, useCharges, useChargeSearch, useChargeTree, useSde } from "@eveshipfit/react-hooks";
+import { useChargedModules, useCharges, useChargeSearch, useChargeTree, useSde } from "@eveshipfit/react";
 import type { SdeType } from "@eveshipfit/sde-loader";
 import { useMemo, useState } from "react";
 

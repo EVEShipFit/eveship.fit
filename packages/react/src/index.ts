@@ -94,4 +94,11 @@ export { ImagesProvider, type ImagesProviderProps } from "./images.js";
 export { TextsProvider, type TextsProviderProps } from "./texts.js";
 export type { EsiCharacter, EsiCharacterStatus, ImportedCharacter, NewImportedCharacter } from "@eveshipfit/characters";
 export type { FitOwner, NamedDamageProfile } from "@eveshipfit/storage";
-export { EveShipFitProvider, type EveShipFitProviderProps } from "./provider.js";
+export {
+  EngineProvider,
+  EveShipFitProvider,
+  FitProvider,
+  type EngineProviderProps,
+  type EveShipFitProviderProps,
+  type FitProviderProps,
+} from "./provider.js";

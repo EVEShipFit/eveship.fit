@@ -1,4 +1,4 @@
-import { useStats } from "@eveshipfit/react-hooks";
+import { useStats } from "@eveshipfit/react";
 
 import { AttributeLine, nameFirst } from "./parts/Attribute";
 import { DamagePerSecond } from "./parts/DamagePerSecond";

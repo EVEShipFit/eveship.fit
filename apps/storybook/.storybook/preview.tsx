@@ -2,7 +2,7 @@ import { DEFAULT_CHARACTERS_KEY, DEFAULT_TOKEN_KEY_PREFIX, EsiCharacters } from 
 import type { Character, Engine, Fit } from "@eveshipfit/fitting";
 import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
-import { EveShipFitProvider, HologramProvider, ImagesProvider, TextsProvider } from "@eveshipfit/react-hooks";
+import { EveShipFitProvider, HologramProvider, ImagesProvider, TextsProvider } from "@eveshipfit/react";
 import type { Texts } from "@eveshipfit/sde-loader";
 import type { LocalFits, NamedDamageProfile } from "@eveshipfit/storage";
 import * as memoryStorage from "@eveshipfit/storage/memory";
@@ -26,7 +26,7 @@ const withFit: Decorator = (Story, { loaded, parameters }) => (
     engine={loaded.engine as Engine}
     esiCharacters={parameters.esiCharacters}
     flying={parameters.flying}
-    beforeLogin={parameters.beforeLogin}
+    onLogin={parameters.onLogin}
     fit={parameters.fit}
     character={parameters.character}
     localFits={parameters.localFits}
@@ -72,7 +72,7 @@ interface WithFitProps {
   esiCharacters?: StoryEsiCharacter[];
   /** Who flies the fit, as `useCharacters` lists it. */
   flying?: string;
-  beforeLogin?: () => void;
+  onLogin?: (url: string) => void;
   fit?: Fit | { ship: number } | null;
   character?: Character;
   localFits?: Fit[];
@@ -84,7 +84,7 @@ function WithFit({
   engine,
   esiCharacters,
   flying,
-  beforeLogin,
+  onLogin,
   fit,
   character,
   localFits = [],
@@ -110,7 +110,7 @@ function WithFit({
       localFits={saved}
       characters={logins}
       character={flying}
-      beforeLogin={beforeLogin}
+      onLogin={onLogin ?? noop}
       damageProfiles={profiles}
     >
       {children}
@@ -121,7 +121,9 @@ function WithFit({
 const READ_FITS = ["esi-skills.read_skills.v1", "esi-skills.read_skillqueue.v1", "esi-fittings.read_fittings.v1"];
 const WRITE_FITS = "esi-fittings.write_fittings.v1";
 
-/** Characters that never reach EVE: a login never leaves, `loading` stays loading and `failed` fails. */
+const noop = () => {};
+
+/** Characters that never reach EVE: `loading` stays loading and `failed` fails. */
 function fakeEsiCharacters(engine: Engine, localFits: LocalFits, characters: StoryEsiCharacter[]): EsiCharacters {
   const storage = memoryStorage.keyValueStorage();
   storage.setItem(
@@ -146,7 +148,7 @@ function fakeEsiCharacters(engine: Engine, localFits: LocalFits, characters: Sto
   const made = new EsiCharacters({
     esi: {} as never,
     sso: {
-      authorize: () => never,
+      authorize: async () => ({ url: "https://login.eveonline.com/", state: "state", verifier: "verifier" }),
       refresh: (token: string) => (token === "failed" ? Promise.reject(new Error("EVE is offline")) : never),
     } as never,
     engine: Promise.resolve(engine),

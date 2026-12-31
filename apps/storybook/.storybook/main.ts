@@ -2,7 +2,7 @@ import type { StorybookConfig } from "@storybook/react-vite";
 
 const config: StorybookConfig = {
   stories: [
-    { directory: "../../../packages/react-hooks/src", titlePrefix: "react-hooks" },
+    { directory: "../src", titlePrefix: "react" },
     { directory: "../../../packages/ui-ingame/src", titlePrefix: "ui-ingame" },
   ],
   staticDirs: [

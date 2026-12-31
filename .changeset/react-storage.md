@@ -1,5 +1,5 @@
 ---
-"@eveshipfit/react-hooks": major
+"@eveshipfit/react": major
 ---
 
 Move `LocalFits` and `DamageProfiles` to `@eveshipfit/storage`
