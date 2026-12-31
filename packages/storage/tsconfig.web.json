@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom"],
+    "types": ["node"],
+    "outDir": "${configDir}/.tsbuild/web"
+  },
+  "include": ["src/web.ts", "test/web.test.ts"],
+  "references": [{ "path": "./tsconfig.json" }, { "path": "../fitting" }]
+}

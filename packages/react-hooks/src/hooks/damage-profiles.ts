@@ -1,8 +1,8 @@
 import type { DamageProfile, FitStore } from "@eveshipfit/fitting";
+import type { DamageProfiles, NamedDamageProfile } from "@eveshipfit/storage";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { DamageProfileContext, DamageProfilesContext, useRequiredContext } from "../context.js";
-import type { DamageProfiles, NamedDamageProfile } from "../damage-profiles.js";
 
 export const UNIFORM: DamageProfile = { em: 25, thermal: 25, kinetic: 25, explosive: 25 };
 

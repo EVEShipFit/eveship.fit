@@ -30,6 +30,12 @@
       "path": "../../packages/skills"
     },
     {
+      "path": "../../packages/storage"
+    },
+    {
+      "path": "../../packages/storage/tsconfig.web.json"
+    },
+    {
       "path": "../../packages/ui-ingame"
     }
   ]

@@ -6,6 +6,8 @@
     { "path": "./packages/pricing" },
     { "path": "./packages/skills" },
     { "path": "./packages/fitting" },
+    { "path": "./packages/storage" },
+    { "path": "./packages/storage/tsconfig.web.json" },
     { "path": "./packages/react-hooks" },
     { "path": "./packages/ui-ingame" },
     { "path": "./apps/web" },

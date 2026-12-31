@@ -34,7 +34,8 @@
     "@eveshipfit/fitting": "workspace:*",
     "@eveshipfit/pricing": "workspace:*",
     "@eveshipfit/sde-loader": "workspace:*",
-    "@eveshipfit/skills": "workspace:*"
+    "@eveshipfit/skills": "workspace:*",
+    "@eveshipfit/storage": "workspace:*"
   },
   "devDependencies": {
     "@babel/core": "catalog:",
@@ -49,7 +50,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
-    "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

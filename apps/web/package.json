@@ -20,6 +20,7 @@
     "@eveshipfit/sde": "catalog:",
     "@eveshipfit/sde-loader": "workspace:*",
     "@eveshipfit/skills": "workspace:*",
+    "@eveshipfit/storage": "workspace:*",
     "@eveshipfit/ui-ingame": "workspace:*",
     "@fontsource-variable/noto-sans": "catalog:",
     "react": "catalog:",

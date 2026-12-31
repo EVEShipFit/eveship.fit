@@ -1,9 +1,10 @@
 import { EsiError, SsoError, type CharacterFitting, type Esi, type Sso, type SsoLogin } from "@eveshipfit/esi";
 import type { Engine, Fit } from "@eveshipfit/fitting";
 import { decodeSnapshot, readSkillLink } from "@eveshipfit/skills";
+import type { LocalFits } from "@eveshipfit/storage";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 
-import { EsiCharacters, type CharacterLocks, type CharacterStorage, type LocalFits } from "../src/index.js";
+import { EsiCharacters, type CharacterLocks, type CharacterStorage } from "../src/index.js";
 
 const PILOT = 90000001;
 const RIFTER = 587;

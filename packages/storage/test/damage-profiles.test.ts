@@ -1,25 +1,18 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
-import { DamageProfiles } from "../src/index.js";
+import { DamageProfiles, MemoryChangeHub, memoryKeyValueStorage } from "../src/index.js";
 
 const em = { em: 1, thermal: 0, kinetic: 0, explosive: 0 };
 const thermal = { em: 0, thermal: 1, kinetic: 0, explosive: 0 };
 
-function memoryStorage(items = new Map<string, string>()) {
-  return {
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: (key: string, value: string) => void items.set(key, value),
-  };
-}
-
 test("profiles are kept in storage", () => {
-  const storage = memoryStorage();
+  const storage = memoryKeyValueStorage();
   new DamageProfiles({ storage }).save({ name: "EM", profile: em });
   expect(new DamageProfiles({ storage }).list()).toEqual([{ name: "EM", profile: em }]);
 });
 
 test("saving replaces in place, also when renaming", () => {
-  const profiles = new DamageProfiles({ storage: memoryStorage() });
+  const profiles = new DamageProfiles();
   profiles.save({ name: "A", profile: em });
   profiles.save({ name: "B", profile: em });
   profiles.save({ name: "A", profile: thermal });
@@ -36,14 +29,15 @@ test("saving replaces in place, also when renaming", () => {
 });
 
 test("remove", () => {
-  const profiles = new DamageProfiles({ storage: memoryStorage() });
+  const profiles = new DamageProfiles();
   profiles.save({ name: "A", profile: em });
   profiles.remove("A");
   expect(profiles.list()).toEqual([]);
 });
 
 test("broken entries are skipped", () => {
-  const items = new Map([
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const storage = memoryKeyValueStorage([
     [
       "eveshipfit.damage-profiles",
       JSON.stringify([
@@ -55,8 +49,27 @@ test("broken entries are skipped", () => {
       ]),
     ],
   ]);
-  expect(new DamageProfiles({ storage: memoryStorage(items) }).list()).toEqual([{ name: "Good", profile: em }]);
+  expect(new DamageProfiles({ storage }).list()).toEqual([{ name: "Good", profile: em }]);
 
-  items.set("eveshipfit.damage-profiles", "{");
-  expect(new DamageProfiles({ storage: memoryStorage(items) }).list()).toEqual([]);
+  storage.setItem("eveshipfit.damage-profiles", "{");
+  expect(new DamageProfiles({ storage }).list()).toEqual([]);
+});
+
+test("syncs across instances over a change channel until closed", () => {
+  const storage = memoryKeyValueStorage();
+  const hub = new MemoryChangeHub();
+  const one = new DamageProfiles({ storage, channel: hub.channel() });
+  const other = new DamageProfiles({ storage, channel: hub.channel() });
+  const listener = vi.fn<() => void>();
+  other.subscribe(listener);
+
+  one.save({ name: "EM", profile: em });
+  expect(other.list()).toEqual([{ name: "EM", profile: em }]);
+  expect(listener).toHaveBeenCalledOnce();
+
+  other.close();
+  one.save({ name: "Thermal", profile: thermal });
+  expect(other.list()).toEqual([{ name: "EM", profile: em }]);
+  expect(listener).toHaveBeenCalledOnce();
+  one.close();
 });

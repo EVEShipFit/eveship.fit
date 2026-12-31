@@ -185,6 +185,9 @@ importers:
       '@eveshipfit/sde-loader':
         specifier: workspace:*
         version: link:../../packages/sde-loader
+      '@eveshipfit/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@eveshipfit/ui-ingame':
         specifier: workspace:*
         version: link:../../packages/ui-ingame
@@ -209,9 +212,6 @@ importers:
       babel-plugin-react-compiler:
         specifier: 'catalog:'
         version: 1.0.0
-      fake-indexeddb:
-        specifier: 'catalog:'
-        version: 6.2.8
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -257,6 +257,9 @@ importers:
       '@eveshipfit/skills':
         specifier: workspace:*
         version: link:../../packages/skills
+      '@eveshipfit/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@eveshipfit/ui-ingame':
         specifier: workspace:*
         version: link:../../packages/ui-ingame
@@ -362,6 +365,9 @@ importers:
       '@eveshipfit/skills':
         specifier: workspace:*
         version: link:../skills
+      '@eveshipfit/storage':
+        specifier: workspace:*
+        version: link:../storage
     devDependencies:
       '@babel/core':
         specifier: 'catalog:'
@@ -399,9 +405,6 @@ importers:
       babel-plugin-react-compiler:
         specifier: 'catalog:'
         version: 1.0.0
-      fake-indexeddb:
-        specifier: 'catalog:'
-        version: 6.2.8
       jsdom:
         specifier: 'catalog:'
         version: 31.0.1
@@ -449,6 +452,22 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.8(@tsdown/css@0.23.8)(oxc-resolver@11.21.2)(typescript@7.0.2)
+
+  packages/storage:
+    dependencies:
+      '@eveshipfit/fitting':
+        specifier: workspace:*
+        version: link:../fitting
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      fake-indexeddb:
+        specifier: 'catalog:'
+        version: 6.2.8
       tsdown:
         specifier: 'catalog:'
         version: 0.23.8(@tsdown/css@0.23.8)(oxc-resolver@11.21.2)(typescript@7.0.2)

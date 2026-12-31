@@ -106,6 +106,5 @@ export {
   type ImportedCharactersOptions,
   type NewImportedCharacter,
 } from "./imported-characters.js";
-export { LocalFits, type FitOwner, type LocalFitsOptions } from "./local-fits.js";
-export { DamageProfiles, type DamageProfilesOptions, type NamedDamageProfile } from "./damage-profiles.js";
+export type { FitOwner, NamedDamageProfile } from "@eveshipfit/storage";
 export { EveShipFitProvider, type EveShipFitProviderProps } from "./provider.js";

@@ -1,12 +1,12 @@
 import type { FitStore } from "@eveshipfit/fitting";
 import {
-  DamageProfiles,
   EveShipFitProvider,
   HologramProvider,
   ImagesProvider,
   TextsProvider,
   useHasFit,
 } from "@eveshipfit/react-hooks";
+import { DamageProfiles } from "@eveshipfit/storage";
 import type { Images } from "@eveshipfit/images";
 import { Dialog, FittingWindow, FittingWindowLoading, ItemBrowser, ShipStatistics } from "@eveshipfit/ui-ingame";
 import { Activity, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -21,7 +21,7 @@ import { ScaleGrip } from "./ScaleGrip";
 import { Skills } from "./Skills";
 
 /** Apart from the user's own, and not kept. */
-const tourProfiles = new DamageProfiles({ storage: { getItem: () => null, setItem: () => {} } });
+const tourProfiles = new DamageProfiles();
 
 export interface FittingProps {
   data: Data | null;
@@ -49,6 +49,7 @@ export function Fitting({ data, layout, skills, guide, onScale }: FittingProps) 
       engine={data.engine}
       fit={data.fit}
       localFits={data.localFits}
+      damageProfiles={data.damageProfiles}
       characters={data.characters}
       importedCharacters={data.importedCharacters}
       character={data.character}

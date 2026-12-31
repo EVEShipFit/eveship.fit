@@ -1,0 +1,50 @@
+{
+  "name": "@eveshipfit/storage",
+  "version": "0.0.0",
+  "description": "Storage primitives and persisted stores for EVEShip.fit",
+  "license": "MIT",
+  "author": "EVEShipFit Team <info@eveship.fit>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EVEShipFit/eveship.fit.git",
+    "directory": "packages/storage"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./memory": "./src/memory.ts",
+    "./web": "./src/web.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "./memory": {
+        "types": "./dist/memory.d.mts",
+        "default": "./dist/memory.mjs"
+      },
+      "./web": {
+        "types": "./dist/web.d.mts",
+        "default": "./dist/web.mjs"
+      }
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "dependencies": {
+    "@eveshipfit/fitting": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "tsdown": "catalog:"
+  }
+}

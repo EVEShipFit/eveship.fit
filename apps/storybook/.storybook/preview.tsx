@@ -2,18 +2,15 @@ import type { Character, Engine, Fit } from "@eveshipfit/fitting";
 import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
 import {
-  DamageProfiles,
   EsiCharacters,
   EveShipFitProvider,
   HologramProvider,
   ImagesProvider,
-  LocalFits,
   TextsProvider,
-  type NamedDamageProfile,
 } from "@eveshipfit/react-hooks";
 import type { Texts } from "@eveshipfit/sde-loader";
+import { DamageProfiles, LocalFits, type NamedDamageProfile } from "@eveshipfit/storage";
 import type { Decorator, Preview } from "@storybook/react-vite";
-import { IDBFactory } from "fake-indexeddb";
 import { useState, type ReactNode } from "react";
 
 import "@eveshipfit/ui-ingame/theme.css";
@@ -100,15 +97,12 @@ function WithFit({
 }: WithFitProps) {
   const [store] = useState(() => engine.createFit(fit === null ? undefined : (fit ?? { ship: 587 }), character));
   const [saved] = useState(() => {
-    const fits = new LocalFits({ factory: new IDBFactory(), name: crypto.randomUUID() });
+    const fits = new LocalFits();
     for (const one of localFits) void fits.save(one);
     return fits;
   });
   const [profiles] = useState(() => {
-    const items = new Map<string, string>();
-    const made = new DamageProfiles({
-      storage: { getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value) },
-    });
+    const made = new DamageProfiles();
     for (const one of damageProfiles) made.save(one);
     return made;
   });
