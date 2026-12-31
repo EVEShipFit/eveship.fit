@@ -1,6 +1,6 @@
 {
   "name": "@eveshipfit/pricing",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Prices for EVE Online types in ISK",
   "license": "MIT",
   "author": "EVEShipFit Team <info@eveship.fit>",
