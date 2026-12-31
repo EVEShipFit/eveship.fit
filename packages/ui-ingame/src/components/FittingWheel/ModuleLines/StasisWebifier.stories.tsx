@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { ActivationRange } from "./ActivationRange";
-import { StasisWebifier } from "./StasisWebifier";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -30,7 +29,7 @@ const fitted = (typeId: number, slot: "high" | "medium", chargeTypeId?: number, 
 });
 
 const meta = {
-  component: StasisWebifier,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -38,7 +37,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof StasisWebifier>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -63,7 +62,6 @@ export const Structure: Story = {
 
 export const Grappler: Story = {
   ...fitted(types["Heavy Stasis Grappler II"], "medium"),
-  render: (args) => <ActivationRange {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 11 km")).toBeVisible();
     await expect(canvas.getByText("Optimal range within 1,000 m")).toBeVisible();

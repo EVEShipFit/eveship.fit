@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { Missile } from "./Missile";
+import { ModuleLines } from "./index";
 
 const types = {
   Drake: 24698,
@@ -42,7 +42,7 @@ const fitted = (typeId: number, slot: "high" | "medium" | "low", chargeTypeId?: 
 });
 
 const meta = {
-  component: Missile,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -50,7 +50,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof Missile>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

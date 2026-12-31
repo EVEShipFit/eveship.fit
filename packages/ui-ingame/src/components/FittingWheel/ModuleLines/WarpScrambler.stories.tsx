@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { ActivationRange } from "./ActivationRange";
-import { WarpScrambler } from "./WarpScrambler";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -33,7 +32,7 @@ const fitted = (typeId: number, slot: "high" | "medium", chargeTypeId?: number, 
 });
 
 const meta = {
-  component: WarpScrambler,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -41,7 +40,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof WarpScrambler>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -64,7 +63,6 @@ export const Disruptor: Story = {
 
 export const FieldGenerator: Story = {
   ...fitted(types["Warp Disruption Field Generator II"], "high", undefined, types.Broadsword),
-  render: (args) => <ActivationRange {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 25 km")).toBeVisible();
     await expect(canvas.queryByText(/Strength/)).toBeNull();
@@ -78,7 +76,6 @@ export const FocusedFieldGenerator: Story = {
     types["Focused Warp Disruption Script"],
     types.Broadsword,
   ),
-  render: (args) => <ActivationRange {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 38 km")).toBeVisible();
   },

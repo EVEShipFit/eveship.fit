@@ -1,10 +1,9 @@
-import { useAttribute } from "@eveshipfit/react";
+import { unit, useAttribute } from "@eveshipfit/react";
 import { useId, useRef, useState, type CSSProperties } from "react";
 
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { AttributeText } from "./AttributeText";
 import styles from "./ShipStatistics.module.css";
-import { unit } from "./units";
 
 interface Rate {
   attribute: string;

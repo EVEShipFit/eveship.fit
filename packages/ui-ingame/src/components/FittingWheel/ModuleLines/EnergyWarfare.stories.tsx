@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { EnergyNeutralizer, EnergyNosferatu } from "./EnergyWarfare";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -23,7 +23,7 @@ const fitted = (typeId: number, slot: "high" | "medium" | "low", shipTypeId = ty
 });
 
 const meta = {
-  component: EnergyNeutralizer,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -31,7 +31,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof EnergyNeutralizer>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -47,7 +47,6 @@ export const Neutralizer: Story = {
 
 export const Nosferatu: Story = {
   ...fitted(types["Medium Energy Nosferatu II"], "high"),
-  render: (args) => <EnergyNosferatu {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 15 km")).toBeVisible();
     await expect(canvas.getByText("36 Points leeched per 5s")).toBeVisible();

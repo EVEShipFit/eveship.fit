@@ -76,6 +76,18 @@ const preview = usePreview();
 <button onMouseEnter={() => preview.show((draft) => draft.fit(typeId))} onMouseLeave={() => preview.clear()} />;
 ```
 
+### Slot actions, tooltips, and formatting
+
+`useSlotActions` gives headless actions and drop validation for a rack slot (cycling state, toggling power, loading or
+removing charges, unfitting, moving to cargo, mutating, previewing drops, and applying drops); `fitDragged` fits a
+dragged type from a bay or browser onto a slot. `useModuleLines`, `useDroneLines`, and `useFighterLines` return
+structured tooltip lines (`ModuleLine[]`) for fitted modules, drones, and fighter squadrons. `useFitLink` builds the
+`eveship.fit` share URL for the current fit, and `useHasEffect` checks whether a type has a named dogma effect.
+
+`formatNumber`, `formatDuration`, `formatClock`, `formatAttribute`, `unit`, `hitpoints`, `damagePerSecond`, `range`,
+`slotName`, `violationText`, and `missingSkillViolations` format EVE values, slot names, and fitting violations without
+requiring a DOM.
+
 ### Images
 
 To draw EVE's images, wrap the app in an `ImagesProvider` with the `Images` of `@eveshipfit/images`, and serve its
@@ -218,8 +230,8 @@ starts at uniform unless `damageProfile` is given.
 ### Boundaries
 
 `@eveshipfit/react` is a strictly DOM-free (`lib: ["es2024"]`, no `react-dom`) headless React layer. It owns providers,
-React hooks, editor coordination state, and EVE value formatting. Non-React domain logic lives in
-[`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting),
+React hooks, editor coordination state, slot actions, structured tooltip data, and EVE value/label formatting. Non-React
+domain logic lives in [`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting),
 [`@eveshipfit/skills`](https://www.npmjs.com/package/@eveshipfit/skills),
 [`@eveshipfit/pricing`](https://www.npmjs.com/package/@eveshipfit/pricing),
 [`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage), and

@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import type { LineProps } from "./index";
-import { Doomsday, PointDefense, Smartbomb } from "./Smartbomb";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -28,11 +27,10 @@ const doomsday = (typeId: number, shipTypeId = types.Avatar) => ({
       items: [{ type_id: typeId, slot: { type: "high", index: 0 }, state: "active" }],
     },
   },
-  render: (args: LineProps) => <Doomsday {...args} />,
 });
 
 const meta = {
-  component: Smartbomb,
+  component: ModuleLines,
   args: { itemRef: 0, typeId: types["Large EMP Smartbomb II"], state: "active" },
   parameters: {
     fit: {
@@ -47,7 +45,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof Smartbomb>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -88,7 +86,6 @@ export const JudgmentDoomsday: Story = {
       ],
     },
   },
-  render: (args) => <Doomsday {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("4,950,000 HP - EM damage")).toBeVisible();
   },
@@ -150,7 +147,6 @@ export const PointDefenseBattery: Story = {
       ],
     },
   },
-  render: (args) => <PointDefense {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 2,500 m")).toBeVisible();
     await expect(canvas.getByText("Damage caused")).toBeVisible();

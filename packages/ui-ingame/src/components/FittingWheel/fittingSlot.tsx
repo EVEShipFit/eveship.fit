@@ -1,32 +1,5 @@
-import {
-  canMutate,
-  goesInBay,
-  movesTo,
-  mutaplasmidsOf,
-  mutationRollOf,
-  nextState,
-  rollMutation,
-  slotTakes,
-  switchedRacks,
-  type FitStore,
-  type ItemRef,
-  type Rack,
-  type Slot,
-} from "@eveshipfit/fitting";
-import {
-  useBrowse,
-  useCharges,
-  useDrag,
-  useFit,
-  useFitStore,
-  useMutate,
-  usePreview,
-  useSde,
-  useShowInfo,
-  useType,
-  type DragItem,
-  type SlotContent,
-} from "@eveshipfit/react";
+import type { FitStore, Rack } from "@eveshipfit/fitting";
+import { useDrag, usePreview, useSlotActions, type DragItem, type SlotContent } from "@eveshipfit/react";
 import { useRef, type DragEvent, type ReactNode } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
@@ -66,15 +39,6 @@ export function copies(event: DragEvent): boolean {
   return drag.reportsKeys ? held : drag.copyAtStart;
 }
 
-const rackNames: Record<Rack, string> = {
-  high: "High Slot",
-  medium: "Mid Slot",
-  low: "Low Slot",
-  rig: "Rig Slot",
-  subsystem: "Subsystem Slot",
-  service: "Service Slot",
-};
-
 export type SlotBehaviour = Omit<WheelSlotProps, "rack" | "angle"> & { menu?: ReactNode };
 
 /** What a slot of the fit shows, and what clicking, dragging and dropping on it does. */
@@ -85,53 +49,26 @@ export function useFittingSlot(
   available: boolean,
   readOnly = false,
 ): SlotBehaviour {
-  const store = useFitStore();
-  const sde = useSde();
-  const fit = useFit();
-  const { show, clear } = usePreview();
+  const actions = useSlotActions(rack, index, content, available);
   const { dragging, start, end } = useDrag();
   const shownCopy = useRef(false);
-  const dropPreview = useDropPreview(`${rack}-${index}`);
-  const { browse } = useBrowse();
-  const { show: showInfo } = useShowInfo();
-  const { show: showMutate } = useMutate();
   const { open, menu } = useContextMenu();
   const item = content?.item;
   const stats = content?.stats;
-  const type = useType(item?.type_id);
-  const charges = useCharges(item?.type_id);
   const ref = content?.ref;
-  const chargeTypeId = item?.charge?.type_id;
-
-  const empty = available && item === undefined;
-  const switchable = ref !== undefined && stats !== undefined && switchedRacks.includes(rack);
-
-  const slot = { type: rack, index };
-  const target = `${rack}-${index}`;
   const side = rack !== "service" && slotAngle(rack, index) % 360 < 180 ? "left" : "right";
-  const takes = (drop: DragItem | undefined): drop is Exclude<DragItem, { type: "hull" }> => {
-    if (!available || drop === undefined || drop.type === "hull") return false;
-    if (drop.type === "item") return movesTo(fit, drop.ref, slot);
-    const dropped = sde.type(drop.typeId);
-    return dropped !== undefined && slotTakes(sde, fit, dropped, slot);
-  };
-
-  const showItem = (moved: ItemRef, copy: boolean) => {
-    shownCopy.current = copy;
-    show((draft) => (copy ? draft.copy(moved, slot) : draft.move(moved, slot)), target);
-  };
 
   const shown: SlotBehaviour = {
     available,
     preview: content?.preview,
     typeId: item?.type_id,
-    typeName: type?.name,
-    mutated: item?.mutation !== undefined,
-    chargeTypeId,
-    chargeable: charges.length > 0,
+    typeName: actions.type?.name,
+    mutated: actions.mutated,
+    chargeTypeId: actions.chargeTypeId,
+    chargeable: actions.chargeable,
     state: stats?.state,
-    activatable: stats?.maxState === "active" || stats?.maxState === "overload",
-    label: empty ? `Empty ${rackNames[rack]}` : type && stats && `${type.name}, ${stats.state}`,
+    activatable: actions.activatable,
+    label: actions.label,
     tooltip:
       item && stats && ref !== undefined && !content.preview ? (
         <ModuleTooltip
@@ -147,39 +84,11 @@ export function useFittingSlot(
   };
   if (readOnly) return { ...shown, actions: false };
 
-  const unfit = ref === undefined ? undefined : () => store.remove(ref);
-  const moveToCargo =
-    ref !== undefined && item !== undefined && goesInBay(item, "cargo")
-      ? () => store.moveToBay("cargo", ref)
-      : undefined;
-  const showModuleInfo =
-    item && ref !== undefined
-      ? (element: HTMLElement) => showInfo({ typeId: item.type_id, ref }, { element, side })
-      : undefined;
-  const showChargeInfo =
-    chargeTypeId !== undefined && ref !== undefined
-      ? (element: HTMLElement) => showInfo({ typeId: chargeTypeId, ref }, { element, side })
-      : undefined;
-  const removeCharge = ref === undefined ? undefined : () => store.setCharge(ref, undefined);
-  const unmutated = sde.type(item?.mutation?.base ?? item?.type_id ?? -1);
-  const mutable =
-    item !== undefined &&
-    unmutated !== undefined &&
-    canMutate(sde, unmutated) &&
-    (item.mutation === undefined || mutationRollOf(sde, item) !== undefined);
-  const mutate =
-    mutable && ref !== undefined
-      ? (element: HTMLElement) => {
-          if (item.mutation === undefined) {
-            store.setMutation(ref, rollMutation(sde, unmutated.id, mutaplasmidsOf(sde, unmutated.id)[0]!.id, "base"));
-          }
-          showMutate(slot, { element, side });
-        }
-      : undefined;
-  const togglePower =
-    switchable && stats.maxState !== "offline"
-      ? () => store.setState(ref, stats.state === "offline" ? "online" : "offline")
-      : undefined;
+  const showModuleInfo = actions.showInfo ? (element: HTMLElement) => actions.showInfo!({ element, side }) : undefined;
+  const showChargeInfo = actions.showChargeInfo
+    ? (element: HTMLElement) => actions.showChargeInfo!({ element, side })
+    : undefined;
+  const mutate = actions.mutate ? (element: HTMLElement) => actions.mutate!({ element, side }) : undefined;
 
   return {
     ...shown,
@@ -191,79 +100,72 @@ export function useFittingSlot(
         showModuleInfo && { label: "Show Info", icon: "module-info", onSelect: () => showModuleInfo(anchor) },
         "separator",
         showChargeInfo && { label: "Show Charge Info", icon: "module-info", onSelect: () => showChargeInfo(anchor) },
-        chargeTypeId !== undefined &&
-          removeCharge && { label: "Remove Charge", icon: "module-unfit", onSelect: removeCharge },
+        actions.removeCharge && { label: "Remove Charge", icon: "module-unfit", onSelect: actions.removeCharge },
         "separator",
-        mutate && { label: item?.mutation ? "Edit Mutation" : "Mutate", onSelect: () => mutate(anchor) },
-        item?.mutation &&
-          ref !== undefined && { label: "Remove Mutation", onSelect: () => store.setMutation(ref, undefined) },
+        mutate && { label: actions.mutated ? "Edit Mutation" : "Mutate", onSelect: () => mutate(anchor) },
+        actions.removeMutation && { label: "Remove Mutation", onSelect: actions.removeMutation },
         "separator",
-        { label: "Set Filter for Slot", onSelect: () => browse(rack) },
-        unfit && { label: "Unfit", icon: "module-unfit", onSelect: unfit },
-        moveToCargo && { label: "Move to Cargo", onSelect: moveToCargo },
-        togglePower && {
+        { label: "Set Filter for Slot", onSelect: actions.browse },
+        actions.unfit && { label: "Unfit", icon: "module-unfit", onSelect: actions.unfit },
+        actions.moveToCargo && { label: "Move to Cargo", onSelect: actions.moveToCargo },
+        actions.togglePower && {
           label: stats?.state === "offline" ? "Put Online" : "Put Offline",
           icon: "module-power",
-          onSelect: togglePower,
+          onSelect: actions.togglePower,
         },
       ]);
     },
     actions: dragging === undefined,
-    onPress: switchable
-      ? (event) => store.setState(ref, nextState(stats.state, stats.maxState, event.shiftKey))
-      : empty
-        ? () => browse(rack)
+    onPress: actions.cycleState
+      ? (event) => actions.cycleState!(event.shiftKey)
+      : actions.empty
+        ? actions.browse
         : undefined,
     onDragStart:
       ref === undefined
         ? undefined
         : (event) => {
             event.dataTransfer.effectAllowed = "copyMove";
-            event.dataTransfer.setData("text/plain", type?.name ?? "");
+            event.dataTransfer.setData("text/plain", actions.type?.name ?? "");
             start({ type: "item", ref });
           },
     onDragEnd: end,
     onDragEnter: (event) => {
-      if (!takes(dragging)) return;
-      if (dragging.type === "item") {
-        showItem(dragging.ref, copies(event));
-        return;
-      }
-      const dragged = dragging;
-      dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged, slot, copy));
+      if (!actions.canAccept(dragging)) return;
+      const copy = copies(event);
+      shownCopy.current = copy;
+      actions.previewDrop(dragging, copy);
     },
     onDragLeave: (event) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-      dropPreview.clear();
-      clear(target);
+      shownCopy.current = false;
+      actions.clearPreview();
     },
     onDragOver: (event) => {
-      if (!takes(dragging)) return;
+      if (!actions.canAccept(dragging)) return;
       allowDrop(event, dragging);
+      const copy = copies(event);
       if (dragging.type !== "item") {
-        const dragged = dragging;
-        dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged, slot, copy));
+        actions.previewDrop(dragging, copy);
         return;
       }
-      const copy = copies(event);
       if (copy) event.dataTransfer.dropEffect = "copy";
-      if (copy !== shownCopy.current) showItem(dragging.ref, copy);
+      if (copy !== shownCopy.current) {
+        shownCopy.current = copy;
+        actions.previewDrop(dragging, copy);
+      }
     },
     onDrop: (event) => {
-      if (!takes(dragging)) return;
+      if (!actions.canAccept(dragging)) return;
       event.preventDefault();
-      dropPreview.clear();
-      clear(target);
-      if (dragging.type === "type") fitDragged(store, dragging, slot, copies(event));
-      else if (copies(event)) store.copy(dragging.ref, slot);
-      else store.move(dragging.ref, slot);
-      end();
+      shownCopy.current = false;
+      actions.drop(dragging, copies(event));
     },
-    onUnfit: unfit,
+    onUnfit: actions.unfit,
     onShowInfo: showModuleInfo,
     onShowChargeInfo: showChargeInfo,
-    onRemoveCharge: removeCharge,
-    onTogglePower: togglePower,
+    onRemoveCharge: actions.removeCharge,
+    onTogglePower: actions.togglePower,
   };
 }
 
@@ -276,8 +178,6 @@ export function allowDrop(event: DragEvent, dragging: DragItem) {
 export function movesOut(event: DragEvent, dragging: DragItem): boolean {
   return dragging.type === "type" && dragging.from !== undefined && !copies(event);
 }
-
-export type TypeDrag = Extract<DragItem, { type: "type" }>;
 
 /** The preview of a drop on `target`, shown again whenever the copy key is pressed or released over it. */
 export function useDropPreview(target: string) {
@@ -297,18 +197,4 @@ export function useDropPreview(target: string) {
       clear(target);
     },
   };
-}
-
-/**
- * Fits a dragged type where `slot` says, else where EVE would; one taken from a bay leaves it, unless copied.
- * An item of a bay goes as it is, so a mutated one keeps its roll.
- */
-export function fitDragged(
-  store: FitStore,
-  { typeId, from, ref }: TypeDrag,
-  slot?: Slot,
-  copy = false,
-): ItemRef | undefined {
-  if (ref !== undefined) return store.fitBayItem(ref, slot, copy);
-  return from === undefined || copy ? store.fit(typeId, slot) : store.fitFrom(from, typeId, slot);
 }

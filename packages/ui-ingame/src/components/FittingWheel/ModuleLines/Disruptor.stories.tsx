@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { WeaponDisruptor } from "./Disruptor";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -31,7 +31,7 @@ const fitted = (typeId: number, slot: "high" | "medium", chargeTypeId?: number, 
 });
 
 const meta = {
-  component: WeaponDisruptor,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -39,7 +39,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof WeaponDisruptor>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

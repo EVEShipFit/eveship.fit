@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { TractorBeam } from "./TractorBeam";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -9,7 +9,7 @@ const types = {
 };
 
 const meta = {
-  component: TractorBeam,
+  component: ModuleLines,
   args: { itemRef: 0, typeId: types["Small Tractor Beam II"], state: "active" },
   parameters: {
     fit: {
@@ -24,7 +24,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof TractorBeam>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

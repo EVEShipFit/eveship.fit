@@ -1,7 +1,7 @@
 import type { Fit, FitStore, Preview, Snapshot, Stats, Violation } from "@eveshipfit/fitting";
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
-import { FitContext, PreviewContext, useRequiredContext } from "../context.js";
+import { EngineContext, FitContext, PreviewContext, useRequiredContext } from "../context.js";
 
 /** The store behind the current fit, for making changes to it. */
 export function useFitStore(): FitStore {
@@ -87,6 +87,13 @@ export function useFitHistory(): FitHistory {
 /** Follows the preview, like `useStats`. */
 export function useViolations(): readonly Violation[] {
   return useStats().violations;
+}
+
+/** The eveship.fit link that opens the current fit. */
+export function useFitLink(): string {
+  const engine = useRequiredContext(EngineContext, "EngineProvider");
+  const fit = useFit();
+  return useMemo(() => `https://eveship.fit/?fit=${engine.saveLink(fit)}`, [engine, fit]);
 }
 
 /** The snapshot of the preview if there is one, else the current one. */

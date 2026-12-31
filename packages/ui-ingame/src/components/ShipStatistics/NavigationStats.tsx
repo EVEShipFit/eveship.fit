@@ -1,10 +1,9 @@
-import { useAttribute } from "@eveshipfit/react";
+import { unit, useAttribute } from "@eveshipfit/react";
 
 import { Stat } from "../../primitives/Stat/Stat";
 import { StatsSection } from "../../primitives/StatsSection/StatsSection";
 import { AttributeText } from "./AttributeText";
 import { AttributeTooltip } from "./AttributeTooltip";
-import { unit } from "./units";
 
 export function NavigationStats() {
   const velocity = useAttribute("maxVelocity", { decimals: 1, fixed: true, format: unit(" m/s") });

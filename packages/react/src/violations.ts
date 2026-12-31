@@ -2,7 +2,7 @@ import type { Fit, Rule, Violation } from "@eveshipfit/fitting";
 
 type Resource = Extract<Rule, { type: "resource" }>["resource"];
 
-export interface Names {
+export interface ViolationNames {
   type(id: number): string;
   group(id: number): string;
 }
@@ -49,7 +49,7 @@ const slotNames: Record<SlotKind, string> = {
 const romanLevels = ["I", "II", "III", "IV", "V"];
 
 /** What is wrong, or the skill that is missing. */
-export function violationText({ target, rule }: Violation, fit: Fit, names: Names): string {
+export function violationText({ target, rule }: Violation, fit: Fit, names: ViolationNames): string {
   const item = target.type === "ship" ? undefined : fit.items[target.index];
   const module = item ? names.type(item.type_id) : "";
   const charge = item?.charge ? names.type(item.charge.type_id) : "";
@@ -113,11 +113,11 @@ export function violationText({ target, rule }: Violation, fit: Fit, names: Name
   }
 }
 
-type SkillRule = Extract<Rule, { type: "skill" }>;
+export type SkillViolationRule = Extract<Rule, { type: "skill" }>;
 
-/** Each missing skill once, at the highest level asked for. */
-export function missingSkills(violations: readonly Violation[]): SkillRule[] {
-  const skills = new Map<number, SkillRule>();
+/** Each missing skill violation once, at the highest level asked for. */
+export function missingSkillViolations(violations: readonly Violation[]): SkillViolationRule[] {
+  const skills = new Map<number, SkillViolationRule>();
   for (const { rule } of violations) {
     if (rule.type === "skill" && rule.required > (skills.get(rule.type_id)?.required ?? 0)) {
       skills.set(rule.type_id, rule);

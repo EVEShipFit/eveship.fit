@@ -20,6 +20,7 @@ import {
 import {
   formatAttribute,
   formatNumber,
+  slotName,
   useEngine,
   useFit,
   useFitStore,
@@ -37,7 +38,6 @@ import { Icon } from "../../primitives/Icon/Icon";
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
 import { useAnchoredCard } from "../ItemInfo/anchoredCard";
 import info from "../ItemInfo/ItemInfo.module.css";
-import { slotName } from "../ItemInfo/slotName";
 import styles from "./Mutate.module.css";
 import { MutaplasmidPicker } from "./MutaplasmidPicker";
 

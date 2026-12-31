@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { MaxVelocity } from "./MaxVelocity";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -17,7 +17,7 @@ const fitted = (typeId: number, state: "offline" | "active" | "overload") => ({
 });
 
 const meta = {
-  component: MaxVelocity,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", padding: "8px 14px" }}>
@@ -25,7 +25,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof MaxVelocity>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

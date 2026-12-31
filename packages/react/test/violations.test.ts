@@ -1,7 +1,7 @@
 import type { Fit, Violation } from "@eveshipfit/fitting";
 import { expect, test } from "vitest";
 
-import { missingSkills, violationText } from "../src/components/FittingWindow/violations";
+import { missingSkillViolations, violationText } from "../src/index.js";
 
 const ship = { type: "ship" } as const;
 const item = (index: number) => ({ type: "item", index }) as const;
@@ -47,13 +47,13 @@ test("a violation says what is wrong, and with what", () => {
   expect(text(ship, { type: "not_a_skill", type_id: 2889 })).toBe("Type 2889: not a skill");
 });
 
-test("a missing skill is listed once, at the highest level asked for", () => {
+test("a missing skill violation is listed once, at the highest level asked for", () => {
   const violations: Violation[] = [
     { target: item(0), rule: { type: "skill", type_id: 3300, required: 2, level: 0 } },
     { target: item(1), rule: { type: "skill", type_id: 3300, required: 4, level: 0 } },
     { target: item(1), rule: { type: "skill", type_id: 3301, required: 1, level: 0 } },
   ];
-  expect(missingSkills(violations)).toEqual([
+  expect(missingSkillViolations(violations)).toEqual([
     { type: "skill", type_id: 3300, required: 4, level: 0 },
     { type: "skill", type_id: 3301, required: 1, level: 0 },
   ]);
