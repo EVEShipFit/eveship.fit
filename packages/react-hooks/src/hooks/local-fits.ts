@@ -1,9 +1,9 @@
 import type { Engine, Fit } from "@eveshipfit/fitting";
+import type { FitOwner } from "@eveshipfit/storage";
 import { useContext, useMemo, useSyncExternalStore } from "react";
 
 import { CharacterContext, EsiCharactersContext, LocalFitsContext, useRequiredContext } from "../context.js";
 import type { EsiCharacter } from "../esi-characters.js";
-import type { FitOwner } from "../local-fits.js";
 import { useEsiCharacters } from "./characters.js";
 import { useEngine } from "./sde.js";
 

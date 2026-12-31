@@ -19,6 +19,12 @@
     },
     {
       "path": "../skills"
+    },
+    {
+      "path": "../storage"
+    },
+    {
+      "path": "../storage/tsconfig.web.json"
     }
   ]
 }

@@ -1,31 +1,39 @@
 import type { DamageProfile } from "@eveshipfit/fitting";
 
+import type { ChangeChannel, KeyValueStorage } from "./types.js";
+
 export interface NamedDamageProfile {
   readonly name: string;
   readonly profile: DamageProfile;
 }
 
+export const DEFAULT_DAMAGE_PROFILES_KEY = "eveshipfit.damage-profiles";
+
 export interface DamageProfilesOptions {
-  /** `localStorage` when left out. */
-  storage?: Pick<Storage, "getItem" | "setItem">;
+  /** Backing key-value store (for example from `@eveshipfit/storage/web` or `@eveshipfit/storage/memory`). */
+  storage: KeyValueStorage;
+  /** Cross-instance change notifications (such as Web Storage `storage` events). */
+  channel?: ChangeChannel;
   key?: string;
 }
 
 const damageTypes = ["em", "thermal", "kinetic", "explosive"] as const;
 
-/** The damage profiles people made, kept in Web Storage by name. */
+/** The damage profiles people made, kept in a `KeyValueStorage` by name. */
 export class DamageProfiles {
-  readonly #storage: Pick<Storage, "getItem" | "setItem"> | undefined;
+  readonly #storage: KeyValueStorage;
+  readonly #channel: ChangeChannel | undefined;
+  readonly #unsubscribeChannel: (() => void) | undefined;
   readonly #key: string;
   readonly #listeners = new Set<() => void>();
   #profiles: readonly NamedDamageProfile[];
 
-  constructor({ storage, key = "eveshipfit.damage-profiles" }: DamageProfilesOptions = {}) {
-    this.#storage = storage ?? defaultStorage();
+  constructor({ storage, channel, key = DEFAULT_DAMAGE_PROFILES_KEY }: DamageProfilesOptions) {
+    this.#storage = storage;
+    this.#channel = channel;
     this.#key = key;
     this.#profiles = this.#read();
-    globalThis.addEventListener?.("storage", (event) => {
-      if (event.key !== this.#key) return;
+    this.#unsubscribeChannel = channel?.subscribe(() => {
       this.#profiles = this.#read();
       this.#notify();
     });
@@ -39,19 +47,25 @@ export class DamageProfiles {
   };
 
   /** Takes the place of `replacing`, or of the profile with the same name; otherwise goes at the end. */
-  save(profile: NamedDamageProfile, replacing = profile.name) {
+  save(profile: NamedDamageProfile, replacing = profile.name): void {
     const others = this.#profiles.filter((one) => one.name !== profile.name || one.name === replacing);
     const index = others.findIndex((one) => one.name === replacing);
     this.#write(index === -1 ? [...others, profile] : others.with(index, profile));
   }
 
-  remove(name: string) {
+  remove(name: string): void {
     this.#write(this.#profiles.filter((one) => one.name !== name));
+  }
+
+  /** Stops listening for external changes. */
+  close(): void {
+    this.#unsubscribeChannel?.();
+    this.#channel?.close?.();
   }
 
   #read(): readonly NamedDamageProfile[] {
     try {
-      const parsed: unknown = JSON.parse(this.#storage?.getItem(this.#key) ?? "[]");
+      const parsed: unknown = JSON.parse(this.#storage.getItem(this.#key) ?? "[]");
       return Array.isArray(parsed) ? parsed.filter(isNamedDamageProfile) : [];
     } catch (error) {
       console.error(error);
@@ -59,27 +73,19 @@ export class DamageProfiles {
     }
   }
 
-  #write(profiles: readonly NamedDamageProfile[]) {
+  #write(profiles: readonly NamedDamageProfile[]): void {
     this.#profiles = profiles;
     try {
-      this.#storage?.setItem(this.#key, JSON.stringify(profiles));
+      this.#storage.setItem(this.#key, JSON.stringify(profiles));
+      this.#channel?.notify();
     } catch (error) {
       console.error(error);
     }
     this.#notify();
   }
 
-  #notify() {
+  #notify(): void {
     for (const listener of this.#listeners) listener();
-  }
-}
-
-function defaultStorage(): Storage | undefined {
-  try {
-    return localStorage;
-  } catch (error) {
-    console.error(error);
-    return undefined;
   }
 }
 

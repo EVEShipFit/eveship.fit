@@ -1,5 +1,5 @@
 import { loadV1Fits } from "@eveshipfit/fitting";
-import type { LocalFits } from "@eveshipfit/react-hooks";
+import type { LocalFits } from "@eveshipfit/storage";
 
 /** Moves the fits v1 kept in localStorage into `localFits`, once. */
 export async function moveV1Fits(localFits: LocalFits): Promise<void> {

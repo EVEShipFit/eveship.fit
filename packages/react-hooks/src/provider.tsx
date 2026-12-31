@@ -1,5 +1,7 @@
 import type { Engine, FitStore, Preview } from "@eveshipfit/fitting";
 import { Pricer, esiPrices } from "@eveshipfit/pricing";
+import type { DamageProfiles, FitOwner, LocalFits } from "@eveshipfit/storage";
+import * as webStorage from "@eveshipfit/storage/web";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
@@ -25,12 +27,10 @@ import {
   type Refusal,
   type PreviewState,
 } from "./context.js";
-import { DamageProfiles } from "./damage-profiles.js";
 import type { EsiCharacters } from "./esi-characters.js";
 import type { ImportedCharacters } from "./imported-characters.js";
 import { ALL_SKILLS_V, useFlyCharacter } from "./hooks/characters.js";
 import { useApplyDamageProfile } from "./hooks/damage-profiles.js";
-import { LocalFits, type FitOwner } from "./local-fits.js";
 
 const RIFTER = 587;
 
@@ -68,8 +68,8 @@ export function EveShipFitProvider({
   children,
 }: EveShipFitProviderProps) {
   const [ownFit] = useState(() => fit ?? engine.createFit({ ship: RIFTER }));
-  const [ownLocalFits] = useState(() => localFits ?? new LocalFits());
-  const [ownDamageProfiles] = useState(() => damageProfiles ?? new DamageProfiles());
+  const [ownLocalFits] = useState(() => localFits ?? webStorage.localFits());
+  const [ownDamageProfiles] = useState(() => damageProfiles ?? webStorage.damageProfiles());
   const ownPricer = useMemo(
     () => (pricer === undefined && engine.esi !== undefined ? new Pricer([esiPrices(engine.esi)]) : undefined),
     [pricer, engine.esi],

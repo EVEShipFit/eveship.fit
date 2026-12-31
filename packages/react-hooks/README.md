@@ -108,19 +108,21 @@ with what the skill queue finished, and their fittings into the `LocalFits` give
 again; `saveFit` saves a fit in EVE for a character that may; `remove` logs one out.
 
 ```tsx
-const localFits = new LocalFits();
+import { localFits } from "@eveshipfit/storage/web";
+
+const fits = localFits();
 const characters = new EsiCharacters({
   esi,
   sso: new Sso({ clientId, redirectUri: location.origin + "/" }),
   engine: Promise.resolve(engine),
-  localFits,
+  localFits: fits,
 });
 
 const code = url.searchParams.get("code");
 const character = code ? String(await characters.finishLogin(code, url.searchParams.get("state")!)) : undefined;
 characters.loadAll();
 
-<EveShipFitProvider engine={engine} localFits={localFits} characters={characters} character={character}>
+<EveShipFitProvider engine={engine} localFits={fits} characters={characters} character={character}>
 ```
 
 To fly with someone else's skills, pass an `ImportedCharacters` to the provider; `useCharacters().add` adds one
@@ -153,14 +155,15 @@ type through the same `pricer`.
 
 ### Saved fits
 
-`useLocalFits` lists, saves and removes fits in IndexedDB, and follows changes made in other tabs; pass a `LocalFits`
-to the provider to store them elsewhere.
+`useLocalFits` lists, saves and removes fits in the provider's `localFits` (from
+[`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage); IndexedDB via `@eveshipfit/storage/web`
+when left out).
 
 ### Damage profiles
 
-`useDamageProfiles` picks the damage profile the ehp is for: uniform, or one people made. Those are kept in
-`localStorage` and follow changes made in other tabs; pass a `DamageProfiles` to the provider to store them elsewhere.
-The pick itself is not kept; each provider starts at uniform.
+`useDamageProfiles` picks the damage profile the ehp is for: uniform, or one people made, kept in the provider's
+`damageProfiles` (from [`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage); `localStorage` via
+`@eveshipfit/storage/web` when left out). The pick itself is not kept; each provider starts at uniform.
 
 ## License
 

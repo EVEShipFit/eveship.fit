@@ -8,9 +8,11 @@ import imagesUrl from "@eveshipfit/images/dist/images.dat?url";
 import { Pricer, esiPrices, zKillboardPrices } from "@eveshipfit/pricing";
 import sdeUrl from "@eveshipfit/sde/dist/sde.dat?url";
 import textsUrl from "@eveshipfit/sde/dist/texts.dat?url";
-import { EsiCharacters, ImportedCharacters, LocalFits } from "@eveshipfit/react-hooks";
+import { EsiCharacters, ImportedCharacters } from "@eveshipfit/react-hooks";
 import { loadSde, loadTexts, type Sde, type Texts } from "@eveshipfit/sde-loader";
 import { findSkillLink } from "@eveshipfit/skills";
+import type { DamageProfiles, LocalFits } from "@eveshipfit/storage";
+import * as webStorage from "@eveshipfit/storage/web";
 
 import { keptCharacter } from "./character";
 import { finishLogin, type Login } from "./login";
@@ -32,6 +34,7 @@ export interface Data {
   pricer: Pricer;
   fit: FitStore;
   localFits: LocalFits;
+  damageProfiles: DamageProfiles;
   characters?: EsiCharacters;
   /** Undefined where the browser blocks storage. */
   importedCharacters?: ImportedCharacters;
@@ -52,7 +55,8 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
   try {
     // The login and the skill link leave the URL once taken, so first see if the page has to reload.
     await game.found;
-    const localFits = new LocalFits();
+    const localFits = webStorage.localFits();
+    const damageProfiles = webStorage.damageProfiles();
     moveV1Fits(localFits).catch(console.error);
     const characters = loadCharacters(esi, game.engine, localFits);
     const importedCharacters = loadImportedCharacters();
@@ -77,6 +81,7 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
       pricer,
       fit,
       localFits,
+      damageProfiles,
       characters,
       importedCharacters,
       character,

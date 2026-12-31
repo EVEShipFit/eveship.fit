@@ -15,6 +15,9 @@
       "path": "../../packages/sde-loader"
     },
     {
+      "path": "../../packages/storage"
+    },
+    {
       "path": "../../packages/ui-ingame"
     }
   ]

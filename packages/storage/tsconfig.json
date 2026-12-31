@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024"],
+    "types": ["node"]
+  },
+  "include": ["src", "test"],
+  "exclude": ["src/web", "test/web.test.ts"],
+  "references": [{ "path": "../fitting" }]
+}
