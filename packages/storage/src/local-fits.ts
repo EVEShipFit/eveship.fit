@@ -1,7 +1,7 @@
 import type { Fit } from "@eveshipfit/fitting";
 
 import { sameRecordKey } from "./keys.js";
-import { memoryRecordStore } from "./memory.js";
+import { memoryRecordStore } from "./memory/records.js";
 import type { ChangeChannel, RecordEntry, RecordKey, RecordMutation, RecordStore } from "./types.js";
 
 /** Who a fit belongs to: the local store (`"browser"`), or a logged-in character by its ID. */

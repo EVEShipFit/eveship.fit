@@ -16,8 +16,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./memory": "./src/memory.ts",
-    "./web": "./src/web.ts"
+    "./memory": "./src/memory/index.ts",
+    "./web": "./src/web/index.ts"
   },
   "publishConfig": {
     "exports": {

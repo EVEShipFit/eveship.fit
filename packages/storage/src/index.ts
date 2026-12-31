@@ -13,7 +13,7 @@ export {
   memoryLockProvider,
   memoryRecordStore,
   memorySecretStorage,
-} from "./memory.js";
+} from "./memory/index.js";
 export type {
   ChangeChannel,
   KeyValueStorage,

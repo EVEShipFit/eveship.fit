@@ -5,6 +5,6 @@
     "types": ["node"],
     "outDir": "${configDir}/.tsbuild/web"
   },
-  "include": ["src/web.ts", "test/web.test.ts"],
+  "include": ["src/web", "test/web.test.ts"],
   "references": [{ "path": "./tsconfig.json" }, { "path": "../fitting" }]
 }

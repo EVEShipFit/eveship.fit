@@ -1,6 +1,6 @@
 import type { DamageProfile } from "@eveshipfit/fitting";
 
-import { memoryKeyValueStorage } from "./memory.js";
+import { memoryKeyValueStorage } from "./memory/storage.js";
 import type { ChangeChannel, KeyValueStorage } from "./types.js";
 
 export interface NamedDamageProfile {

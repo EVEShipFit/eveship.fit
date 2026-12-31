@@ -5,6 +5,6 @@
     "types": ["node"]
   },
   "include": ["src", "test"],
-  "exclude": ["src/web.ts", "test/web.test.ts"],
+  "exclude": ["src/web", "test/web.test.ts"],
   "references": [{ "path": "../fitting" }]
 }

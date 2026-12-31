@@ -14,7 +14,7 @@ import {
   webLockProvider,
   webSecretStorage,
   type WebLocalFitsOptions,
-} from "../src/web.js";
+} from "../src/web/index.js";
 
 const opened: LocalFits[] = [];
 let databases = 0;

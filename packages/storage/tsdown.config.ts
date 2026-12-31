@@ -1,6 +1,10 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/memory.ts", "src/web.ts"],
+  entry: {
+    index: "src/index.ts",
+    memory: "src/memory/index.ts",
+    web: "src/web/index.ts",
+  },
   tsconfig: "tsconfig.build.json",
 });
