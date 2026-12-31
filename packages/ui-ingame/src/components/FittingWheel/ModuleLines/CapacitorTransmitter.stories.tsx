@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { RemoteCapacitorTransmitter } from "./CapacitorTransmitter";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -9,7 +9,7 @@ const types = {
 };
 
 const meta = {
-  component: RemoteCapacitorTransmitter,
+  component: ModuleLines,
   args: { itemRef: 0, typeId: types["Medium Remote Capacitor Transmitter II"], state: "active" },
   parameters: {
     fit: {
@@ -26,7 +26,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof RemoteCapacitorTransmitter>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

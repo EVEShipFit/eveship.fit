@@ -1,4 +1,4 @@
-import { formatClock, formatDuration, useAttribute } from "@eveshipfit/react";
+import { formatClock, formatDuration, unit, useAttribute } from "@eveshipfit/react";
 
 import { CapacitorRing } from "../../primitives/CapacitorRing/CapacitorRing";
 import { Stat } from "../../primitives/Stat/Stat";
@@ -6,7 +6,6 @@ import { StatsSection } from "../../primitives/StatsSection/StatsSection";
 import { AttributeText } from "./AttributeText";
 import { AttributeTooltip } from "./AttributeTooltip";
 import styles from "./ShipStatistics.module.css";
-import { unit } from "./units";
 
 export function CapacitorStats() {
   // Negative while the capacitor is stable.

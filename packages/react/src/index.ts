@@ -24,6 +24,7 @@ export { useDrag, type Drag } from "./hooks/drag.js";
 export {
   useFit,
   useFitHistory,
+  useFitLink,
   useFitStore,
   useHasFit,
   usePreview,
@@ -66,6 +67,7 @@ export {
   useChargeTree,
   useCharges,
   useEngine,
+  useHasEffect,
   useHullTree,
   useImplantSearch,
   useImplantTree,
@@ -75,6 +77,14 @@ export {
   useSde,
   useType,
 } from "./hooks/sde.js";
+export {
+  useDroneLines,
+  useFighterLines,
+  useModuleLines,
+  type ModuleLine,
+  type ModuleLineValue,
+} from "./hooks/module-lines.js";
+export { fitDragged, useSlotActions, type SlotActions, type TypeDrag } from "./hooks/slot-actions.js";
 export { useAttributeTooltip, useTexts, useTypeBonuses } from "./hooks/texts.js";
 export {
   useBayContents,
@@ -91,7 +101,10 @@ export {
 } from "./hooks/slots.js";
 export { HologramProvider, type HologramProviderProps } from "./hologram.js";
 export { ImagesProvider, type ImagesProviderProps } from "./images.js";
+export { slotName } from "./slot-name.js";
 export { TextsProvider, type TextsProviderProps } from "./texts.js";
+export { damagePerSecond, hitpoints, range, unit } from "./units.js";
+export { missingSkillViolations, violationText, type SkillViolationRule, type ViolationNames } from "./violations.js";
 export type { EsiCharacter, EsiCharacterStatus, ImportedCharacter, NewImportedCharacter } from "@eveshipfit/characters";
 export type { FitOwner, NamedDamageProfile } from "@eveshipfit/storage";
 export {

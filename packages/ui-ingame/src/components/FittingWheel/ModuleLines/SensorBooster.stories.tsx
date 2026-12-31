@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { SensorBooster } from "./SensorBooster";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -32,7 +32,7 @@ const fitted = (chargeTypeId?: number, typeId = types["Remote Sensor Booster II"
 });
 
 const meta = {
-  component: SensorBooster,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -40,7 +40,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof SensorBooster>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

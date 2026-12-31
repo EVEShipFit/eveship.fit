@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { CapacitorBooster } from "./CapacitorBooster";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -27,7 +27,7 @@ const fitted = (typeId: number, slot: "high" | "medium" | "low", chargeTypeId?: 
 });
 
 const meta = {
-  component: CapacitorBooster,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -35,7 +35,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof CapacitorBooster>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

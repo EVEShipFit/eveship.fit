@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { CommandBonus } from "./CommandBonus";
+import { ModuleLines } from "./index";
 
 const types = {
   Orca: 28606,
@@ -9,7 +9,7 @@ const types = {
 };
 
 const meta = {
-  component: CommandBonus,
+  component: ModuleLines,
   args: { itemRef: 0, typeId: types["Mining Foreman Link - Laser Optimization II"], state: "online" },
   parameters: {
     fit: {
@@ -30,7 +30,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof CommandBonus>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { DamageControl, Resistance } from "./Resistance";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -22,7 +22,7 @@ const fitted = (typeId: number, slot: "high" | "medium" | "low", shipTypeId = ty
 });
 
 const meta = {
-  component: Resistance,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -30,14 +30,13 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof Resistance>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const DamageControlII: Story = {
   ...fitted(types["Damage Control II"], "low"),
-  render: (args) => <DamageControl {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Shield damage resistance")).toBeVisible();
     await expect(canvas.getByText("Armor damage resistance")).toBeVisible();
@@ -59,7 +58,6 @@ export const ReactiveArmorHardener: Story = {
 
 export const EmergencyHullEnergizer: Story = {
   ...fitted(types["Capital Emergency Hull Energizer II"], "low", types.Revelation),
-  render: (args) => <DamageControl {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Shield damage resistance")).toBeVisible();
     await expect(canvas.getByText("Armor damage resistance")).toBeVisible();

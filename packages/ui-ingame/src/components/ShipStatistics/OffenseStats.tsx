@@ -1,9 +1,8 @@
-import { useAttribute } from "@eveshipfit/react";
+import { unit, useAttribute } from "@eveshipfit/react";
 
 import { Stat } from "../../primitives/Stat/Stat";
 import { StatsSection } from "../../primitives/StatsSection/StatsSection";
 import { AttributeText } from "./AttributeText";
-import { unit } from "./units";
 
 const dps = { decimals: 1, fixed: true, fallback: 0, format: unit(" dps") };
 

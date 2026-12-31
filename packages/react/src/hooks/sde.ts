@@ -18,6 +18,13 @@ export function useType(typeId: number | undefined): SdeType | undefined {
   return typeId === undefined ? undefined : sde.type(typeId);
 }
 
+/** Whether a type has an effect, by its name. */
+export function useHasEffect(typeId: number | undefined, name: string): boolean {
+  const sde = useSde();
+  const type = useType(typeId);
+  return [...(type?.effectIds ?? [])].some((id) => sde.effect(id)?.name === name);
+}
+
 const chargeLists = new WeakMap<Sde, Map<number, readonly SdeType[]>>();
 const noCharges: readonly SdeType[] = [];
 

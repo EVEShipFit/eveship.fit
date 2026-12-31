@@ -1,5 +1,6 @@
 import type { Slot } from "@eveshipfit/fitting";
 import {
+  fitDragged,
   useBoosters,
   useBrowse,
   useDrag,
@@ -17,7 +18,7 @@ import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import type { Augmentation } from "../../primitives/Wheel/layout";
 import { WheelAugmentationSlot } from "../../primitives/Wheel/WheelAugmentationSlot";
 import { WheelAugmentationTrack } from "../../primitives/Wheel/WheelAugmentationTrack";
-import { allowDrop, copies, fitDragged, useDropPreview } from "./fittingSlot";
+import { allowDrop, copies, useDropPreview } from "./fittingSlot";
 import { TypeRow } from "./ModuleTooltip";
 import styles from "./ModuleTooltip.module.css";
 

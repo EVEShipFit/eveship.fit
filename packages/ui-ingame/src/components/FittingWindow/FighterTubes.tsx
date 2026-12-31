@@ -1,5 +1,6 @@
 import { baseValue, movesTo, squadronSize, tubeTakes, type FighterKind } from "@eveshipfit/fitting";
 import {
+  fitDragged,
   useBrowse,
   useCanFit,
   useDrag,
@@ -17,7 +18,7 @@ import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { FighterTube } from "../../primitives/FighterTube/FighterTube";
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
-import { copies, fitDragged, movesOut, useDropPreview } from "../FittingWheel/fittingSlot";
+import { copies, movesOut, useDropPreview } from "../FittingWheel/fittingSlot";
 import styles from "./BayContents.module.css";
 import { FighterTooltip } from "./FighterTooltip";
 

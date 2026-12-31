@@ -1,10 +1,12 @@
 import { goesInBay, type FitStore, type ItemRef, type Placement } from "@eveshipfit/fitting";
 import {
+  fitDragged,
   formatNumber,
   useAttribute,
   useCanFit,
   useDrag,
   useFit,
+  useFitLink,
   useShownSnapshot,
   useFitStore,
   useHardpoints,
@@ -21,6 +23,7 @@ import {
   useStats,
   type DragItem,
   type SlotContent,
+  type TypeDrag,
 } from "@eveshipfit/react";
 import { useEffect, useState, type DragEvent, type Ref } from "react";
 
@@ -39,8 +42,7 @@ import { WheelNotice } from "../../primitives/Wheel/WheelNotice";
 import { WheelRackMarker, type MarkedRack } from "../../primitives/Wheel/WheelRackMarker";
 import { WheelSlot } from "../../primitives/Wheel/WheelSlot";
 import { FittingAugmentations } from "./FittingAugmentations";
-import { useFitLink } from "./fitLink";
-import { allowDrop, copies, copyKey, fitDragged, useDropPreview, useFittingSlot, type TypeDrag } from "./fittingSlot";
+import { allowDrop, copies, copyKey, useDropPreview, useFittingSlot } from "./fittingSlot";
 import styles from "./FittingWheel.module.css";
 import { useHullView } from "./hullView";
 

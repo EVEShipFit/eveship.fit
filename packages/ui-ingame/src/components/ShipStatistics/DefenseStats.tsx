@@ -1,4 +1,4 @@
-import { useAttribute, useDamageProfiles, useStats } from "@eveshipfit/react";
+import { hitpoints, unit, useAttribute, useDamageProfiles, useStats } from "@eveshipfit/react";
 
 import { Stat } from "../../primitives/Stat/Stat";
 import { StatsSection } from "../../primitives/StatsSection/StatsSection";
@@ -8,7 +8,6 @@ import { DamageIcons, DamageProfilePicker, DamageShares } from "./DamageProfileP
 import { RepairRate } from "./RepairRate";
 import { Resistances } from "./Resistances";
 import styles from "./ShipStatistics.module.css";
-import { hitpoints, unit } from "./units";
 
 export function DefenseStats() {
   const ehp = useAttribute("ehp", { decimals: 0, rounding: "down", format: unit(" ehp") });

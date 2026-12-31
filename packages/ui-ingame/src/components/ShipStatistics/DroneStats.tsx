@@ -1,11 +1,10 @@
-import { useAttribute } from "@eveshipfit/react";
+import { unit, useAttribute } from "@eveshipfit/react";
 
 import { Stat } from "../../primitives/Stat/Stat";
 import { StatsSection } from "../../primitives/StatsSection/StatsSection";
 import { AttributeText } from "./AttributeText";
 import { AttributeTooltip } from "./AttributeTooltip";
 import styles from "./ShipStatistics.module.css";
-import { unit } from "./units";
 
 export function DroneStats() {
   const dps = useAttribute("droneDamagePerSecond", { decimals: 1, fixed: true, fallback: 0, format: unit(" dps") });

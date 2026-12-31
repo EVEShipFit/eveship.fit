@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { ActivationRange } from "./ActivationRange";
+import { ModuleLines } from "./index";
 
 const types = {
   Claymore: 22468,
@@ -44,7 +44,7 @@ const fitted = (
 });
 
 const meta = {
-  component: ActivationRange,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -52,7 +52,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof ActivationRange>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

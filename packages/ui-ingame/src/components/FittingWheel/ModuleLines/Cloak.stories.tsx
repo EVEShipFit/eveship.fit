@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { Cloak } from "./Cloak";
+import { ModuleLines } from "./index";
 
 const types = {
   Helios: 11172,
@@ -29,7 +29,7 @@ const fitted = (typeId: number, slot: "high" | "medium" | "low", chargeTypeId?: 
 });
 
 const meta = {
-  component: Cloak,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -37,7 +37,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof Cloak>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

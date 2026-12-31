@@ -8,6 +8,8 @@ import {
   type ViolationKind,
 } from "@eveshipfit/fitting";
 import {
+  fitDragged,
+  missingSkillViolations,
   useAttribute,
   useBayUsage,
   useBrowse,
@@ -15,6 +17,7 @@ import {
   useDrag,
   useFit,
   useFitHistory,
+  useFitLink,
   useFitStore,
   useHasFit,
   useImages,
@@ -27,7 +30,9 @@ import {
   useSnapshot,
   useSlots,
   useType,
+  violationText,
   type SlotContent,
+  type ViolationNames,
 } from "@eveshipfit/react";
 import {
   useEffect,
@@ -45,8 +50,7 @@ import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { ServiceSlot } from "../../primitives/ServiceSlot/ServiceSlot";
 import { Tooltip, TooltipText } from "../../primitives/Tooltip/Tooltip";
 import { Wheel } from "../../primitives/Wheel/Wheel";
-import { allowDrop, copies, fitDragged, movesOut, useDropPreview, useFittingSlot } from "../FittingWheel/fittingSlot";
-import { useFitLink } from "../FittingWheel/fitLink";
+import { allowDrop, copies, movesOut, useDropPreview, useFittingSlot } from "../FittingWheel/fittingSlot";
 import { FittingWheel } from "../FittingWheel/FittingWheel";
 import { useCopyText, useFlash } from "../ItemBrowser/copyFit";
 import { ItemInfo } from "../ItemInfo/ItemInfo";
@@ -57,7 +61,6 @@ import { BayContents, type Bay as BayName } from "./BayContents";
 import { keepsBaysOpen } from "./bayPanel";
 import styles from "./FittingWindow.module.css";
 import { ManageFightersContext } from "./manageFighters";
-import { missingSkills, violationText, type Names } from "./violations";
 
 const oneDecimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -387,7 +390,7 @@ function Violations() {
   const { fit, stats } = useShownSnapshot();
   const counts = countViolations(stats.violations);
   const descriptionId = useId();
-  const names: Names = {
+  const names: ViolationNames = {
     type: (id) => sde.type(id)?.name ?? `#${id}`,
     group: (id) => sde.group(id)?.name ?? `#${id}`,
   };
@@ -395,7 +398,7 @@ function Violations() {
   const linesOf = (kind: ViolationKind) => {
     const violations =
       kind === "skill"
-        ? missingSkills(stats.violations).map((rule) => ({ target: { type: "ship" } as const, rule }))
+        ? missingSkillViolations(stats.violations).map((rule) => ({ target: { type: "ship" } as const, rule }))
         : stats.violations.filter(({ rule }) => violationKind(rule) === kind);
     return [...new Set(violations.map((violation) => violationText(violation, fit, names)))];
   };

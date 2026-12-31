@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { SignatureSuppressor, TargetPainter } from "./SignatureRadius";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -29,7 +29,7 @@ const fitted = (typeId: number, slot: "high" | "medium", chargeTypeId?: number, 
 });
 
 const meta = {
-  component: TargetPainter,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -37,7 +37,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof TargetPainter>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -53,7 +53,6 @@ export const Painter: Story = {
 
 export const Suppressor: Story = {
   ...fitted(types["Signature Radius Suppressor I"], "medium"),
-  render: (args) => <SignatureSuppressor {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("10% Signature Radius Bonus")).toBeVisible();
   },

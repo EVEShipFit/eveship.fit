@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { ActivationRange } from "./ActivationRange";
-import { ArmorRepairer, HullRepairer, RemoteShieldBooster, ShieldBooster } from "./Repairer";
+import { ModuleLines } from "./index";
 
 const types = {
   Rifter: 587,
@@ -40,7 +39,7 @@ const fitted = (typeId: number, slot: "high" | "medium" | "low", chargeTypeId?: 
 });
 
 const meta = {
-  component: ShieldBooster,
+  component: ModuleLines,
   decorators: [
     (Story) => (
       <div style={{ background: "var(--esf-bg)", display: "grid", gap: 8, padding: "8px 14px" }}>
@@ -48,7 +47,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof ShieldBooster>;
+} satisfies Meta<typeof ModuleLines>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -69,7 +68,6 @@ export const AncillaryShield: Story = {
 
 export const Armor: Story = {
   ...fitted(types["Medium Armor Repairer II"], "low"),
-  render: (args) => <ArmorRepairer {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("368 HP repaired per 9s")).toBeVisible();
   },
@@ -77,7 +75,6 @@ export const Armor: Story = {
 
 export const AncillaryArmor: Story = {
   ...fitted(types["Medium Ancillary Armor Repairer"], "low"),
-  render: (args) => <ArmorRepairer {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("207 HP repaired per 9s")).toBeVisible();
   },
@@ -85,7 +82,6 @@ export const AncillaryArmor: Story = {
 
 export const PastedAncillaryArmor: Story = {
   ...fitted(types["Medium Ancillary Armor Repairer"], "low", types["Nanite Repair Paste"]),
-  render: (args) => <ArmorRepairer {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("621 HP repaired per 9s")).toBeVisible();
   },
@@ -93,7 +89,6 @@ export const PastedAncillaryArmor: Story = {
 
 export const RemoteArmor: Story = {
   ...fitted(types["Medium Remote Armor Repairer II"], "high"),
-  render: (args) => <ArmorRepairer {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 14 km")).toBeVisible();
     await expect(canvas.getByText("Optimal range within 11 km")).toBeVisible();
@@ -103,7 +98,6 @@ export const RemoteArmor: Story = {
 
 export const AncillaryRemoteArmor: Story = {
   ...fitted(types["Medium Ancillary Remote Armor Repairer"], "high"),
-  render: (args) => <ArmorRepairer {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 8,750 m")).toBeVisible();
     await expect(canvas.queryByText(/Optimal range/)).toBeNull();
@@ -113,7 +107,6 @@ export const AncillaryRemoteArmor: Story = {
 
 export const PastedAncillaryRemoteArmor: Story = {
   ...fitted(types["Medium Ancillary Remote Armor Repairer"], "high", types["Nanite Repair Paste"]),
-  render: (args) => <ArmorRepairer {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("435 HP repaired per 6s")).toBeVisible();
   },
@@ -121,7 +114,6 @@ export const PastedAncillaryRemoteArmor: Story = {
 
 export const Hull: Story = {
   ...fitted(types["Medium Hull Repairer II"], "low"),
-  render: (args) => <HullRepairer {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("60 HP per 18s")).toBeVisible();
   },
@@ -129,7 +121,6 @@ export const Hull: Story = {
 
 export const RemoteHull: Story = {
   ...fitted(types["Medium Remote Hull Repairer II"], "high"),
-  render: (args) => <HullRepairer {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 17 km")).toBeVisible();
     await expect(canvas.getByText("Optimal range within 11 km")).toBeVisible();
@@ -139,7 +130,6 @@ export const RemoteHull: Story = {
 
 export const RemoteShield: Story = {
   ...fitted(types["Medium Remote Shield Booster II"], "high"),
-  render: (args) => <RemoteShieldBooster {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 15 km")).toBeVisible();
     await expect(canvas.getByText("Optimal range within 6,000 m")).toBeVisible();
@@ -149,7 +139,6 @@ export const RemoteShield: Story = {
 
 export const AncillaryRemoteShield: Story = {
   ...fitted(types["Medium Ancillary Remote Shield Booster"], "high", types["Cap Booster 100"]),
-  render: (args) => <ActivationRange {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 13 km")).toBeVisible();
     await expect(canvas.getByText("Optimal range within 5,000 m")).toBeVisible();
@@ -159,7 +148,6 @@ export const AncillaryRemoteShield: Story = {
 
 export const MutadaptiveRemoteArmor: Story = {
   ...fitted(types["Heavy Mutadaptive Remote Armor Repairer II"], "high", undefined, types.Rodiva),
-  render: (args) => <ArmorRepairer {...args} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Range within 75 km")).toBeVisible();
     await expect(canvas.queryByText(/Optimal range/)).toBeNull();

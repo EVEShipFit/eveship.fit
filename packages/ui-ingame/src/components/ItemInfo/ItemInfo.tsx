@@ -1,6 +1,7 @@
 import type { FitStore } from "@eveshipfit/fitting";
 import {
   formatNumber,
+  slotName,
   useCharges,
   useFitStore,
   useHullRefuses,
@@ -23,7 +24,6 @@ import { Icon } from "../../primitives/Icon/Icon";
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
 import { useAnchoredCard } from "./anchoredCard";
 import styles from "./ItemInfo.module.css";
-import { slotName } from "./slotName";
 
 /** EVE's Show Info of what `useShowInfo` shows, next to what asked for it. */
 export function ItemInfo() {
