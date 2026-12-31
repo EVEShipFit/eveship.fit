@@ -1,5 +1,20 @@
 # @eveshipfit/fitting
 
+## 3.0.0
+
+### Major Changes
+
+- Move `allSkills`, `parseSkillList`, and `missingSkills` to `@eveshipfit/skills` ([#443](https://github.com/EVEShipFit/eveship.fit/pull/443))
+
+### Minor Changes
+
+- Add `nextState`, `switchedRacks`, `movesTo`, `slotTakes`, `sensorAttributes`, `strongestSensor`, `violationKind`, and `countViolations` ([#445](https://github.com/EVEShipFit/eveship.fit/pull/445))
+
+### Patch Changes
+
+- Updated dependencies [[`febef06`](https://github.com/EVEShipFit/eveship.fit/commit/febef06827e1bcbd36d8b8f2ba567d493eb963bb)]:
+  - @eveshipfit/skills@1.0.0
+
 ## 2.13.3
 
 ### Patch Changes

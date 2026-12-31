@@ -1,5 +1,20 @@
 # @eveshipfit/ui-ingame
 
+## 3.0.0
+
+### Major Changes
+
+- Depend on `@eveshipfit/react` instead of `@eveshipfit/react-hooks` ([#448](https://github.com/EVEShipFit/eveship.fit/pull/448))
+
+### Patch Changes
+
+- Move headless formatting, violation labels, tooltip lines, and slot actions to `@eveshipfit/react` ([#449](https://github.com/EVEShipFit/eveship.fit/pull/449))
+
+- Use `"local"` instead of `"browser"` as the local `FitOwner` when saving fits ([#450](https://github.com/EVEShipFit/eveship.fit/pull/450))
+- Updated dependencies [[`2f71b32`](https://github.com/EVEShipFit/eveship.fit/commit/2f71b3252571f67892a9601ebab6860895f8aa65), [`dee92af`](https://github.com/EVEShipFit/eveship.fit/commit/dee92afe1bf2986a05848dc8fb1b384ea4d5ca28), [`febef06`](https://github.com/EVEShipFit/eveship.fit/commit/febef06827e1bcbd36d8b8f2ba567d493eb963bb), [`2ee2ef0`](https://github.com/EVEShipFit/eveship.fit/commit/2ee2ef0a5b6d1b3f1b7fa16381bd42cd3d310722), [`113d2d2`](https://github.com/EVEShipFit/eveship.fit/commit/113d2d243de7e117b3c29492265b558ab1e2fb7d), [`db2537b`](https://github.com/EVEShipFit/eveship.fit/commit/db2537ba05a3239a5eedbfe5b427ba4506ecd0b5), [`db2537b`](https://github.com/EVEShipFit/eveship.fit/commit/db2537ba05a3239a5eedbfe5b427ba4506ecd0b5), [`db233cc`](https://github.com/EVEShipFit/eveship.fit/commit/db233cc204fc8e5e15c8d5f3f5e9a588b8b99c80), [`febef06`](https://github.com/EVEShipFit/eveship.fit/commit/febef06827e1bcbd36d8b8f2ba567d493eb963bb), [`4e8a5d2`](https://github.com/EVEShipFit/eveship.fit/commit/4e8a5d25e48b6d51be3e55293ee73dfabecfdf94)]:
+  - @eveshipfit/react@1.0.0
+  - @eveshipfit/fitting@3.0.0
+
 ## 2.3.9
 
 ### Patch Changes

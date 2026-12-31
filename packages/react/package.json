@@ -1,6 +1,6 @@
 {
   "name": "@eveshipfit/react",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Headless React providers and hooks for EVEShip.fit",
   "license": "MIT",
   "author": "EVEShipFit Team <info@eveship.fit>",
