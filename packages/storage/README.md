@@ -12,34 +12,8 @@ npm install @eveshipfit/storage @eveshipfit/fitting
 
 ## Usage
 
-`@eveshipfit/storage` owns the persistence contracts (`KeyValueStorage`, `SecretStorage`, `RecordStore`,
-`LockProvider`, `ChangeChannel`) and the backend-agnostic store classes (`LocalFits`, `DamageProfiles`). Fit simulation
-and codecs live in [`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting); React bindings live in
-[`@eveshipfit/react-hooks`](https://www.npmjs.com/package/@eveshipfit/react-hooks).
-
-Backends are imported from their own subpath with matching factory functions:
-
-### Browser (`@eveshipfit/storage/web`)
-
 ```ts
 import { damageProfiles, localFits } from "@eveshipfit/storage/web";
-
-const fits = localFits();
-const profiles = damageProfiles();
-```
-
-`localFits` stores fits in IndexedDB, relays changes across tabs with `BroadcastChannel`, and asks for persistent
-browser storage on save. `damageProfiles` stores damage profiles in `localStorage` and follows changes made in other
-tabs through `storage` events.
-
-The underlying browser adapters are exported from the same subpath: `recordStore`, `keyValueStorage`,
-`localKeyValueStorage`, `sessionKeyValueStorage`, `secretStorage`, `lockProvider`, `broadcastChannel`,
-`storageChannel`, and `requestPersistentStorage`.
-
-### In-memory (`@eveshipfit/storage/memory`)
-
-```ts
-import { damageProfiles, localFits } from "@eveshipfit/storage/memory";
 
 const fits = localFits();
 await fits.save(fit);
@@ -48,13 +22,25 @@ const profiles = damageProfiles();
 profiles.save({ name: "EM", profile: { em: 1, thermal: 0, kinetic: 0, explosive: 0 } });
 ```
 
-`@eveshipfit/storage/memory` uses no DOM APIs and exports matching in-memory adapters (`recordStore`,
-`keyValueStorage`, `secretStorage`, `lockProvider`, `changeChannel`, and `ChangeHub` for multi-instance sync in tests).
+`@eveshipfit/storage` owns the persistence contracts (`KeyValueStorage`, `SecretStorage`, `RecordStore`,
+`LockProvider`, `ChangeChannel`) and the backend-agnostic store classes (`LocalFits`, `DamageProfiles`). Fit simulation
+and codecs live in [`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting); React bindings live in
+[`@eveshipfit/react-hooks`](https://www.npmjs.com/package/@eveshipfit/react-hooks).
 
-### Custom backends (`@eveshipfit/storage`)
+### Backends
 
-To persist to another backend, implement `RecordStore` or `KeyValueStorage` and pass it directly to `LocalFits` or
-`DamageProfiles`:
+- **`@eveshipfit/storage/web`** — browser backend: `localFits` (IndexedDB, `BroadcastChannel`, persistent storage on
+  save), `damageProfiles` (`localStorage` and `storage` events), and the individual adapters (`recordStore`,
+  `keyValueStorage`, `localKeyValueStorage`, `sessionKeyValueStorage`, `secretStorage`, `lockProvider`,
+  `broadcastChannel`, `storageChannel`, `requestPersistentStorage`).
+- **`@eveshipfit/storage/memory`** — drop-in in-memory backend with no DOM APIs, exporting the same factories
+  (`localFits`, `damageProfiles`, `recordStore`, `keyValueStorage`, `secretStorage`, `lockProvider`, `changeChannel`,
+  and `ChangeHub` for multi-instance sync in tests).
+
+### Custom backends
+
+To persist to another backend, implement `RecordStore` or `KeyValueStorage` and pass it to `LocalFits` or
+`DamageProfiles` from `@eveshipfit/storage`:
 
 ```ts
 import { DamageProfiles, LocalFits } from "@eveshipfit/storage";
