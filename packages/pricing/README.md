@@ -1,26 +1,8 @@
 # @eveshipfit/pricing
 
-Pluggable ISK price sources and a caching, fallback-chaining `Pricer` for EVE Online type IDs.
+Prices for EVE Online types in ISK, from ESI, zKillboard, or your own source.
 
 Part of [EVEShip.fit](https://eveship.fit).
-
-## Scope
-
-**Owns:**
-
-- The `PriceSource` contracts (`BulkPriceSource` and `TypePriceSource`) for pluggable ISK price providers.
-- Built-in sources: `esiPrices` (ESI `/markets/prices`, average price falling back to adjusted price) and
-  `ZKillboardPriceSource` / `zKillboardPrices` (rate-limited zKillboard `/api/prices/{typeId}/` lookup).
-- `Pricer`: ordered fallback chaining across sources, caching, in-flight request deduplication, and `subscribe` /
-  `getSnapshot` notifications for `useSyncExternalStore` or non-React callers.
-
-**Intentionally elsewhere:**
-
-- Raw ESI HTTP transport and HTTP `Expires` caching live in `@eveshipfit/esi`.
-- Fit-level cost aggregation (`fitPrice`, `fitPriceItems`) lives in `@eveshipfit/fitting`.
-- React context and hooks (`useFitPrice`, `useTypePrice`) live in `@eveshipfit/react-hooks`.
-
-Pure TypeScript with zero React or DOM dependencies (`"lib": ["es2024"]`).
 
 ## Install
 
@@ -37,13 +19,21 @@ import { Pricer, esiPrices, zKillboardPrices } from "@eveshipfit/pricing";
 const esi = new Esi({ userAgent: "MyApp/1.0 (me@example.com; +https://example.com)" });
 const pricer = new Pricer([esiPrices(esi), zKillboardPrices()]);
 
-await pricer.price(587); // Rifter (from ESI)
-await pricer.price(35834); // Keepstar (falls back to zKillboard)
+await pricer.price(587); // a Rifter, from ESI
+await pricer.price(35834); // a Keepstar, from zKillboard
 ```
 
-### Custom price sources
+A `Pricer` tries its sources in order and stops at the first one with a price. Answers are cached (including types no
+source knows) and concurrent requests for the same type share one lookup; failed requests are not cached so they can be
+tried again.
 
-Pass any object implementing `BulkPriceSource` (`all()`) or `TypePriceSource` (`price(typeId)`):
+- `esiPrices(esi)` loads all market prices at once from [`@eveshipfit/esi`](https://www.npmjs.com/package/@eveshipfit/esi):
+  a type's average price, else its adjusted price.
+- `zKillboardPrices()` asks [zKillboard](https://zkillboard.com) one type at a time, a second apart, for types ESI has
+  no market price for (like capital modules and Keepstars).
+
+To add another price source, pass an object with `all()` (to load every price at once) or `price(typeId)` (to look up
+one type on demand):
 
 ```ts
 const jita = {
@@ -55,17 +45,20 @@ const jita = {
 const pricer = new Pricer([jita, esiPrices(esi), zKillboardPrices()]);
 ```
 
+For the cost of a whole fit, pass `pricer.getSnapshot().price` to `fitPrice` of `@eveshipfit/fitting`.
+
 ### React
 
-`subscribe` and `getSnapshot` are bound, so `Pricer` goes straight into `useSyncExternalStore`:
+`subscribe` and `getSnapshot` are bound, so a `Pricer` goes straight into `useSyncExternalStore` (or pass it as
+`pricer` to `EveShipFitProvider` of `@eveshipfit/react-hooks`):
 
 ```ts
 const snapshot = useSyncExternalStore(pricer.subscribe, pricer.getSnapshot);
-snapshot.price(587); // ISK, or undefined until loaded
-snapshot.has(587); // true once settled across the source chain
+snapshot.price(587); // in ISK, or undefined until loaded
+snapshot.has(587); // true once every source up to an answer has replied
 ```
 
-Every update produces a new immutable `PriceSnapshot`.
+Every change gives a new snapshot; old ones never change.
 
 ## License
 
