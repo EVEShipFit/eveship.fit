@@ -80,6 +80,16 @@ to a slot or a type can be dropped onto one. `sensorAttributes` and `strongestSe
 
 `fitPrice` says what a fit costs at a price per type, without implants and boosters. `fitPriceItems` lists what it adds up, one entry per type.
 
+### Boundaries
+
+`@eveshipfit/fitting` owns fit simulation (`Engine`, `FitStore`, previews, undo/redo), EVE fitting rules, fit codecs
+(EFT, DNA, esf/1, killmails, ESI fittings, v1 fits), `typesInUse`, and fit bill-of-materials pricing, with no DOM or
+React dependencies. Skill math and share links live in
+[`@eveshipfit/skills`](https://www.npmjs.com/package/@eveshipfit/skills); price fetching lives in
+[`@eveshipfit/pricing`](https://www.npmjs.com/package/@eveshipfit/pricing); fit persistence lives in
+[`@eveshipfit/storage`](https://www.npmjs.com/package/@eveshipfit/storage); React bindings live in
+[`@eveshipfit/react`](https://www.npmjs.com/package/@eveshipfit/react).
+
 ## License
 
 MIT

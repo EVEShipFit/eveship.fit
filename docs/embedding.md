@@ -91,8 +91,8 @@ root.render(
 The provider takes `fit` once. To show another fit in the same place, give the provider a new `key`, or call
 `fit.replace(newFit)`.
 
-For several fits on one page, give each its own `EveShipFitProvider`. One `ImagesProvider` around all of them is
-enough.
+For several fits on one page, wrap them in one `EngineProvider` (sharing the engine, pricer, saved fits, and
+characters) and give each fit its own `FitProvider`. One `ImagesProvider` around all of them is enough.
 
 ## Where fits come from
 

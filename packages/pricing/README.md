@@ -60,6 +60,13 @@ snapshot.has(587); // true once every source up to an answer has replied
 
 Every change gives a new snapshot; old ones never change.
 
+### Boundaries
+
+`@eveshipfit/pricing` owns pluggable ISK price sources, fallback chaining, caching, in-flight deduplication, and
+`subscribe` / `getSnapshot` notifications, with no DOM or React dependencies. Summing a fit's bill of materials lives
+in [`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting) (`fitPrice` / `fitPriceItems`); React
+hooks (`useFitPrice`, `useTypePrice`) live in [`@eveshipfit/react`](https://www.npmjs.com/package/@eveshipfit/react).
+
 ## License
 
 MIT
