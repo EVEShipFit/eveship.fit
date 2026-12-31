@@ -25,14 +25,14 @@ them on your own site too.
 
 ### Packages
 
-| Package                                           | What it does                                                |
-| ------------------------------------------------- | ----------------------------------------------------------- |
-| [`@eveshipfit/fitting`](packages/fitting)         | Ship fits that recalculate themselves.                      |
-| [`@eveshipfit/react-hooks`](packages/react-hooks) | React provider and hooks over `@eveshipfit/fitting`.        |
-| [`@eveshipfit/ui-ingame`](packages/ui-ingame)     | React components that look like the in-game fitting UI.     |
-| [`@eveshipfit/sde-loader`](packages/sde-loader)   | Typed lookups into EVE's static data (the SDE).             |
-| [`@eveshipfit/esi`](packages/esi)                 | A small client for ESI, EVE Online's API.                   |
-| [`@eveshipfit/pricing`](packages/pricing)         | Pluggable ISK price sources (ESI, zKillboard) and `Pricer`. |
+| Package                                           | What it does                                            |
+| ------------------------------------------------- | ------------------------------------------------------- |
+| [`@eveshipfit/fitting`](packages/fitting)         | Ship fits that recalculate themselves.                  |
+| [`@eveshipfit/react-hooks`](packages/react-hooks) | React provider and hooks over `@eveshipfit/fitting`.    |
+| [`@eveshipfit/ui-ingame`](packages/ui-ingame)     | React components that look like the in-game fitting UI. |
+| [`@eveshipfit/sde-loader`](packages/sde-loader)   | Typed lookups into EVE's static data (the SDE).         |
+| [`@eveshipfit/esi`](packages/esi)                 | A small client for ESI, EVE Online's API.               |
+| [`@eveshipfit/pricing`](packages/pricing)         | Prices for EVE Online types in ISK.                     |
 
 Each package has its own README with install and usage examples.
 
