@@ -1,4 +1,4 @@
-import type { CharacterStorage } from "./esi-characters.js";
+import type { ChangeChannel, KeyValueStorage } from "@eveshipfit/storage";
 
 /** Someone else's skills, from a share link or a skill list; they do not update. */
 export interface ImportedCharacter {
@@ -15,28 +15,34 @@ export interface ImportedCharacter {
 
 export type NewImportedCharacter = Omit<ImportedCharacter, "id">;
 
+export const DEFAULT_IMPORTED_CHARACTERS_KEY = "eveshipfit.imported-characters";
+
 export interface ImportedCharactersOptions {
-  /** Where the characters live; `localStorage` when left out. */
-  storage?: CharacterStorage;
+  /** Backing key-value store (for example from `@eveshipfit/storage/web` or `@eveshipfit/storage/memory`). */
+  storage: KeyValueStorage;
+  /** Cross-instance change notifications (such as Web Storage `storage` events). */
+  channel?: ChangeChannel;
+  /** Storage key for imported characters; `"eveshipfit.imported-characters"` when left out. */
+  key?: string;
 }
 
-const KEY = "eveshipfit.imported-characters";
-
-/** Characters imported from a share link or a skill list, kept in the browser. */
+/** Characters imported from a share link or a skill list, kept in a `KeyValueStorage`. */
 export class ImportedCharacters {
-  readonly #storage: CharacterStorage;
+  readonly #storage: KeyValueStorage;
+  readonly #channel: ChangeChannel | undefined;
+  readonly #unsubscribeChannel: (() => void) | undefined;
+  readonly #key: string;
   readonly #listeners = new Set<() => void>();
   #list: readonly ImportedCharacter[] = [];
 
-  constructor({ storage = localStorage }: ImportedCharactersOptions = {}) {
+  constructor({ storage, channel, key = DEFAULT_IMPORTED_CHARACTERS_KEY }: ImportedCharactersOptions) {
     this.#storage = storage;
+    this.#channel = channel;
+    this.#key = key;
     this.#publish(this.#read());
-    if (typeof window !== "undefined") {
-      window.addEventListener("storage", (event) => {
-        if (event.storageArea !== storage || (event.key !== KEY && event.key !== null)) return;
-        this.#publish(this.#read());
-      });
-    }
+    this.#unsubscribeChannel = channel?.subscribe(() => {
+      this.#publish(this.#read());
+    });
   }
 
   /** Sorted by name. */
@@ -59,13 +65,20 @@ export class ImportedCharacters {
     this.#write(this.#read().filter((character) => character.id !== id));
   }
 
+  /** Stops listening for external changes. */
+  close(): void {
+    this.#unsubscribeChannel?.();
+    this.#channel?.close?.();
+  }
+
   #write(characters: readonly ImportedCharacter[]) {
-    this.#storage.setItem(KEY, JSON.stringify(characters));
+    this.#storage.setItem(this.#key, JSON.stringify(characters));
+    this.#channel?.notify();
     this.#publish(characters);
   }
 
   #read(): readonly ImportedCharacter[] {
-    const stored = this.#storage.getItem(KEY);
+    const stored = this.#storage.getItem(this.#key);
     if (stored === null) return [];
     try {
       const characters: unknown = JSON.parse(stored);

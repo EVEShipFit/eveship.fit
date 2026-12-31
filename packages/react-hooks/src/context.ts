@@ -1,3 +1,4 @@
+import type { EsiCharacters, ImportedCharacters } from "@eveshipfit/characters";
 import type { BaySlotType, Engine, FitStore, ItemRef, Preview, Rack, Slot } from "@eveshipfit/fitting";
 import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
@@ -5,9 +6,6 @@ import type { Pricer } from "@eveshipfit/pricing";
 import type { Texts } from "@eveshipfit/sde-loader";
 import type { DamageProfiles, FitOwner, LocalFits } from "@eveshipfit/storage";
 import { createContext, useContext, type Context, type Dispatch, type SetStateAction } from "react";
-
-import type { EsiCharacters } from "./esi-characters.js";
-import type { ImportedCharacters } from "./imported-characters.js";
 
 export type DragItem =
   | {

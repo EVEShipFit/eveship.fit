@@ -1,3 +1,4 @@
+import type { EsiCharacters, ImportedCharacters } from "@eveshipfit/characters";
 import type { Engine, FitStore, Preview } from "@eveshipfit/fitting";
 import { Pricer, esiPrices } from "@eveshipfit/pricing";
 import type { DamageProfiles, FitOwner, LocalFits } from "@eveshipfit/storage";
@@ -27,8 +28,6 @@ import {
   type Refusal,
   type PreviewState,
 } from "./context.js";
-import type { EsiCharacters } from "./esi-characters.js";
-import type { ImportedCharacters } from "./imported-characters.js";
 import { ALL_SKILLS_V, useFlyCharacter } from "./hooks/characters.js";
 import { useApplyDamageProfile } from "./hooks/damage-profiles.js";
 

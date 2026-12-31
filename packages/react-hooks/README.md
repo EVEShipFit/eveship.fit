@@ -101,21 +101,37 @@ has a free slot for it, and `useDroneRoom` how many more drones of a type can be
 `useCharacters` picks who flies the fit; `useMissingSkills` says which skills that character lacks to use some types, or
 a whole fit.
 
-To fly with a real character's skills, pass an `EsiCharacters` to the provider. `useCharacters().login` sends the
-browser to EVE's login, read-only unless given `true`; the provider's `beforeLogin` runs just before it leaves. When it comes back, call `finishLogin` with the `code` and `state` of the URL, and pass the ID it
-returns as the provider's `character`. Characters are kept in `localStorage`. `loadAll` loads every character's skills,
-with what the skill queue finished, and their fittings into the `LocalFits` given, once per page; `refresh` loads one
-again; `saveFit` saves a fit in EVE for a character that may; `remove` logs one out.
+To fly with a real character's skills, pass an `EsiCharacters` (from
+[`@eveshipfit/characters`](https://www.npmjs.com/package/@eveshipfit/characters)) to the provider.
+`useCharacters().login` sends the browser to EVE's login, read-only unless given `true`; the provider's `beforeLogin`
+runs just before it leaves. When it comes back, call `finishLogin` with the `code` and `state` of the URL, and pass the
+ID it returns as the provider's `character`. `loadAll` loads every character's skills, with what the skill queue
+finished, and their fittings into the `LocalFits` given, once per session; `refresh` loads one again; `saveFit` saves a
+fit in EVE for a character that may; `remove` logs one out.
 
 ```tsx
-import { localFits } from "@eveshipfit/storage/web";
+import { DEFAULT_CHARACTERS_KEY, EsiCharacters } from "@eveshipfit/characters";
+import {
+  localFits,
+  localKeyValueStorage,
+  lockProvider,
+  secretStorage,
+  sessionKeyValueStorage,
+  storageChannel,
+} from "@eveshipfit/storage/web";
 
+const storage = localKeyValueStorage()!;
 const fits = localFits();
 const characters = new EsiCharacters({
   esi,
   sso: new Sso({ clientId, redirectUri: location.origin + "/" }),
   engine: Promise.resolve(engine),
   localFits: fits,
+  storage,
+  session: sessionKeyValueStorage()!,
+  secrets: secretStorage(storage),
+  locks: lockProvider(),
+  channel: storageChannel(DEFAULT_CHARACTERS_KEY),
 });
 
 const code = url.searchParams.get("code");
@@ -125,17 +141,22 @@ characters.loadAll();
 <EveShipFitProvider engine={engine} localFits={fits} characters={characters} character={character}>
 ```
 
-To fly with someone else's skills, pass an `ImportedCharacters` to the provider; `useCharacters().add` adds one
-from a skill link or a skill list, and flies the fit with it. Imported characters are kept in `localStorage` and do
-not update; one from a link replaces the one of the same EVE character.
+To fly with someone else's skills, pass an `ImportedCharacters` (from
+[`@eveshipfit/characters`](https://www.npmjs.com/package/@eveshipfit/characters)) to the provider;
+`useCharacters().add` adds one from a skill link or a skill list, and flies the fit with it.
 
 `EsiCharacters.shareLink` makes a skill link for a logged-in character, with its skill queue; reading links and
 parsing skill lists live in [`@eveshipfit/skills`](https://www.npmjs.com/package/@eveshipfit/skills):
 
 ```tsx
+import { DEFAULT_IMPORTED_CHARACTERS_KEY, ImportedCharacters } from "@eveshipfit/characters";
 import { findSkillLink, readSkillLink } from "@eveshipfit/skills";
+import { localKeyValueStorage, storageChannel } from "@eveshipfit/storage/web";
 
-const importedCharacters = new ImportedCharacters();
+const importedCharacters = new ImportedCharacters({
+  storage: localKeyValueStorage()!,
+  channel: storageChannel(DEFAULT_IMPORTED_CHARACTERS_KEY),
+});
 const link = findSkillLink(pasted);
 if (link !== undefined) {
   const shared = await readSkillLink(esi, link, Date.now(), engine.sde);

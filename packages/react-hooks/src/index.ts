@@ -92,19 +92,6 @@ export {
 export { HologramProvider, type HologramProviderProps } from "./hologram.js";
 export { ImagesProvider, type ImagesProviderProps } from "./images.js";
 export { TextsProvider, type TextsProviderProps } from "./texts.js";
-export {
-  EsiCharacters,
-  type CharacterLocks,
-  type CharacterStorage,
-  type EsiCharacter,
-  type EsiCharactersOptions,
-  type EsiCharacterStatus,
-} from "./esi-characters.js";
-export {
-  ImportedCharacters,
-  type ImportedCharacter,
-  type ImportedCharactersOptions,
-  type NewImportedCharacter,
-} from "./imported-characters.js";
+export type { EsiCharacter, EsiCharacterStatus, ImportedCharacter, NewImportedCharacter } from "@eveshipfit/characters";
 export type { FitOwner, NamedDamageProfile } from "@eveshipfit/storage";
 export { EveShipFitProvider, type EveShipFitProviderProps } from "./provider.js";

@@ -8,6 +8,7 @@
   },
   "devDependencies": {
     "@babel/core": "catalog:",
+    "@eveshipfit/characters": "workspace:*",
     "@eveshipfit/dogma-engine": "catalog:",
     "@eveshipfit/fitting": "workspace:*",
     "@eveshipfit/hologram": "catalog:",

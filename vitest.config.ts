@@ -16,6 +16,7 @@ export default defineConfig({
       nodePackage("skills"),
       nodePackage("fitting"),
       nodePackage("storage"),
+      nodePackage("characters"),
       nodePackage("react-hooks"),
       nodePackage("ui-ingame"),
       {

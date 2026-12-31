@@ -8,6 +8,7 @@
 [![npm pricing](https://img.shields.io/npm/v/%40eveshipfit%2Fpricing.svg?label=%40eveshipfit%2Fpricing)](https://www.npmjs.com/package/@eveshipfit/pricing)
 [![npm skills](https://img.shields.io/npm/v/%40eveshipfit%2Fskills.svg?label=%40eveshipfit%2Fskills)](https://www.npmjs.com/package/@eveshipfit/skills)
 [![npm storage](https://img.shields.io/npm/v/%40eveshipfit%2Fstorage.svg?label=%40eveshipfit%2Fstorage)](https://www.npmjs.com/package/@eveshipfit/storage)
+[![npm characters](https://img.shields.io/npm/v/%40eveshipfit%2Fcharacters.svg?label=%40eveshipfit%2Fcharacters)](https://www.npmjs.com/package/@eveshipfit/characters)
 [![CI](https://github.com/EVEShipFit/eveship.fit/actions/workflows/ci.yml/badge.svg)](https://github.com/EVEShipFit/eveship.fit/actions/workflows/ci.yml)
 
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/S5V5BkvNf7)
@@ -37,6 +38,7 @@ them on your own site too.
 | [`@eveshipfit/pricing`](packages/pricing)         | Prices for EVE Online types in ISK.                     |
 | [`@eveshipfit/skills`](packages/skills)           | Skill lists, missing skills, and share links.           |
 | [`@eveshipfit/storage`](packages/storage)         | Storage primitives, saved fits, and damage profiles.    |
+| [`@eveshipfit/characters`](packages/characters)   | Logged-in ESI characters and imported skill rosters.    |
 
 Each package has its own README with install and usage examples.
 

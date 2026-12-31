@@ -30,7 +30,7 @@
     "build": "tsdown"
   },
   "dependencies": {
-    "@eveshipfit/esi": "workspace:*",
+    "@eveshipfit/characters": "workspace:*",
     "@eveshipfit/fitting": "workspace:*",
     "@eveshipfit/pricing": "workspace:*",
     "@eveshipfit/sde-loader": "workspace:*",
@@ -39,6 +39,7 @@
   },
   "devDependencies": {
     "@babel/core": "catalog:",
+    "@eveshipfit/esi": "workspace:*",
     "@eveshipfit/hologram": "catalog:",
     "@eveshipfit/images": "catalog:",
     "@eveshipfit/sde": "catalog:",

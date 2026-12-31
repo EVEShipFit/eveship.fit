@@ -1,39 +1,17 @@
 import { EsiError, SsoError, type CharacterFitting, type Esi, type Sso, type SsoLogin } from "@eveshipfit/esi";
 import type { Engine, Fit } from "@eveshipfit/fitting";
 import { decodeSnapshot, readSkillLink } from "@eveshipfit/skills";
-import type { LocalFits } from "@eveshipfit/storage";
+import type { ChangeChannel, KeyValueStorage, LocalFits, LockProvider, SecretStorage } from "@eveshipfit/storage";
+import * as memory from "@eveshipfit/storage/memory";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 
-import { EsiCharacters, type CharacterLocks, type CharacterStorage } from "../src/index.js";
+import { DEFAULT_CHARACTERS_KEY, DEFAULT_TOKEN_KEY_PREFIX, EsiCharacters } from "../src/index.js";
 
 const PILOT = 90000001;
 const RIFTER = 587;
 const SCOPES = ["esi-skills.read_skills.v1", "esi-skills.read_skillqueue.v1", "esi-fittings.read_fittings.v1"];
 const GUNNERY = 3300;
 const NAVIGATION = 3449;
-
-function memoryStorage(): CharacterStorage {
-  const items = new Map<string, string>();
-  return {
-    getItem: (key) => items.get(key) ?? null,
-    setItem: (key, value) => void items.set(key, value),
-    removeItem: (key) => void items.delete(key),
-  };
-}
-
-function memoryLocks(): CharacterLocks {
-  const held = new Map<string, Promise<void>>();
-  return {
-    request: (name, task) => {
-      const run = (held.get(name) ?? Promise.resolve()).then(task);
-      held.set(
-        name,
-        run.catch(() => {}),
-      );
-      return run;
-    },
-  };
-}
 
 const login = (refreshToken = "refresh"): SsoLogin => ({
   characterId: PILOT,
@@ -66,9 +44,10 @@ let localFits: {
   fittingId: Mock<LocalFits["fittingId"]>;
   removeCharacterFit: Mock<LocalFits["removeCharacterFit"]>;
 };
-let storage: CharacterStorage;
-let session: CharacterStorage;
-let locks: CharacterLocks;
+let storage: KeyValueStorage;
+let session: KeyValueStorage;
+let secrets: SecretStorage;
+let locks: LockProvider;
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-10-03T12:00:00Z") });
@@ -111,16 +90,17 @@ beforeEach(() => {
     fittingId: vi.fn<LocalFits["fittingId"]>(() => undefined),
     removeCharacterFit: vi.fn<LocalFits["removeCharacterFit"]>(async () => {}),
   };
-  storage = memoryStorage();
-  session = memoryStorage();
-  locks = memoryLocks();
+  storage = memory.keyValueStorage();
+  session = memory.keyValueStorage();
+  secrets = memory.secretStorage();
+  locks = memory.lockProvider();
 });
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-const characters = () =>
+const characters = (channel?: ChangeChannel) =>
   new EsiCharacters({
     esi: esi as unknown as Esi,
     sso: sso as unknown as Sso,
@@ -128,7 +108,9 @@ const characters = () =>
     localFits: localFits as unknown as LocalFits,
     storage,
     session,
+    secrets,
     locks,
+    channel,
   });
 
 function fitting(id: number, name: string): CharacterFitting {
@@ -145,7 +127,7 @@ async function loggedIn(): Promise<EsiCharacters> {
   return store;
 }
 
-test("a login adds the character with its skills, and is kept in storage", async () => {
+test("a login adds the character with its skills, and keeps its token in secrets", async () => {
   const store = await loggedIn();
 
   expect(sso.login).toHaveBeenCalledWith("code", "verifier");
@@ -161,6 +143,8 @@ test("a login adds the character with its skills, and is kept in storage", async
     },
   ]);
   expect(characters().list()).toEqual(store.list());
+  expect(await secrets.get(`${DEFAULT_TOKEN_KEY_PREFIX}${PILOT}`)).toBe("refresh");
+  expect(storage.getItem(DEFAULT_CHARACTERS_KEY)).not.toContain("refresh");
 });
 
 test("a login that was not started here fails", async () => {
@@ -358,7 +342,7 @@ test("skills stay the same object while their levels do", async () => {
   expect(store.list()[0]!.skills).toEqual({ [GUNNERY]: 4 });
 });
 
-test("loading refreshes the token once per page", async () => {
+test("loading refreshes the token once per session", async () => {
   await loggedIn();
   const store = characters();
 
@@ -390,10 +374,7 @@ test("a refresh token another tab used meanwhile is swapped for the one it store
   await loggedIn();
   const store = characters();
   sso.refresh.mockImplementationOnce(async () => {
-    storage.setItem(
-      "eveshipfit.characters",
-      JSON.stringify([{ id: PILOT, name: "Pilot", refreshToken: "other", scopes: SCOPES }]),
-    );
+    await secrets.set(`${DEFAULT_TOKEN_KEY_PREFIX}${PILOT}`, "other");
     throw new SsoError(400, "invalid_grant", undefined);
   });
 
@@ -413,6 +394,36 @@ test("a refresh token EVE no longer accepts expires the login, and keeps the ski
   await vi.runAllTimersAsync();
 
   expect(store.list()[0]).toMatchObject({ status: "expired", skills: { [GUNNERY]: 3 } });
+  expect(await secrets.get(`${DEFAULT_TOKEN_KEY_PREFIX}${PILOT}`)).toBeUndefined();
+});
+
+test("a legacy character with an inline refresh token migrates its token into secrets on refresh", async () => {
+  storage.setItem(
+    DEFAULT_CHARACTERS_KEY,
+    JSON.stringify([{ id: PILOT, name: "Pilot", refreshToken: "legacy", scopes: SCOPES }]),
+  );
+  const store = characters();
+  expect(store.list()[0]!.status).toBe("ready");
+
+  store.load(PILOT);
+  await vi.runAllTimersAsync();
+
+  expect(sso.refresh).toHaveBeenCalledExactlyOnceWith("legacy");
+  expect(await secrets.get(`${DEFAULT_TOKEN_KEY_PREFIX}${PILOT}`)).toBe("rotated");
+  expect(storage.getItem(DEFAULT_CHARACTERS_KEY)).not.toContain("legacy");
+  expect(storage.getItem(DEFAULT_CHARACTERS_KEY)).not.toContain("rotated");
+});
+
+test("a character whose secret is missing expires when refreshed", async () => {
+  await loggedIn();
+  await secrets.remove(`${DEFAULT_TOKEN_KEY_PREFIX}${PILOT}`);
+  const store = characters();
+
+  store.load(PILOT);
+  await vi.runAllTimersAsync();
+
+  expect(sso.refresh).not.toHaveBeenCalled();
+  expect(store.list()[0]!.status).toBe("expired");
 });
 
 test("a login keeps the character's fittings as its fits", async () => {
@@ -454,7 +465,7 @@ test("a login from before fittings were asked for cannot read them", async () =>
 });
 
 test("a character stored before scopes were kept cannot read fittings", async () => {
-  storage.setItem("eveshipfit.characters", JSON.stringify([{ id: PILOT, name: "Pilot", refreshToken: "refresh" }]));
+  storage.setItem(DEFAULT_CHARACTERS_KEY, JSON.stringify([{ id: PILOT, name: "Pilot", refreshToken: "refresh" }]));
 
   expect(characters().list()[0]!.canReadFits).toBe(false);
 });
@@ -463,11 +474,13 @@ test("a removed character is forgotten with its fits, and its login revoked", as
   const store = await loggedIn();
 
   store.remove(PILOT);
+  await vi.runAllTimersAsync();
 
   expect(store.list()).toEqual([]);
   expect(characters().list()).toEqual([]);
   expect(localFits.setCharacterFits).toHaveBeenLastCalledWith(PILOT, new Map());
   expect(sso.revoke).toHaveBeenCalledWith("refresh");
+  expect(await secrets.get(`${DEFAULT_TOKEN_KEY_PREFIX}${PILOT}`)).toBeUndefined();
 });
 
 test("a character removed while it loads stays removed", async () => {
@@ -480,6 +493,7 @@ test("a character removed while it loads stays removed", async () => {
   expect(store.list()).toEqual([]);
   expect(characters().list()).toEqual([]);
   expect(localFits.setCharacterFits).toHaveBeenLastCalledWith(PILOT, new Map());
+  expect(await secrets.get(`${DEFAULT_TOKEN_KEY_PREFIX}${PILOT}`)).toBeUndefined();
 });
 
 test("two tabs loading at once refresh the token one after the other", async () => {
@@ -494,6 +508,29 @@ test("two tabs loading at once refresh the token one after the other", async () 
 
   expect(sso.refresh.mock.calls).toEqual([["refresh"], ["first"]]);
   expect(otherTab.list()[0]!.status).toBe("ready");
+});
+
+test("a change channel syncs character updates across instances until closed", async () => {
+  const hub = new memory.ChangeHub();
+  const first = characters(hub.channel());
+  const second = characters(hub.channel());
+  const listener = vi.fn<() => void>();
+  second.subscribe(listener);
+
+  await first.login();
+  await first.finishLogin("code", "state");
+  await vi.runAllTimersAsync();
+
+  expect(second.list().map((one) => one.name)).toEqual(["Pilot"]);
+  expect(listener).toHaveBeenCalled();
+
+  listener.mockClear();
+  second.close();
+  first.remove(PILOT);
+  await vi.runAllTimersAsync();
+
+  expect(listener).not.toHaveBeenCalled();
+  first.close();
 });
 
 const WRITE_SCOPE = "esi-fittings.write_fittings.v1";

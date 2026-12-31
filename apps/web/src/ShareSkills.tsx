@@ -1,4 +1,4 @@
-import type { EsiCharacters } from "@eveshipfit/react-hooks";
+import type { EsiCharacters } from "@eveshipfit/characters";
 import { skillLinkUrl, skillqUrl, type SkillLink } from "@eveshipfit/skills";
 import { Dialog } from "@eveshipfit/ui-ingame";
 import { useEffect, useId, useState } from "react";
