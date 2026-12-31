@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { EsiCharacters, ImportedCharacters } from "@eveshipfit/characters";
 import { Esi, type Sso } from "@eveshipfit/esi";
 import { Engine, mutaplasmidsOf, rollMutation, type FitStore } from "@eveshipfit/fitting";
 import type { Hologram } from "@eveshipfit/hologram";
@@ -11,10 +12,8 @@ import type { ReactNode } from "react";
 import { beforeAll, expect, test, vi } from "vitest";
 
 import {
-  EsiCharacters,
   EveShipFitProvider,
   HologramProvider,
-  ImportedCharacters,
   ImagesProvider,
   TextsProvider,
   useAttribute,
@@ -72,7 +71,6 @@ import {
   useTypeBonuses,
   useTypePrice,
   useViolations,
-  type CharacterStorage,
   type EveShipFitProviderProps,
 } from "../src/index.js";
 import { testEngine, testTexts } from "./files.js";
@@ -94,15 +92,6 @@ function render<T>(hook: () => T, props: Omit<EveShipFitProviderProps, "engine">
       </EveShipFitProvider>
     ),
   });
-}
-
-function memoryStorage(): CharacterStorage {
-  const items = new Map<string, string>();
-  return {
-    getItem: (key) => items.get(key) ?? null,
-    setItem: (key, value) => void items.set(key, value),
-    removeItem: (key) => void items.delete(key),
-  };
 }
 
 function withDamageControl(): FitStore {
@@ -483,7 +472,7 @@ test("a character without skills flies the fit worse", () => {
 });
 
 test("an imported character flies the fit, until it is removed", () => {
-  const importedCharacters = new ImportedCharacters({ storage: memoryStorage() });
+  const importedCharacters = new ImportedCharacters({ storage: memory.keyValueStorage() });
   const { result } = render(() => ({ characters: useCharacters(), missingSkills: useMissingSkills() }), {
     importedCharacters,
   });
@@ -556,8 +545,9 @@ test("a logged-in character flies the fit with its own skills, and has its fitti
     } as unknown as Sso,
     engine: Promise.resolve(engine),
     localFits,
-    storage: memoryStorage(),
-    session: memoryStorage(),
+    storage: memory.keyValueStorage(),
+    session: memory.keyValueStorage(),
+    secrets: memory.secretStorage(),
   });
   await characters.login();
   const id = String(await characters.finishLogin("code", "state"));
@@ -627,8 +617,9 @@ test("personal fits are those of every logged-in character, each fit once", asyn
     } as unknown as Sso,
     engine: Promise.resolve(engine),
     localFits,
-    storage: memoryStorage(),
-    session: memoryStorage(),
+    storage: memory.keyValueStorage(),
+    session: memory.keyValueStorage(),
+    secrets: memory.secretStorage(),
   });
   for (let count = 0; count < 2; count++) {
     await characters.login();
@@ -672,8 +663,9 @@ test("saves follow who flies the fit, until a pick", async () => {
     } as unknown as Sso,
     engine: Promise.resolve(engine),
     localFits,
-    storage: memoryStorage(),
-    session: memoryStorage(),
+    storage: memory.keyValueStorage(),
+    session: memory.keyValueStorage(),
+    secrets: memory.secretStorage(),
   });
   for (let count = 0; count < 3; count++) {
     await characters.login();

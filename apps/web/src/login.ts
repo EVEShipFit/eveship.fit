@@ -1,5 +1,5 @@
+import type { EsiCharacters } from "@eveshipfit/characters";
 import type { Fit } from "@eveshipfit/fitting";
-import type { EsiCharacters } from "@eveshipfit/react-hooks";
 
 const FIT_KEY = "eveshipfit.login-fit";
 

@@ -6,6 +6,9 @@
   "include": [".storybook", "vite.config.ts"],
   "references": [
     {
+      "path": "../../packages/characters"
+    },
+    {
       "path": "../../packages/fitting"
     },
     {

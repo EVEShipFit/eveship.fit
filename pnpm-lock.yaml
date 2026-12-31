@@ -164,6 +164,9 @@ importers:
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.4
+      '@eveshipfit/characters':
+        specifier: workspace:*
+        version: link:../../packages/characters
       '@eveshipfit/dogma-engine':
         specifier: 'catalog:'
         version: 17.0.0
@@ -227,6 +230,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@eveshipfit/characters':
+        specifier: workspace:*
+        version: link:../../packages/characters
       '@eveshipfit/dogma-engine':
         specifier: 'catalog:'
         version: 17.0.0
@@ -301,6 +307,28 @@ importers:
         specifier: 'catalog:'
         version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1)
 
+  packages/characters:
+    dependencies:
+      '@eveshipfit/esi':
+        specifier: workspace:*
+        version: link:../esi
+      '@eveshipfit/fitting':
+        specifier: workspace:*
+        version: link:../fitting
+      '@eveshipfit/skills':
+        specifier: workspace:*
+        version: link:../skills
+      '@eveshipfit/storage':
+        specifier: workspace:*
+        version: link:../storage
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.8(@tsdown/css@0.23.8)(oxc-resolver@11.21.2)(typescript@7.0.2)
+
   packages/esi:
     devDependencies:
       '@types/node':
@@ -350,9 +378,9 @@ importers:
 
   packages/react-hooks:
     dependencies:
-      '@eveshipfit/esi':
+      '@eveshipfit/characters':
         specifier: workspace:*
-        version: link:../esi
+        version: link:../characters
       '@eveshipfit/fitting':
         specifier: workspace:*
         version: link:../fitting
@@ -372,6 +400,9 @@ importers:
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.4
+      '@eveshipfit/esi':
+        specifier: workspace:*
+        version: link:../esi
       '@eveshipfit/hologram':
         specifier: 'catalog:'
         version: 1.3772124.0

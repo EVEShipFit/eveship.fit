@@ -10,6 +10,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@eveshipfit/characters": "workspace:*",
     "@eveshipfit/dogma-engine": "catalog:",
     "@eveshipfit/esi": "workspace:*",
     "@eveshipfit/fitting": "workspace:*",

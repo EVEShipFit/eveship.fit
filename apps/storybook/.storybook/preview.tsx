@@ -1,13 +1,8 @@
+import { DEFAULT_CHARACTERS_KEY, DEFAULT_TOKEN_KEY_PREFIX, EsiCharacters } from "@eveshipfit/characters";
 import type { Character, Engine, Fit } from "@eveshipfit/fitting";
 import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
-import {
-  EsiCharacters,
-  EveShipFitProvider,
-  HologramProvider,
-  ImagesProvider,
-  TextsProvider,
-} from "@eveshipfit/react-hooks";
+import { EveShipFitProvider, HologramProvider, ImagesProvider, TextsProvider } from "@eveshipfit/react-hooks";
 import type { Texts } from "@eveshipfit/sde-loader";
 import type { LocalFits, NamedDamageProfile } from "@eveshipfit/storage";
 import * as memoryStorage from "@eveshipfit/storage/memory";
@@ -128,24 +123,24 @@ const WRITE_FITS = "esi-fittings.write_fittings.v1";
 
 /** Characters that never reach EVE: a login never leaves, `loading` stays loading and `failed` fails. */
 function fakeEsiCharacters(engine: Engine, localFits: LocalFits, characters: StoryEsiCharacter[]): EsiCharacters {
-  const items = new Map<string, string>();
-  const storage = {
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: (key: string, value: string) => void items.set(key, value),
-    removeItem: (key: string) => void items.delete(key),
-  };
+  const storage = memoryStorage.keyValueStorage();
   storage.setItem(
-    "eveshipfit.characters",
+    DEFAULT_CHARACTERS_KEY,
     JSON.stringify(
       characters.map(({ id, name, status = "ready", canReadFits = true, canWriteFits = false }) => ({
         id,
         name,
-        refreshToken: status === "expired" ? undefined : status,
+        expired: status === "expired",
         scopes: [...(canReadFits ? READ_FITS : READ_FITS.slice(0, 2)), ...(canWriteFits ? [WRITE_FITS] : [])],
         skills: {},
         fitsChanged: Date.now(),
       })),
     ),
+  );
+  const secrets = memoryStorage.secretStorage(
+    characters
+      .filter(({ status = "ready" }) => status !== "expired")
+      .map(({ id, status = "ready" }) => [`${DEFAULT_TOKEN_KEY_PREFIX}${id}`, status] as const),
   );
   const never = new Promise<never>(() => {});
   const made = new EsiCharacters({
@@ -157,8 +152,9 @@ function fakeEsiCharacters(engine: Engine, localFits: LocalFits, characters: Sto
     engine: Promise.resolve(engine),
     localFits,
     storage,
-    session: storage,
-    locks: { request: (_name, task) => task() },
+    session: memoryStorage.keyValueStorage(),
+    secrets,
+    locks: memoryStorage.lockProvider(),
   });
   for (const { id, status, fits = [] } of characters) {
     void localFits.setCharacterFits(id, new Map(fits.map((one, index) => [index + 1, one])));

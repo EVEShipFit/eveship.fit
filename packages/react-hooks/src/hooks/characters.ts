@@ -1,10 +1,15 @@
+import type {
+  EsiCharacter,
+  EsiCharacters,
+  ImportedCharacter,
+  ImportedCharacters,
+  NewImportedCharacter,
+} from "@eveshipfit/characters";
 import { typesInUse, type Character, type Engine, type Fit, type FitStore } from "@eveshipfit/fitting";
 import { missingSkills, type MissingSkill } from "@eveshipfit/skills";
 import { useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { CharacterContext, EsiCharactersContext, ImportedCharactersContext, useRequiredContext } from "../context.js";
-import type { EsiCharacter, EsiCharacters } from "../esi-characters.js";
-import type { ImportedCharacter, ImportedCharacters, NewImportedCharacter } from "../imported-characters.js";
 import { useFitStore } from "./fit.js";
 import { useSde } from "./sde.js";
 

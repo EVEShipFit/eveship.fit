@@ -1,3 +1,9 @@
+import {
+  DEFAULT_CHARACTERS_KEY,
+  DEFAULT_IMPORTED_CHARACTERS_KEY,
+  EsiCharacters,
+  ImportedCharacters,
+} from "@eveshipfit/characters";
 import wasmUrl from "@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url";
 import { Esi, Sso } from "@eveshipfit/esi";
 import { createEngine, type Engine, type Fit, type FitStore } from "@eveshipfit/fitting";
@@ -8,7 +14,6 @@ import imagesUrl from "@eveshipfit/images/dist/images.dat?url";
 import { Pricer, esiPrices, zKillboardPrices } from "@eveshipfit/pricing";
 import sdeUrl from "@eveshipfit/sde/dist/sde.dat?url";
 import textsUrl from "@eveshipfit/sde/dist/texts.dat?url";
-import { EsiCharacters, ImportedCharacters } from "@eveshipfit/react-hooks";
 import { loadSde, loadTexts, type Sde, type Texts } from "@eveshipfit/sde-loader";
 import { findSkillLink } from "@eveshipfit/skills";
 import type { DamageProfiles, LocalFits } from "@eveshipfit/storage";
@@ -172,26 +177,29 @@ async function readBytes(file: Promise<Response>): Promise<{ bytes: Uint8Array }
 function loadCharacters(esi: Esi, engine: Promise<Engine>, localFits: LocalFits): EsiCharacters | undefined {
   const clientId = import.meta.env.VITE_ESI_CLIENT_ID;
   if (!clientId) return undefined;
-  try {
-    return new EsiCharacters({
-      esi,
-      sso: new Sso({ clientId, redirectUri: new URL("/", location.href).href }),
-      engine,
-      localFits,
-    });
-  } catch (error) {
-    console.error(error);
-    return undefined;
-  }
+  const storage = webStorage.localKeyValueStorage();
+  const session = webStorage.sessionKeyValueStorage();
+  if (storage === undefined || session === undefined) return undefined;
+  return new EsiCharacters({
+    esi,
+    sso: new Sso({ clientId, redirectUri: new URL("/", location.href).href }),
+    engine,
+    localFits,
+    storage,
+    session,
+    secrets: webStorage.secretStorage(storage),
+    locks: webStorage.lockProvider(),
+    channel: webStorage.storageChannel(DEFAULT_CHARACTERS_KEY),
+  });
 }
 
 function loadImportedCharacters(): ImportedCharacters | undefined {
-  try {
-    return new ImportedCharacters();
-  } catch (error) {
-    console.error(error);
-    return undefined;
-  }
+  const storage = webStorage.localKeyValueStorage();
+  if (storage === undefined) return undefined;
+  return new ImportedCharacters({
+    storage,
+    channel: webStorage.storageChannel(DEFAULT_IMPORTED_CHARACTERS_KEY),
+  });
 }
 
 /** The skill link in `#skills:`, taken out of the URL so a reload does not ask again. */

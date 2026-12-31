@@ -12,6 +12,9 @@
       "path": "./tsconfig.worker.json"
     },
     {
+      "path": "../../packages/characters"
+    },
+    {
       "path": "../../packages/esi"
     },
     {

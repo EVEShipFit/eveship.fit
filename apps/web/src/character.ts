@@ -1,4 +1,4 @@
-import type { EsiCharacters, ImportedCharacters } from "@eveshipfit/react-hooks";
+import type { EsiCharacters, ImportedCharacters } from "@eveshipfit/characters";
 
 const KEY = "eveshipfit.character";
 const CAN_SAVE_KEY = "eveshipfit.login-can-save";
