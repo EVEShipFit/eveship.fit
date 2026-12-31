@@ -6,7 +6,15 @@ import {
   type FitStore,
   type TextFormat,
 } from "@eveshipfit/fitting";
-import { canSaveFits, useCharacters, useEngine, useFitStore, useHasFit, type EsiCharacter } from "@eveshipfit/react";
+import {
+  canSaveFits,
+  useCharacters,
+  useEngine,
+  useFitStore,
+  useHasFit,
+  type EsiCharacter,
+  type FitOwner,
+} from "@eveshipfit/react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Dialog } from "../../primitives/Dialog/Dialog";
@@ -142,7 +150,7 @@ function SaveSplit({
   const { current, login } = useCharacters();
   const where = target?.name ?? "browser";
   const close = () => document.getElementById(menu)?.hidePopover();
-  const choose = (owner: "browser" | number) => {
+  const choose = (owner: FitOwner) => {
     pick(owner);
     close();
   };
@@ -197,12 +205,7 @@ function SaveSplit({
         />
       </span>
       <div id={menu} className={`${styles.menu} ${styles.saveMenu}`} popover="auto" role="menu">
-        <button
-          type="button"
-          role="menuitemradio"
-          aria-checked={target === undefined}
-          onClick={() => choose("browser")}
-        >
+        <button type="button" role="menuitemradio" aria-checked={target === undefined} onClick={() => choose("local")}>
           <span className={styles.tick}>{target === undefined && "✓"}</span>
           <Icon name="fits-browser" />
           This browser

@@ -32,7 +32,7 @@ export interface PersonalFitsValue {
 export interface FitSavingValue {
   /** The logged-in characters; undefined without the provider's `characters`. */
   readonly characters: readonly EsiCharacter[] | undefined;
-  /** Who saves go to: a character, or undefined for the browser. */
+  /** Who saves go to: a character, or undefined for the local store. */
   readonly target: EsiCharacter | undefined;
   /** The fits saves replace, those of `target`. */
   readonly fits: readonly Fit[];
@@ -92,8 +92,8 @@ export function useFitSaving(): FitSavingValue {
     fits,
     fitsOf: (owner) => localFits.list(owner),
     pick: setSaveTo,
-    save: (fit, replace, owner = target?.id ?? "browser") =>
-      owner === "browser" ? localFits.save(fit) : esiCharacters!.saveFit(owner, fit, replace),
+    save: (fit, replace, owner = target?.id ?? "local") =>
+      owner === "local" ? localFits.save(fit) : esiCharacters!.saveFit(owner, fit, replace),
   };
 }
 

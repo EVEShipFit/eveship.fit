@@ -55,8 +55,8 @@ test("recordStore supports put, get, delete, ordered all, and atomic batch in In
   const factory = new IDBFactory();
   const store = recordStore<string>({ factory, database: "records-test", store: "records" });
   try {
-    await store.put(["browser", 587, "Kiter"], "k");
-    await store.put(["browser", 587, "Brawler"], "b");
+    await store.put(["local", 587, "Kiter"], "k");
+    await store.put(["local", 587, "Brawler"], "b");
     await store.put([1, 2], "c2");
     await store.put([1, 1], "c1");
     await store.put([2, 1], "other");
@@ -67,19 +67,19 @@ test("recordStore supports put, get, delete, ordered all, and atomic batch in In
       { key: [1, 1], value: "c1" },
       { key: [1, 2], value: "c2" },
       { key: [2, 1], value: "other" },
-      { key: ["browser", 587, "Brawler"], value: "b" },
-      { key: ["browser", 587, "Kiter"], value: "k" },
+      { key: ["local", 587, "Brawler"], value: "b" },
+      { key: ["local", 587, "Kiter"], value: "k" },
     ]);
 
     await store.batch([
       { type: "deletePrefix", prefix: [1] },
       { type: "put", key: [1, 3], value: "c3" },
-      { type: "delete", key: ["browser", 587, "Kiter"] },
+      { type: "delete", key: ["local", 587, "Kiter"] },
     ]);
     expect(await store.all()).toEqual([
       { key: [1, 3], value: "c3" },
       { key: [2, 1], value: "other" },
-      { key: ["browser", 587, "Brawler"], value: "b" },
+      { key: ["local", 587, "Brawler"], value: "b" },
     ]);
   } finally {
     await store.close?.();
@@ -119,6 +119,33 @@ test("localFits handles character fit replacement and removal in IndexedDB", asy
   const reopened = open(db);
   await vi.waitFor(() => expect(reopened.list(90000001)).toEqual([brawler]));
   expect(reopened.list()).toEqual([brawler]);
+});
+
+test("localFits migrates legacy IndexedDB 'browser' keys to 'local'", async () => {
+  const db = database();
+  const raw = recordStore<Fit>({ factory: db.factory, database: db.name, store: "fits" });
+  try {
+    await raw.put(["browser", 587, "Brawler"], brawler);
+    await raw.put(["browser", 587, "Kiter"], kiter);
+    await raw.put([90000001, 1], brawler);
+  } finally {
+    await raw.close?.();
+  }
+
+  const fits = open(db);
+  await vi.waitFor(() => expect(fits.list()).toEqual([brawler, kiter]));
+  expect(fits.list(90000001)).toEqual([brawler]);
+
+  const check = recordStore<Fit>({ factory: db.factory, database: db.name, store: "fits" });
+  try {
+    expect(await check.all()).toEqual([
+      { key: [90000001, 1], value: brawler },
+      { key: ["local", 587, "Brawler"], value: brawler },
+      { key: ["local", 587, "Kiter"], value: kiter },
+    ]);
+  } finally {
+    await check.close?.();
+  }
 });
 
 test("localFits works in memory where the browser blocks IndexedDB", async () => {

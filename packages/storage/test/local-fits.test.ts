@@ -188,3 +188,26 @@ test("finds a character's exact fit among those with its hull and name, and remo
   await fits.removeCharacterFit(90000001, 2);
   expect(fits.list(90000001)).toEqual([brawler]);
 });
+
+test("migrates legacy 'browser' keys to 'local' without overwriting newer local fits", async () => {
+  const store = recordStore<Fit>();
+  const newerBrawler = {
+    ...brawler,
+    items: [{ type_id: 2048, slot: { type: "low", index: 0 }, state: "active" }],
+  } as Fit;
+  await store.put(["browser", 587, "Brawler"], brawler);
+  await store.put(["browser", 587, "Kiter"], kiter);
+  await store.put(["local", 587, "Brawler"], newerBrawler);
+  await store.put([90000001, 1], brawler);
+
+  const fits = open({ store });
+  await vi.waitFor(() => expect(fits.list("local")).toEqual([newerBrawler, kiter]));
+  expect(fits.list()).toEqual([newerBrawler, kiter]);
+  expect(fits.list(90000001)).toEqual([brawler]);
+
+  expect(await store.all()).toEqual([
+    { key: [90000001, 1], value: brawler },
+    { key: ["local", 587, "Brawler"], value: newerBrawler },
+    { key: ["local", 587, "Kiter"], value: kiter },
+  ]);
+});
