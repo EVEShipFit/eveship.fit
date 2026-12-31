@@ -17,7 +17,7 @@ interface SaveOptions {
 
 interface Job extends Omit<SaveOptions, "to"> {
   fit: Fit;
-  /** The character to save to; undefined for the browser. */
+  /** The character to save to; undefined for the local store. */
   to: EsiCharacter | undefined;
 }
 
@@ -43,7 +43,7 @@ export function useSaveFit(): Pick<FitSavingValue, "characters" | "target" | "pi
     setAsking(undefined);
     onStart?.(fit);
     if (to === undefined) {
-      void saveTo(fit, false, "browser");
+      void saveTo(fit, false, "local");
       onSaved?.();
       return;
     }
@@ -60,7 +60,7 @@ export function useSaveFit(): Pick<FitSavingValue, "characters" | "target" | "pi
   };
 
   const askReplace = (job: Job) => {
-    const existing = fitsOf(job.to?.id ?? "browser").find(
+    const existing = fitsOf(job.to?.id ?? "local").find(
       (one) => one.ship.type_id === job.fit.ship.type_id && one.name === job.fit.name,
     );
     if (existing === undefined) return finish(job);

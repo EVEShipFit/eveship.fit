@@ -1,10 +1,12 @@
 import type { Fit } from "@eveshipfit/fitting";
 
-import { sameRecordKey } from "./keys.js";
+import { compareRecordKeys, sameRecordKey } from "./keys.js";
 import type { ChangeChannel, RecordEntry, RecordKey, RecordMutation, RecordStore } from "./types.js";
 
-/** Who a fit belongs to: the local store (`"browser"`), or a logged-in character by its ID. */
-export type FitOwner = "browser" | number;
+/** Who a fit belongs to: the local store (`"local"`), or a logged-in character by its ID. */
+export type FitOwner = "local" | number;
+
+const LEGACY_LOCAL_OWNER = "browser";
 
 export interface LocalFitsOptions {
   /** Backing record store (for example from `@eveshipfit/storage/web` or `@eveshipfit/storage/memory`). */
@@ -37,8 +39,8 @@ export class LocalFits {
     void this.#reload();
   }
 
-  /** The fits of `owner`; local fits (`"browser"`) when left out. */
-  list = (owner: FitOwner = "browser"): readonly Fit[] => this.#lists.get(owner) ?? noFits;
+  /** The fits of `owner`; local fits (`"local"`) when left out. */
+  list = (owner: FitOwner = "local"): readonly Fit[] => this.#lists.get(owner) ?? noFits;
 
   /** The fits of every owner; the same map until the fits change. */
   lists = (): ReadonlyMap<FitOwner, readonly Fit[]> => this.#lists;
@@ -50,7 +52,7 @@ export class LocalFits {
 
   /** Saves the fit locally. */
   save(fit: Fit): Promise<void> {
-    const key = browserKey(fit);
+    const key = localKey(fit);
     const index = this.#entries.findIndex((entry) => sameRecordKey(entry.key, key));
     this.#onSave?.();
     return this.#change(
@@ -61,7 +63,7 @@ export class LocalFits {
 
   /** Removes the fit from the local store. */
   remove(fit: Fit): Promise<void> {
-    const key = browserKey(fit);
+    const key = localKey(fit);
     return this.#change(
       this.#entries.filter((entry) => !sameRecordKey(entry.key, key)),
       () => this.#store.delete(key),
@@ -151,8 +153,18 @@ export class LocalFits {
       return;
     }
     if (read !== this.#reads || this.#pendingWrites > 0) return;
-    if (entries.length === 0 && this.#entries.length === 0) return;
-    this.#publish(entries);
+    const { entries: normalized, mutations } = migrateLegacyEntries(entries);
+    if (mutations.length > 0) {
+      try {
+        await this.#store.batch(mutations);
+        this.#channel?.notify();
+      } catch (error) {
+        console.error(error);
+      }
+      if (read !== this.#reads || this.#pendingWrites > 0) return;
+    }
+    if (normalized.length === 0 && this.#entries.length === 0) return;
+    this.#publish(normalized);
   }
 
   #publish(entries: readonly RecordEntry<Fit>[]): void {
@@ -167,10 +179,37 @@ export class LocalFits {
   }
 }
 
-function browserKey(fit: Fit): RecordKey {
-  return ["browser", fit.ship.type_id, fit.name ?? ""];
+function localKey(fit: Fit): RecordKey {
+  return ["local", fit.ship.type_id, fit.name ?? ""];
 }
 
 function ownerOf(key: RecordKey): FitOwner {
   return key[0] as FitOwner;
+}
+
+/** Rewrites legacy `["browser", ...]` keys into `["local", ...]` without overwriting newer `"local"` entries. */
+function migrateLegacyEntries(entries: readonly RecordEntry<Fit>[]): {
+  entries: readonly RecordEntry<Fit>[];
+  mutations: readonly RecordMutation<Fit>[];
+} {
+  const legacy = entries.filter((entry) => entry.key[0] === LEGACY_LOCAL_OWNER);
+  if (legacy.length === 0) return { entries, mutations: [] };
+
+  const kept = entries.filter((entry) => entry.key[0] !== LEGACY_LOCAL_OWNER);
+  const mutations: RecordMutation<Fit>[] = [];
+  const migrated: RecordEntry<Fit>[] = [];
+
+  for (const entry of legacy) {
+    const key: RecordKey = ["local", ...entry.key.slice(1)];
+    if (!kept.some((existing) => sameRecordKey(existing.key, key))) {
+      migrated.push({ key, value: entry.value });
+      mutations.push({ type: "put", key, value: entry.value });
+    }
+    mutations.push({ type: "delete", key: entry.key });
+  }
+
+  return {
+    entries: [...kept, ...migrated].toSorted((a, b) => compareRecordKeys(a.key, b.key)),
+    mutations,
+  };
 }

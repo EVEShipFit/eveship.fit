@@ -11,7 +11,7 @@ import {
 } from "../src/memory/index.js";
 
 test("record key helpers compare, match, and validate keys", () => {
-  expect(isRecordKey(["browser", 587, "Brawler"])).toBe(true);
+  expect(isRecordKey(["local", 587, "Brawler"])).toBe(true);
   expect(isRecordKey([90000001, 1])).toBe(true);
   expect(isRecordKey(["ok", null])).toBe(false);
   expect(isRecordKey("not-an-array")).toBe(false);
@@ -24,10 +24,10 @@ test("record key helpers compare, match, and validate keys", () => {
   expect(hasRecordKeyPrefix([90000001, 1], [90000002])).toBe(false);
   expect(hasRecordKeyPrefix([90000001], [90000001, 1])).toBe(false);
 
-  const sorted = [["browser", 587, "Kiter"], [2, 1], ["browser", 587, "Brawler"], [1, 2], [1, 1], [1]].toSorted(
+  const sorted = [["local", 587, "Kiter"], [2, 1], ["local", 587, "Brawler"], [1, 2], [1, 1], [1]].toSorted(
     compareRecordKeys,
   );
-  expect(sorted).toEqual([[1], [1, 1], [1, 2], [2, 1], ["browser", 587, "Brawler"], ["browser", 587, "Kiter"]]);
+  expect(sorted).toEqual([[1], [1, 1], [1, 2], [2, 1], ["local", 587, "Brawler"], ["local", 587, "Kiter"]]);
 });
 
 test("keyValueStorage gets, sets, and removes string values", () => {
@@ -56,8 +56,8 @@ test("secretStorage gets, sets, and removes secrets asynchronously", async () =>
 
 test("recordStore supports put, get, delete, ordered all, and atomic batch", async () => {
   const store = recordStore<string>();
-  await store.put(["browser", 587, "Kiter"], "k");
-  await store.put(["browser", 587, "Brawler"], "b");
+  await store.put(["local", 587, "Kiter"], "k");
+  await store.put(["local", 587, "Brawler"], "b");
   await store.put([1, 2], "c2");
   await store.put([1, 1], "c1");
   await store.put([2, 1], "other");
@@ -68,19 +68,19 @@ test("recordStore supports put, get, delete, ordered all, and atomic batch", asy
     { key: [1, 1], value: "c1" },
     { key: [1, 2], value: "c2" },
     { key: [2, 1], value: "other" },
-    { key: ["browser", 587, "Brawler"], value: "b" },
-    { key: ["browser", 587, "Kiter"], value: "k" },
+    { key: ["local", 587, "Brawler"], value: "b" },
+    { key: ["local", 587, "Kiter"], value: "k" },
   ]);
 
   await store.batch([
     { type: "deletePrefix", prefix: [1] },
     { type: "put", key: [1, 3], value: "c3" },
-    { type: "delete", key: ["browser", 587, "Kiter"] },
+    { type: "delete", key: ["local", 587, "Kiter"] },
   ]);
   expect(await store.all()).toEqual([
     { key: [1, 3], value: "c3" },
     { key: [2, 1], value: "other" },
-    { key: ["browser", 587, "Brawler"], value: "b" },
+    { key: ["local", 587, "Brawler"], value: "b" },
   ]);
 });
 

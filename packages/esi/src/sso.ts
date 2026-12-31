@@ -64,7 +64,7 @@ export class Sso {
       code_challenge_method: "S256",
       state,
     });
-    return { url: `${baseUrl}/authorize?${query}`, state, verifier };
+    return { url: `${baseUrl}/authorize?${query.toString()}`, state, verifier };
   }
 
   /** Trades the `code` EVE sent the user back with for tokens. */

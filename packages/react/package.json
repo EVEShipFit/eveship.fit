@@ -58,5 +58,13 @@
     "@eveshipfit/hologram": "^1.3772124.0",
     "@eveshipfit/images": "^3.3561556.0",
     "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@eveshipfit/hologram": {
+      "optional": true
+    },
+    "@eveshipfit/images": {
+      "optional": true
+    }
   }
 }

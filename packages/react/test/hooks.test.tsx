@@ -836,7 +836,7 @@ test("saves follow who flies the fit, until a pick", async () => {
   act(() => result.current.characters.select("2"));
   expect(target()).toBeUndefined();
 
-  act(() => result.current.saving.pick("browser"));
+  act(() => result.current.saving.pick("local"));
   expect(target()).toBeUndefined();
 });
 
