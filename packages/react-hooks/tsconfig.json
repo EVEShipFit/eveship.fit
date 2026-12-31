@@ -16,6 +16,9 @@
     },
     {
       "path": "../sde-loader"
+    },
+    {
+      "path": "../skills"
     }
   ]
 }

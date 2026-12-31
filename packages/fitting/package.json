@@ -31,7 +31,8 @@
   },
   "dependencies": {
     "@eveshipfit/esi": "workspace:*",
-    "@eveshipfit/sde-loader": "workspace:*"
+    "@eveshipfit/sde-loader": "workspace:*",
+    "@eveshipfit/skills": "workspace:*"
   },
   "devDependencies": {
     "@eveshipfit/dogma-engine": "catalog:",

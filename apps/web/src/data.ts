@@ -8,8 +8,9 @@ import imagesUrl from "@eveshipfit/images/dist/images.dat?url";
 import { Pricer, esiPrices, zKillboardPrices } from "@eveshipfit/pricing";
 import sdeUrl from "@eveshipfit/sde/dist/sde.dat?url";
 import textsUrl from "@eveshipfit/sde/dist/texts.dat?url";
-import { EsiCharacters, findSkillLink, ImportedCharacters, LocalFits } from "@eveshipfit/react-hooks";
+import { EsiCharacters, ImportedCharacters, LocalFits } from "@eveshipfit/react-hooks";
 import { loadSde, loadTexts, type Sde, type Texts } from "@eveshipfit/sde-loader";
+import { findSkillLink } from "@eveshipfit/skills";
 
 import { keptCharacter } from "./character";
 import { finishLogin, type Login } from "./login";

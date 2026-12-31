@@ -1,6 +1,7 @@
+import { missingSkills } from "@eveshipfit/skills";
 import { beforeAll, expect, test } from "vitest";
 
-import { missingSkills, parseSkillList, typesInUse, type Engine, type Fit } from "../src/index.js";
+import { typesInUse, type Engine, type Fit } from "../src/index.js";
 import { testEngine, typeIdOf } from "./engine.js";
 
 let engine: Engine;
@@ -9,23 +10,6 @@ beforeAll(async () => {
 });
 
 const noSkills = { skills: {} };
-
-test("all skills at V miss nothing", () => {
-  const ships = ["Rifter", "Thanatos", "Avatar"].map((name) => typeIdOf(engine, name));
-  expect(missingSkills(engine.sde, engine.defaultCharacter, ships)).toEqual([]);
-});
-
-test("a ship needs its skills and what those need", () => {
-  const missing = missingSkills(engine.sde, noSkills, [typeIdOf(engine, "Rifter")]);
-  expect(missing[0]).toEqual({ type_id: typeIdOf(engine, "Minmatar Frigate"), required: 1, level: 0 });
-  expect(missing).toContainEqual({ type_id: typeIdOf(engine, "Spaceship Command"), required: 1, level: 0 });
-});
-
-test("a skill trained high enough is not missing", () => {
-  const minmatarFrigate = typeIdOf(engine, "Minmatar Frigate");
-  const trained = missingSkills(engine.sde, { skills: new Map([[minmatarFrigate, 1]]) }, [typeIdOf(engine, "Rifter")]);
-  expect(trained.map((skill) => skill.type_id)).not.toContain(minmatarFrigate);
-});
 
 test("it finds what the engine finds", () => {
   const fit: Fit = {
@@ -63,26 +47,4 @@ test("the cargo needs no skills", () => {
     items: [{ type_id: emp, slot: { type: "cargo" }, quantity: 100, state: "offline" }],
   };
   expect(typesInUse(fit)).toEqual([rifter]);
-});
-
-test("a skill list reads a skill and its level from each line", () => {
-  const gunnery = typeIdOf(engine, "Gunnery");
-  const drones = typeIdOf(engine, "Drones");
-  const navigation = typeIdOf(engine, "Navigation");
-  const command = typeIdOf(engine, "Spaceship Command");
-  const list = parseSkillList(
-    engine.sde,
-    ["Gunnery 5", "drones: IV", "Navigation\tLevel 3", "Spaceship Command V (in training)"].join("\n"),
-  );
-  expect(list).toEqual({ skills: { [gunnery]: 5, [drones]: 4, [navigation]: 3, [command]: 5 }, unknown: [] });
-});
-
-test("a skill list skips headings and keeps the lines it cannot read", () => {
-  const list = parseSkillList(engine.sde, "Gunnery\n  Gunnery 2\r\n\nNot A Skill 4\nRifter 5\n");
-  expect(list).toEqual({ skills: { [typeIdOf(engine, "Gunnery")]: 2 }, unknown: ["Not A Skill 4", "Rifter 5"] });
-});
-
-test("a skill list reads unpublished skills, like Polaris", () => {
-  const list = parseSkillList(engine.sde, "Polaris 5");
-  expect(list).toEqual({ skills: { [typeIdOf(engine, "Polaris")]: 5 }, unknown: [] });
 });

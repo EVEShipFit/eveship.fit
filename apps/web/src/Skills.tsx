@@ -1,11 +1,11 @@
 import {
-  findSkillLink,
   useCharacters,
   type CharacterChoice,
   type EsiCharacter,
   type EsiCharacters,
   type ImportedCharacter,
 } from "@eveshipfit/react-hooks";
+import { findSkillLink } from "@eveshipfit/skills";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { ago } from "./ago";

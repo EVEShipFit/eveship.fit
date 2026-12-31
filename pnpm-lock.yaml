@@ -254,6 +254,9 @@ importers:
       '@eveshipfit/sde-loader':
         specifier: workspace:*
         version: link:../../packages/sde-loader
+      '@eveshipfit/skills':
+        specifier: workspace:*
+        version: link:../../packages/skills
       '@eveshipfit/ui-ingame':
         specifier: workspace:*
         version: link:../../packages/ui-ingame
@@ -312,6 +315,9 @@ importers:
       '@eveshipfit/sde-loader':
         specifier: workspace:*
         version: link:../sde-loader
+      '@eveshipfit/skills':
+        specifier: workspace:*
+        version: link:../skills
     devDependencies:
       '@eveshipfit/dogma-engine':
         specifier: 'catalog:'
@@ -353,6 +359,9 @@ importers:
       '@eveshipfit/sde-loader':
         specifier: workspace:*
         version: link:../sde-loader
+      '@eveshipfit/skills':
+        specifier: workspace:*
+        version: link:../skills
     devDependencies:
       '@babel/core':
         specifier: 'catalog:'
@@ -414,6 +423,25 @@ importers:
       flatbuffers:
         specifier: 'catalog:'
         version: 25.9.23
+    devDependencies:
+      '@eveshipfit/sde':
+        specifier: 'catalog:'
+        version: 16.3857798.4
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.8(@tsdown/css@0.23.8)(oxc-resolver@11.21.2)(typescript@7.0.2)
+
+  packages/skills:
+    dependencies:
+      '@eveshipfit/esi':
+        specifier: workspace:*
+        version: link:../esi
+      '@eveshipfit/sde-loader':
+        specifier: workspace:*
+        version: link:../sde-loader
     devDependencies:
       '@eveshipfit/sde':
         specifier: 'catalog:'
