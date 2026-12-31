@@ -22,3 +22,7 @@ export {
   type RollKind,
 } from "./mutation.js";
 export { firstFreeIndex, placementOf, type Placement } from "./placement.js";
+export { sensorAttributes, strongestSensor, type SensorRace } from "./sensors.js";
+export { movesTo, slotTakes, type RackSlot } from "./slots.js";
+export { nextState, switchedRacks } from "./states.js";
+export { countViolations, violationKind, type ViolationKind } from "./violations.js";

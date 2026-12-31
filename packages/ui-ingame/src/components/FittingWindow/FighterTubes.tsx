@@ -1,4 +1,4 @@
-import { baseValue, squadronSize, tubeTakes, type FighterKind } from "@eveshipfit/fitting";
+import { baseValue, movesTo, squadronSize, tubeTakes, type FighterKind } from "@eveshipfit/fitting";
 import {
   useBrowse,
   useCanFit,
@@ -93,11 +93,8 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
       ? dropped
       : undefined;
   const slot = { type: "fighter_tube", index } as const;
-  const moved = dragging?.type === "item" ? fit.items[dragging.ref] : undefined;
   const movedRef =
-    available && dragging?.type === "item" && moved?.slot.type === "fighter_tube" && moved.slot.index !== index
-      ? dragging.ref
-      : undefined;
+    available && dragging?.type === "item" && movesTo(fit, dragging.ref, slot) ? dragging.ref : undefined;
   const target = `fighter-tube-${index}`;
   const role = type && baseValue(sde, type, "fighterSquadronRole");
 

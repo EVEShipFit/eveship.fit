@@ -1,4 +1,12 @@
-import { goesInBay, type BaySlotType, type FitStore, type Slot } from "@eveshipfit/fitting";
+import {
+  countViolations,
+  goesInBay,
+  violationKind,
+  type BaySlotType,
+  type FitStore,
+  type Slot,
+  type ViolationKind,
+} from "@eveshipfit/fitting";
 import {
   useAttribute,
   useBayUsage,
@@ -49,14 +57,7 @@ import { BayContents, type Bay as BayName } from "./BayContents";
 import { keepsBaysOpen } from "./bayPanel";
 import styles from "./FittingWindow.module.css";
 import { ManageFightersContext } from "./manageFighters";
-import {
-  countViolations,
-  missingSkills,
-  violationKind,
-  violationText,
-  type Names,
-  type ViolationKind,
-} from "./violations";
+import { missingSkills, violationText, type Names } from "./violations";
 
 const oneDecimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
