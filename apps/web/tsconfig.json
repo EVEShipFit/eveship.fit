@@ -18,6 +18,9 @@
       "path": "../../packages/fitting"
     },
     {
+      "path": "../../packages/pricing"
+    },
+    {
       "path": "../../packages/react-hooks"
     },
     {
@@ -25,9 +28,6 @@
     },
     {
       "path": "../../packages/ui-ingame"
-    },
-    {
-      "path": "../../packages/zkillboard"
     }
   ]
 }

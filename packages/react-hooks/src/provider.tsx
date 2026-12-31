@@ -1,6 +1,6 @@
 import type { Engine, FitStore, Preview } from "@eveshipfit/fitting";
-import type { ZKillboard } from "@eveshipfit/zkillboard";
-import { useRef, useState, type ReactNode } from "react";
+import { Pricer, esiPrices } from "@eveshipfit/pricing";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   BrowseContext,
@@ -17,7 +17,7 @@ import {
   LocalFitsContext,
   MutateContext,
   PreviewContext,
-  ZKillboardContext,
+  PricerContext,
   type BrowseRequest,
   type ShownInfo,
   type ShownMutation,
@@ -50,8 +50,8 @@ export interface EveShipFitProviderProps {
   beforeLogin?: () => void;
   /** Where the damage profiles people made live; `localStorage` when left out. */
   damageProfiles?: DamageProfiles;
-  /** Prices what ESI has none for. */
-  zkillboard?: ZKillboard;
+  /** Prices types in ISK; defaults to ESI's market prices when `engine.esi` is set. */
+  pricer?: Pricer;
   children?: ReactNode;
 }
 
@@ -64,12 +64,16 @@ export function EveShipFitProvider({
   character: firstCharacter,
   beforeLogin,
   damageProfiles,
-  zkillboard,
+  pricer,
   children,
 }: EveShipFitProviderProps) {
   const [ownFit] = useState(() => fit ?? engine.createFit({ ship: RIFTER }));
   const [ownLocalFits] = useState(() => localFits ?? new LocalFits());
   const [ownDamageProfiles] = useState(() => damageProfiles ?? new DamageProfiles());
+  const ownPricer = useMemo(
+    () => (pricer === undefined && engine.esi !== undefined ? new Pricer([esiPrices(engine.esi)]) : undefined),
+    [pricer, engine.esi],
+  );
   const [preview, setPreview] = useState<Preview>();
   const previewTarget = useRef<string>(undefined);
   const previewState: PreviewState = {
@@ -112,7 +116,7 @@ export function EveShipFitProvider({
                           <MutateContext value={{ shown: mutating, setShown: setMutating }}>
                             <DamageProfilesContext value={damageProfiles ?? ownDamageProfiles}>
                               <DamageProfileContext value={{ current: damageProfile, setCurrent: setDamageProfile }}>
-                                <ZKillboardContext value={zkillboard}>{children}</ZKillboardContext>
+                                <PricerContext value={pricer ?? ownPricer}>{children}</PricerContext>
                               </DamageProfileContext>
                             </DamageProfilesContext>
                           </MutateContext>

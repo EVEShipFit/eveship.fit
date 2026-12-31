@@ -4,7 +4,7 @@ import { Engine, mutaplasmidsOf, rollMutation, type FitStore } from "@eveshipfit
 import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
 import type { MarketGroupNode, ModuleGroupNode, SdeType } from "@eveshipfit/sde-loader";
-import { ZKillboard } from "@eveshipfit/zkillboard";
+import { Pricer, esiPrices, zKillboardPrices, type ZKillboardPriceSource } from "@eveshipfit/pricing";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import type { ReactNode } from "react";
@@ -1266,12 +1266,12 @@ test("the fit price falls back to ESI's adjusted price, then zKillboard's", asyn
       [DAMAGE_CONTROL_II, { type_id: DAMAGE_CONTROL_II, adjusted_price: 0 }],
     ]),
   );
-  const zkillboard = new ZKillboard();
+  const zkillboard = zKillboardPrices();
   const zkillboardPrice = vi.spyOn(zkillboard, "price").mockResolvedValue(500_000);
-  const priced = new Engine(engine.sde, esi);
+  const pricer = new Pricer([esiPrices(esi), zkillboard]);
   const { result } = renderHook(() => useFitPrice(), {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <EveShipFitProvider engine={priced} fit={withDamageControl()} zkillboard={zkillboard}>
+      <EveShipFitProvider engine={engine} fit={withDamageControl()} pricer={pricer}>
         {children}
       </EveShipFitProvider>
     ),
@@ -1281,15 +1281,15 @@ test("the fit price falls back to ESI's adjusted price, then zKillboard's", asyn
   expect(zkillboardPrice.mock.calls).toEqual([[DAMAGE_CONTROL_II]]);
 });
 
-function renderPriced(zkillboard: ZKillboard, esiPrices: [number, number][], fit?: FitStore) {
+function renderPriced(zkillboard: ZKillboardPriceSource, esiPricesList: [number, number][], fit?: FitStore) {
   const esi = new Esi({ userAgent: "test" });
   vi.spyOn(esi, "marketPrices").mockResolvedValue(
-    new Map(esiPrices.map(([type_id, average_price]) => [type_id, { type_id, average_price }])),
+    new Map(esiPricesList.map(([type_id, average_price]) => [type_id, { type_id, average_price }])),
   );
-  const priced = new Engine(engine.sde, esi);
+  const pricer = new Pricer([esiPrices(esi), zkillboard]);
   return renderHook(() => ({ price: useFitPrice(), preview: usePreview() }), {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <EveShipFitProvider engine={priced} fit={fit} zkillboard={zkillboard}>
+      <EveShipFitProvider engine={engine} fit={fit} pricer={pricer}>
         {children}
       </EveShipFitProvider>
     ),
@@ -1298,7 +1298,7 @@ function renderPriced(zkillboard: ZKillboard, esiPrices: [number, number][], fit
 
 test("a zKillboard failure is asked once, and prices as nothing", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const zkillboard = new ZKillboard();
+  const zkillboard = zKillboardPrices();
   const zkillboardPrice = vi.spyOn(zkillboard, "price").mockRejectedValue(new Error("down"));
   const { result } = renderPriced(zkillboard, [[RIFTER, 300_000]], withDamageControl());
 
@@ -1309,7 +1309,7 @@ test("a zKillboard failure is asked once, and prices as nothing", async () => {
 
 test("a zKillboard failure is asked again when the fit changes", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const zkillboard = new ZKillboard();
+  const zkillboard = zKillboardPrices();
   const zkillboardPrice = vi.spyOn(zkillboard, "price").mockRejectedValue(new Error("down"));
   const fit = withDamageControl();
   const { result } = renderPriced(zkillboard, [[RIFTER, 300_000]], fit);
@@ -1323,7 +1323,7 @@ test("a zKillboard failure is asked again when the fit changes", async () => {
 });
 
 test("a preview asks zKillboard, and is neither better nor worse until it answers", async () => {
-  const zkillboard = new ZKillboard();
+  const zkillboard = zKillboardPrices();
   const zkillboardPrice = vi.spyOn(zkillboard, "price").mockResolvedValue(600_000);
   const { result } = renderPriced(
     zkillboard,
@@ -1348,7 +1348,7 @@ test("a preview asks zKillboard, and is neither better nor worse until it answer
   expect(zkillboardPrice.mock.calls).toEqual([[damageControlI]]);
 });
 
-test("without ESI, the fit has no price", () => {
+test("without ESI or a pricer, the fit has no price", () => {
   const { result } = render(() => useFitPrice());
 
   expect(result.current.value).toBeUndefined();
@@ -1362,13 +1362,13 @@ test("a type's price is ESI's average, else its adjusted price, else zKillboard'
       [DAMAGE_CONTROL_II, { type_id: DAMAGE_CONTROL_II, adjusted_price: 500_000 }],
     ]),
   );
-  const zkillboard = new ZKillboard();
+  const zkillboard = zKillboardPrices();
   const zkillboardPrice = vi.spyOn(zkillboard, "price").mockResolvedValue(700_000);
-  const priced = new Engine(engine.sde, esi);
+  const pricer = new Pricer([esiPrices(esi), zkillboard]);
   const { result, rerender } = renderHook(({ typeId }) => useTypePrice(typeId), {
     initialProps: { typeId: RIFTER },
     wrapper: ({ children }: { children: ReactNode }) => (
-      <EveShipFitProvider engine={priced} zkillboard={zkillboard}>
+      <EveShipFitProvider engine={engine} pricer={pricer}>
         {children}
       </EveShipFitProvider>
     ),
@@ -1386,7 +1386,7 @@ test("a type's price is ESI's average, else its adjusted price, else zKillboard'
   expect(zkillboardPrice.mock.calls).toEqual([[1]]);
 });
 
-test("without ESI, a type has no price", () => {
+test("without ESI or a pricer, a type has no price", () => {
   const { result } = render(() => useTypePrice(RIFTER));
 
   expect(result.current).toBeUndefined();

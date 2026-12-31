@@ -1,15 +1,14 @@
-import type { Esi, MarketPrice } from "@eveshipfit/esi";
 import { fitPriceItems, type Fit, type FitPriceItem } from "@eveshipfit/fitting";
+import type { Pricer, PriceSnapshot } from "@eveshipfit/pricing";
 import type { Sde } from "@eveshipfit/sde-loader";
-import type { ZKillboard } from "@eveshipfit/zkillboard";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useSyncExternalStore } from "react";
 
-import { ZKillboardContext } from "../context.js";
+import { PricerContext } from "../context.js";
 import { useShownSnapshot, useSnapshot } from "./fit.js";
 import { useEngine } from "./sde.js";
 
 export interface FitPriceValue {
-  /** In ISK; undefined without the engine's `esi`, or until its prices are in. */
+  /** In ISK; undefined without a pricer, or until its bulk prices are in. */
   readonly value: number | undefined;
   /** How a preview would change the price, if it would; cheaper is better. */
   readonly change: "better" | "worse" | undefined;
@@ -17,35 +16,23 @@ export interface FitPriceValue {
   readonly items: readonly FitPriceItem[] | undefined;
 }
 
-type ZKillboardPrices = ReadonlyMap<number, number | undefined>;
-
-/** The shown fit's estimated price: ESI's average price, else its adjusted price, else zKillboard's. */
+/** The shown fit's estimated price, from the provider's `pricer`. */
 export function useFitPrice(): FitPriceValue {
   const engine = useEngine();
   const shown = useShownSnapshot();
   const current = useSnapshot();
-  const prices = useMarketPrices(engine.esi);
-  const zkillboard = useContext(ZKillboardContext);
-  const [asked, setAsked] = useState<{ zkillboard: ZKillboard; prices: ZKillboardPrices }>();
-  const zkillboardPrices = asked !== undefined && asked.zkillboard === zkillboard ? asked.prices : noPrices;
+  const pricer = useContext(PricerContext);
+  const snapshot = usePriceSnapshot(pricer);
+  const ready = snapshot?.ready ?? false;
 
-  const priced = prices && priceFits(engine.sde, shown.fit, current.fit, prices, zkillboardPrices);
-  const unpriced = priced?.unpriced.join(",") ?? "";
+  const priced = ready && snapshot !== undefined ? priceFits(engine.sde, shown.fit, current.fit, snapshot) : undefined;
+  const unsettled = priced?.unsettled.join(",") ?? "";
 
   useEffect(() => {
-    if (zkillboard === undefined || unpriced === "") return;
-    const found = (typeId: number, price: number | undefined) =>
-      setAsked((known) => {
-        const kept = known?.zkillboard === zkillboard ? known.prices : noPrices;
-        return { zkillboard, prices: new Map(kept).set(typeId, price) };
-      });
-    for (const typeId of unpriced.split(",").map(Number)) {
-      zkillboard.price(typeId).then(
-        (price) => found(typeId, price),
-        (error: unknown) => console.error(error),
-      );
-    }
-  }, [zkillboard, unpriced]);
+    if (pricer === undefined) return;
+    if (!ready) pricer.request();
+    else if (unsettled !== "") pricer.request(unsettled.split(",").map(Number));
+  }, [pricer, ready, unsettled]);
 
   if (priced === undefined) return { value: undefined, change: undefined, items: undefined };
   const { value, before, guessed, items } = priced;
@@ -53,83 +40,49 @@ export function useFitPrice(): FitPriceValue {
   return { value, change: value < before ? "better" : "worse", items };
 }
 
-const noPrices: ZKillboardPrices = new Map();
-
 /** A type's estimated price in ISK, priced like the fit; undefined until known. */
 export function useTypePrice(typeId: number): number | undefined {
-  const engine = useEngine();
-  const prices = useMarketPrices(engine.esi);
-  const zkillboard = useContext(ZKillboardContext);
-  const [asked, setAsked] = useState<{ zkillboard: ZKillboard; typeId: number; price: number | undefined }>();
-
-  const esi = esiPrice(prices?.get(typeId));
-  const ask = prices !== undefined && esi === undefined ? zkillboard : undefined;
+  const pricer = useContext(PricerContext);
+  const snapshot = usePriceSnapshot(pricer);
+  const ready = snapshot?.ready ?? false;
+  const settled = snapshot?.has(typeId) ?? false;
 
   useEffect(() => {
-    if (ask === undefined) return;
-    let active = true;
-    ask.price(typeId).then(
-      (price) => {
-        if (active) setAsked({ zkillboard: ask, typeId, price });
-      },
-      (error: unknown) => console.error(error),
-    );
-    return () => {
-      active = false;
-    };
-  }, [ask, typeId]);
+    if (pricer === undefined) return;
+    if (!ready) pricer.request();
+    else if (!settled) pricer.request([typeId]);
+  }, [pricer, ready, settled, typeId]);
 
-  if (esi !== undefined) return esi;
-  return asked?.zkillboard === ask && asked?.typeId === typeId ? asked.price : undefined;
+  return snapshot?.price(typeId);
 }
 
-/** Prices both fits; `unpriced` is what they have that only zKillboard could price. */
-function priceFits(
-  sde: Sde,
-  shown: Fit,
-  current: Fit,
-  prices: ReadonlyMap<number, MarketPrice>,
-  zkillboardPrices: ZKillboardPrices,
-) {
-  const unpriced = new Set<number>();
+/** Prices both fits; `unsettled` is what they have that the pricer has not answered for yet. */
+function priceFits(sde: Sde, shown: Fit, current: Fit, snapshot: PriceSnapshot) {
+  const unsettled = new Set<number>();
   const priceOf = (typeId: number) => {
-    const price = esiPrice(prices.get(typeId)) ?? zkillboardPrices.get(typeId);
-    if (price === undefined && !zkillboardPrices.has(typeId)) unpriced.add(typeId);
-    return price;
+    if (!snapshot.has(typeId)) unsettled.add(typeId);
+    return snapshot.price(typeId);
   };
   const currentItems = fitPriceItems(sde, current, priceOf);
-  const known = unpriced.size;
+  const known = unsettled.size;
   const items = shown === current ? currentItems : fitPriceItems(sde, shown, priceOf);
-  const guessed = unpriced.size > known;
+  const guessed = unsettled.size > known;
   const value = totalPrice(items);
   const before = totalPrice(currentItems);
-  return { value, before, guessed, items, unpriced: [...unpriced].toSorted((a, b) => a - b) };
+  return { value, before, guessed, items, unsettled: [...unsettled].toSorted((a, b) => a - b) };
 }
 
 function totalPrice(items: readonly FitPriceItem[]): number {
   return items.reduce((total, item) => total + (item.price ?? 0) * item.quantity, 0);
 }
 
-function esiPrice(market: MarketPrice | undefined): number | undefined {
-  return market?.average_price || market?.adjusted_price || undefined;
+function usePriceSnapshot(pricer: Pricer | undefined): PriceSnapshot | undefined {
+  return useSyncExternalStore(
+    pricer?.subscribe ?? noSubscribe,
+    pricer?.getSnapshot ?? noSnapshot,
+    pricer?.getSnapshot ?? noSnapshot,
+  );
 }
 
-function useMarketPrices(esi: Esi | undefined): ReadonlyMap<number, MarketPrice> | undefined {
-  const [loaded, setLoaded] = useState<{ esi: Esi; prices: ReadonlyMap<number, MarketPrice> }>();
-
-  useEffect(() => {
-    if (esi === undefined) return;
-    let active = true;
-    esi.marketPrices().then(
-      (prices) => {
-        if (active) setLoaded({ esi, prices });
-      },
-      (error: unknown) => console.error(error),
-    );
-    return () => {
-      active = false;
-    };
-  }, [esi]);
-
-  return loaded !== undefined && loaded.esi === esi ? loaded.prices : undefined;
-}
+const noSubscribe = () => () => {};
+const noSnapshot = () => undefined;

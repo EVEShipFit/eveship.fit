@@ -9,7 +9,6 @@ import {
 } from "@eveshipfit/react-hooks";
 import type { Images } from "@eveshipfit/images";
 import { Dialog, FittingWindow, FittingWindowLoading, ItemBrowser, ShipStatistics } from "@eveshipfit/ui-ingame";
-import { ZKillboard } from "@eveshipfit/zkillboard";
 import { Activity, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -21,7 +20,6 @@ import { Guide } from "./Guide";
 import { ScaleGrip } from "./ScaleGrip";
 import { Skills } from "./Skills";
 
-const zkillboard = new ZKillboard();
 /** Apart from the user's own, and not kept. */
 const tourProfiles = new DamageProfiles({ storage: { getItem: () => null, setItem: () => {} } });
 
@@ -57,7 +55,7 @@ export function Fitting({ data, layout, skills, guide, onScale }: FittingProps) 
       beforeLogin={() => {
         if (data.fit.hasFit) keepFit(data.fit.getSnapshot().fit);
       }}
-      zkillboard={zkillboard}
+      pricer={data.pricer}
     >
       <ImagesProvider images={data.images}>
         <HologramProvider hologram={data.hologram}>
@@ -82,7 +80,7 @@ export function Fitting({ data, layout, skills, guide, onScale }: FittingProps) 
                 engine={data.engine}
                 fit={tourFit}
                 localFits={data.localFits}
-                zkillboard={zkillboard}
+                pricer={data.pricer}
                 damageProfiles={tourProfiles}
               >
                 <Windows layout={layout} onScale={onScale} />

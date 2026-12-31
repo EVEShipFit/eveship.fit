@@ -32,8 +32,8 @@
   "dependencies": {
     "@eveshipfit/esi": "workspace:*",
     "@eveshipfit/fitting": "workspace:*",
-    "@eveshipfit/sde-loader": "workspace:*",
-    "@eveshipfit/zkillboard": "workspace:*"
+    "@eveshipfit/pricing": "workspace:*",
+    "@eveshipfit/sde-loader": "workspace:*"
   },
   "devDependencies": {
     "@babel/core": "catalog:",

@@ -5,7 +5,7 @@
 [![npm ui-ingame](https://img.shields.io/npm/v/%40eveshipfit%2Fui-ingame.svg?label=%40eveshipfit%2Fui-ingame)](https://www.npmjs.com/package/@eveshipfit/ui-ingame)
 [![npm sde-loader](https://img.shields.io/npm/v/%40eveshipfit%2Fsde-loader.svg?label=%40eveshipfit%2Fsde-loader)](https://www.npmjs.com/package/@eveshipfit/sde-loader)
 [![npm esi](https://img.shields.io/npm/v/%40eveshipfit%2Fesi.svg?label=%40eveshipfit%2Fesi)](https://www.npmjs.com/package/@eveshipfit/esi)
-[![npm zkillboard](https://img.shields.io/npm/v/%40eveshipfit%2Fzkillboard.svg?label=%40eveshipfit%2Fzkillboard)](https://www.npmjs.com/package/@eveshipfit/zkillboard)
+[![npm pricing](https://img.shields.io/npm/v/%40eveshipfit%2Fpricing.svg?label=%40eveshipfit%2Fpricing)](https://www.npmjs.com/package/@eveshipfit/pricing)
 [![CI](https://github.com/EVEShipFit/eveship.fit/actions/workflows/ci.yml/badge.svg)](https://github.com/EVEShipFit/eveship.fit/actions/workflows/ci.yml)
 
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/S5V5BkvNf7)
@@ -32,7 +32,7 @@ them on your own site too.
 | [`@eveshipfit/ui-ingame`](packages/ui-ingame)     | React components that look like the in-game fitting UI. |
 | [`@eveshipfit/sde-loader`](packages/sde-loader)   | Typed lookups into EVE's static data (the SDE).         |
 | [`@eveshipfit/esi`](packages/esi)                 | A small client for ESI, EVE Online's API.               |
-| [`@eveshipfit/zkillboard`](packages/zkillboard)   | A small client for zKillboard's API.                    |
+| [`@eveshipfit/pricing`](packages/pricing)         | Prices for EVE Online types in ISK.                     |
 
 Each package has its own README with install and usage examples.
 

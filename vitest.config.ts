@@ -12,10 +12,10 @@ export default defineConfig({
     projects: [
       nodePackage("esi"),
       nodePackage("sde-loader"),
+      nodePackage("pricing"),
       nodePackage("fitting"),
       nodePackage("react-hooks"),
       nodePackage("ui-ingame"),
-      nodePackage("zkillboard"),
       {
         plugins: [storybookTest({ configDir: "apps/storybook/.storybook" })],
         test: {
