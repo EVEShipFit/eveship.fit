@@ -12,10 +12,10 @@
       "path": "../fitting"
     },
     {
-      "path": "../sde-loader"
+      "path": "../pricing"
     },
     {
-      "path": "../zkillboard"
+      "path": "../sde-loader"
     }
   ]
 }

@@ -15,11 +15,11 @@
     "@eveshipfit/fitting": "workspace:*",
     "@eveshipfit/hologram": "catalog:",
     "@eveshipfit/images": "catalog:",
+    "@eveshipfit/pricing": "workspace:*",
     "@eveshipfit/react-hooks": "workspace:*",
     "@eveshipfit/sde": "catalog:",
     "@eveshipfit/sde-loader": "workspace:*",
     "@eveshipfit/ui-ingame": "workspace:*",
-    "@eveshipfit/zkillboard": "workspace:*",
     "@fontsource-variable/noto-sans": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

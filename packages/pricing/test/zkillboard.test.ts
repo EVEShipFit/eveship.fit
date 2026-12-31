@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 
-import { ZKillboard } from "../src/index.js";
+import { ZKillboardPriceSource, zKillboardPrices } from "../src/index.js";
 
 let fetch: Mock<typeof globalThis.fetch>;
 
@@ -17,7 +17,7 @@ afterEach(() => {
 test("a price is zKillboard's current price", async () => {
   fetch.mockResolvedValue(Response.json({ "2026-09-01": 144_800_000, currentPrice: "136063333.33", typeID: 41511 }));
 
-  await expect(new ZKillboard().price(41511)).resolves.toBe(136_063_333.33);
+  await expect(zKillboardPrices().price(41511)).resolves.toBe(136_063_333.33);
   expect(fetch).toHaveBeenCalledWith("https://zkillboard.com/api/prices/41511/", expect.anything());
   expect(fetch.mock.calls[0]?.[1]).not.toHaveProperty("headers");
 });
@@ -25,12 +25,12 @@ test("a price is zKillboard's current price", async () => {
 test("a price zKillboard does not know is undefined", async () => {
   fetch.mockResolvedValue(Response.json({ currentPrice: 0.01 }));
 
-  await expect(new ZKillboard().price(123)).resolves.toBeUndefined();
+  await expect(new ZKillboardPriceSource().price(123)).resolves.toBeUndefined();
 });
 
 test("a type is asked for once", async () => {
   fetch.mockImplementation(async () => Response.json({ currentPrice: 1_000 }));
-  const zkillboard = new ZKillboard();
+  const zkillboard = zKillboardPrices();
 
   await Promise.all([zkillboard.price(123), zkillboard.price(123)]);
   await zkillboard.price(123);
@@ -41,7 +41,7 @@ test("a type is asked for once", async () => {
 test("requests go one at a time, a second apart", async () => {
   vi.useFakeTimers();
   fetch.mockImplementation(async () => Response.json({ currentPrice: 1_000 }));
-  const zkillboard = new ZKillboard();
+  const zkillboard = zKillboardPrices();
 
   const prices = [zkillboard.price(1), zkillboard.price(2), zkillboard.price(3)];
   await vi.advanceTimersByTimeAsync(0);
@@ -62,7 +62,7 @@ test("a failed request rejects, and the next still waits its turn", async () => 
   vi.useFakeTimers();
   fetch.mockResolvedValueOnce(new Response(null, { status: 500 }));
   fetch.mockImplementation(async () => Response.json({ currentPrice: 1_000 }));
-  const zkillboard = new ZKillboard();
+  const zkillboard = zKillboardPrices();
 
   const failed = zkillboard.price(1).catch((caught: unknown) => caught);
   const next = zkillboard.price(2);
@@ -78,7 +78,7 @@ test("a failed price is asked for again", async () => {
   vi.useFakeTimers();
   fetch.mockResolvedValueOnce(new Response(null, { status: 500 }));
   fetch.mockImplementation(async () => Response.json({ currentPrice: 1_000 }));
-  const zkillboard = new ZKillboard();
+  const zkillboard = zKillboardPrices();
 
   const failed = zkillboard.price(1).catch(() => undefined);
   await vi.advanceTimersByTimeAsync(0);

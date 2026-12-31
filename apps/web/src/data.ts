@@ -5,6 +5,7 @@ import { loadHologram, type Hologram } from "@eveshipfit/hologram";
 import hologramUrl from "@eveshipfit/hologram/dist/hologram.dat?url";
 import { loadImages, type Images } from "@eveshipfit/images";
 import imagesUrl from "@eveshipfit/images/dist/images.dat?url";
+import { Pricer, esiPrices, zKillboardPrices } from "@eveshipfit/pricing";
 import sdeUrl from "@eveshipfit/sde/dist/sde.dat?url";
 import textsUrl from "@eveshipfit/sde/dist/texts.dat?url";
 import { EsiCharacters, findSkillLink, ImportedCharacters, LocalFits } from "@eveshipfit/react-hooks";
@@ -27,6 +28,7 @@ export interface Data {
   /** Undefined when it could not load; the wheel shows EVE's render of the ship then. */
   hologram?: Hologram;
   texts: Texts;
+  pricer: Pricer;
   fit: FitStore;
   localFits: LocalFits;
   characters?: EsiCharacters;
@@ -60,6 +62,7 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
     });
     const [sde, engine, images, hologram, texts] = await files;
     forgetReload();
+    const pricer = createPricer(esi);
     const [linked, loggedIn] = await Promise.all([loadLinkedFit(engine), login]);
     const fit = linked.fit ?? keptFit(engine, loggedIn.fit) ?? engine.createFit();
     keepInUrl(engine, fit, linked.error !== undefined);
@@ -70,6 +73,7 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
       images,
       hologram,
       texts,
+      pricer,
       fit,
       localFits,
       characters,
@@ -112,6 +116,10 @@ export function createEsi(): Esi {
   return new Esi({
     userAgent: `EVEShip.fit/${import.meta.env.EVESHIPFIT_VERSION} (info@eveship.fit; +https://eveship.fit)`,
   });
+}
+
+export function createPricer(esi: Esi): Pricer {
+  return new Pricer([esiPrices(esi), zKillboardPrices()]);
 }
 
 export type Game = ReturnType<typeof loadGame>;

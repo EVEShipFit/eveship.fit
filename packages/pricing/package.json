@@ -1,13 +1,13 @@
 {
-  "name": "@eveshipfit/zkillboard",
-  "version": "1.0.1",
-  "description": "A small client for zKillboard",
+  "name": "@eveshipfit/pricing",
+  "version": "0.0.0",
+  "description": "Pluggable EVE Online ISK price sources and caching pricer",
   "license": "MIT",
   "author": "EVEShipFit Team <info@eveship.fit>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/EVEShipFit/eveship.fit.git",
-    "directory": "packages/zkillboard"
+    "directory": "packages/pricing"
   },
   "files": [
     "dist"
@@ -28,6 +28,9 @@
   },
   "scripts": {
     "build": "tsdown"
+  },
+  "dependencies": {
+    "@eveshipfit/esi": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
