@@ -8,9 +8,9 @@ import {
   UnknownSkillError,
 } from "../src/skill-snapshot.js";
 import { skillListOf } from "../src/skill-links.js";
-import { testEngine } from "./files.js";
+import { testSde } from "./files.js";
 
-const { sde } = await testEngine();
+const sde = await testSde();
 const SKILLS = skillListOf(sde);
 const GUNNERY = 3300;
 const PLANETOLOGY = 2406;

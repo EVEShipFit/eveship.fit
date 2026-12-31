@@ -4,6 +4,7 @@
     { "path": "./packages/esi" },
     { "path": "./packages/sde-loader" },
     { "path": "./packages/pricing" },
+    { "path": "./packages/skills" },
     { "path": "./packages/fitting" },
     { "path": "./packages/react-hooks" },
     { "path": "./packages/ui-ingame" },

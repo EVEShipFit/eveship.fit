@@ -33,7 +33,8 @@
     "@eveshipfit/esi": "workspace:*",
     "@eveshipfit/fitting": "workspace:*",
     "@eveshipfit/pricing": "workspace:*",
-    "@eveshipfit/sde-loader": "workspace:*"
+    "@eveshipfit/sde-loader": "workspace:*",
+    "@eveshipfit/skills": "workspace:*"
   },
   "devDependencies": {
     "@babel/core": "catalog:",

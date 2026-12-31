@@ -13,6 +13,7 @@ export default defineConfig({
       nodePackage("esi"),
       nodePackage("sde-loader"),
       nodePackage("pricing"),
+      nodePackage("skills"),
       nodePackage("fitting"),
       nodePackage("react-hooks"),
       nodePackage("ui-ingame"),

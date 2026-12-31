@@ -6,9 +6,9 @@ import { beforeEach, expect, test, vi, type Mock } from "vitest";
 import { findSkillLink, readSkillLink, SkillLinkError, skillLinkUrl, skillqUrl, writeSkillLink } from "../src/index.js";
 import { SnapshotWriter } from "../src/skill-snapshot.js";
 import { skillListOf } from "../src/skill-links.js";
-import { testEngine } from "./files.js";
+import { testSde } from "./files.js";
 
-const { sde } = await testEngine();
+const sde = await testSde();
 const SKILLS = skillListOf(sde);
 const PILOT = 90000001;
 const CORPORATION = 1000001;

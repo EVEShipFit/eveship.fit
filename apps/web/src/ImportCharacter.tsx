@@ -1,13 +1,12 @@
-import { parseSkillList } from "@eveshipfit/fitting";
+import { useCharacters, useEngine } from "@eveshipfit/react-hooks";
 import {
   findSkillLink,
+  parseSkillList,
   readSkillLink,
   SkillLinkError,
-  useCharacters,
-  useEngine,
   type SharedSkills,
   type SkillLink,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/skills";
 import { Dialog } from "@eveshipfit/ui-ingame";
 import { useEffect, useId, useMemo, useState } from "react";
 

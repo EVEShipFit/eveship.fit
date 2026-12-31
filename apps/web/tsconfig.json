@@ -27,6 +27,9 @@
       "path": "../../packages/sde-loader"
     },
     {
+      "path": "../../packages/skills"
+    },
+    {
       "path": "../../packages/ui-ingame"
     }
   ]

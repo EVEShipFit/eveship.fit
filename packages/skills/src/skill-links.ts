@@ -11,6 +11,7 @@ import {
   type ReadSnapshot,
   type SkillTraining,
 } from "./skill-snapshot.js";
+import { SKILL_CATEGORY } from "./skills.js";
 
 /**
  * A link to a character's skills, as EVEShip.fit and SkillQ share them: `https://eveship.fit/#skills:<data>` and
@@ -241,8 +242,6 @@ export async function writeSkillLink(esi: Esi, share: SkillsToShare, now = Date.
 function snapshotSignature(character: readonly string[], payload: string): Promise<string> {
   return signatureOf(["skillq-share-v2", ...character, payload], SNAPSHOT_SIGNATURE_LENGTH);
 }
-
-const SKILL_CATEGORY = 16;
 
 /**
  * The skills in the order links store their levels. SkillQ has a list for this that only grows at the end:

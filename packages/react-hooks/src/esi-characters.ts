@@ -9,9 +9,9 @@ import {
   type SsoLogin,
 } from "@eveshipfit/esi";
 import type { Character, Engine, Fit } from "@eveshipfit/fitting";
+import { writeSkillLink, type SkillLink } from "@eveshipfit/skills";
 
 import type { LocalFits } from "./local-fits.js";
-import { writeSkillLink, type SkillLink } from "./skill-links.js";
 
 /** The part of the Web Storage API this needs. */
 export type CharacterStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;

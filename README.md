@@ -6,6 +6,7 @@
 [![npm sde-loader](https://img.shields.io/npm/v/%40eveshipfit%2Fsde-loader.svg?label=%40eveshipfit%2Fsde-loader)](https://www.npmjs.com/package/@eveshipfit/sde-loader)
 [![npm esi](https://img.shields.io/npm/v/%40eveshipfit%2Fesi.svg?label=%40eveshipfit%2Fesi)](https://www.npmjs.com/package/@eveshipfit/esi)
 [![npm pricing](https://img.shields.io/npm/v/%40eveshipfit%2Fpricing.svg?label=%40eveshipfit%2Fpricing)](https://www.npmjs.com/package/@eveshipfit/pricing)
+[![npm skills](https://img.shields.io/npm/v/%40eveshipfit%2Fskills.svg?label=%40eveshipfit%2Fskills)](https://www.npmjs.com/package/@eveshipfit/skills)
 [![CI](https://github.com/EVEShipFit/eveship.fit/actions/workflows/ci.yml/badge.svg)](https://github.com/EVEShipFit/eveship.fit/actions/workflows/ci.yml)
 
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/S5V5BkvNf7)
@@ -33,6 +34,7 @@ them on your own site too.
 | [`@eveshipfit/sde-loader`](packages/sde-loader)   | Typed lookups into EVE's static data (the SDE).         |
 | [`@eveshipfit/esi`](packages/esi)                 | A small client for ESI, EVE Online's API.               |
 | [`@eveshipfit/pricing`](packages/pricing)         | Prices for EVE Online types in ISK.                     |
+| [`@eveshipfit/skills`](packages/skills)           | Skill lists, missing skills, and share links.           |
 
 Each package has its own README with install and usage examples.
 

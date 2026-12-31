@@ -7,8 +7,8 @@ import init, {
 } from "@eveshipfit/dogma-engine";
 import type { CharacterFitting, Esi, FittingItem as EsiFittingItem, NewCharacterFitting } from "@eveshipfit/esi";
 import type { Sde } from "@eveshipfit/sde-loader";
+import { allSkills } from "@eveshipfit/skills";
 
-import { allSkills } from "./character.js";
 import { emptyFit } from "./edits.js";
 import { loadLink, saveLink } from "./link.js";
 import { postLoad } from "./post-load.js";
