@@ -6,7 +6,7 @@ import { readDependencyFile, testEngine } from "./engine.js";
 
 test("a failed load can be tried again", async () => {
   const sde = new Sde(readDependencyFile("@eveshipfit/sde/dist/sde.dat"));
-  await expect(createEngine(sde, { wasm: new Uint8Array() })).rejects.toThrow(WebAssembly.CompileError);
+  await expect(createEngine(sde, { wasm: new Uint8Array() })).rejects.toMatchObject({ name: "CompileError" });
   await expect(testEngine()).resolves.toBeDefined();
 });
 

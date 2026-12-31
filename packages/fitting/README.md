@@ -72,6 +72,10 @@ can be active. `fighterKind`, `squadronSize` and `tubeTakes` say which tubes a f
 and whether a tube can launch it. `modesOf` gives the modes of a ship, like a tactical destroyer's; a `FitStore` keeps
 its fit in one of them, which `setMode` switches.
 
+`switchedRacks` and `nextState` cycle a module's state; `movesTo` and `slotTakes` say whether a fitted item can move
+to a slot or a type can be dropped onto one. `sensorAttributes` and `strongestSensor` pick a ship's strongest sensor.
+`violationKind` and `countViolations` classify and count `stats.violations`.
+
 `typesInUse` gives the types of a fit that need skills, for `missingSkills` of `@eveshipfit/skills`.
 
 `fitPrice` says what a fit costs at a price per type, without implants and boosters. `fitPriceItems` lists what it adds up, one entry per type.

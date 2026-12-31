@@ -1,6 +1,23 @@
 import { beforeAll, describe, expect, test } from "vitest";
 
-import { canFit, chargesFor, droneRoom, modesOf, placementOf, type Engine } from "../src/index.js";
+import {
+  canFit,
+  chargesFor,
+  countViolations,
+  droneRoom,
+  modesOf,
+  movesTo,
+  nextState,
+  placementOf,
+  sensorAttributes,
+  slotTakes,
+  strongestSensor,
+  switchedRacks,
+  violationKind,
+  type Engine,
+  type Fit,
+  type Violation,
+} from "../src/index.js";
 import { testEngine } from "./engine.js";
 
 let engine: Engine;
@@ -136,5 +153,144 @@ describe("modes", () => {
       "Svipul",
     ]);
     for (const ship of withModes) expect(modesOf(engine.sde, ship)).toHaveLength(3);
+  });
+});
+
+describe("states", () => {
+  test("a module goes round the states it can reach", () => {
+    expect(nextState("offline", "overload")).toBe("online");
+    expect(nextState("online", "overload")).toBe("active");
+    expect(nextState("active", "overload")).toBe("overload");
+    expect(nextState("overload", "overload")).toBe("offline");
+
+    expect(nextState("offline", "online")).toBe("online");
+    expect(nextState("online", "online")).toBe("offline");
+
+    expect(nextState("active", "active")).toBe("offline");
+    expect(nextState("offline", "offline")).toBe("offline");
+  });
+
+  test("backwards, a module goes round the other way", () => {
+    expect(nextState("offline", "overload", true)).toBe("overload");
+    expect(nextState("active", "overload", true)).toBe("online");
+    expect(nextState("offline", "online", true)).toBe("online");
+    expect(nextState("offline", "offline", true)).toBe("offline");
+  });
+
+  test("every rack but subsystems can switch states", () => {
+    expect(switchedRacks).toEqual(["high", "medium", "low", "rig", "service"]);
+  });
+});
+
+describe("slots", () => {
+  test("a fitted item moves to another slot of the same movable rack", () => {
+    const fit: Fit = {
+      ship: { type_id: type("Loki").id },
+      items: [
+        { type_id: type("200mm AutoCannon II").id, slot: { type: "high", index: 0 }, state: "active" },
+        {
+          type_id: type("Loki Core - Augmented Nuclear Reactor").id,
+          slot: { type: "subsystem", index: 0 },
+          state: "active",
+        },
+        { type_id: type("Templar II").id, slot: { type: "fighter_tube", index: 0 }, quantity: 9, state: "active" },
+        { type_id: type("EMP S").id, slot: { type: "cargo" }, quantity: 100, state: "offline" },
+      ],
+    };
+
+    expect(movesTo(fit, 0, { type: "high", index: 1 })).toBe(true);
+    expect(movesTo(fit, 0, { type: "high", index: 0 })).toBe(false);
+    expect(movesTo(fit, 0, { type: "medium", index: 1 })).toBe(false);
+    expect(movesTo(fit, 1, { type: "subsystem", index: 1 })).toBe(false);
+    expect(movesTo(fit, 2, { type: "fighter_tube", index: 2 })).toBe(true);
+    expect(movesTo(fit, 2, { type: "fighter_tube", index: 0 })).toBe(false);
+    expect(movesTo(fit, 3, { type: "cargo" })).toBe(false);
+    expect(movesTo(fit, 99, { type: "high", index: 1 })).toBe(false);
+  });
+
+  test("a slot takes modules of its rack, subsystems of its index, and charges for its module", () => {
+    const rifterFit: Fit = {
+      ship: { type_id: type("Rifter").id },
+      items: [{ type_id: type("200mm AutoCannon II").id, slot: { type: "high", index: 0 }, state: "active" }],
+    };
+
+    expect(slotTakes(engine.sde, rifterFit, type("200mm AutoCannon II"), { type: "high", index: 1 })).toBe(true);
+    expect(slotTakes(engine.sde, rifterFit, type("200mm AutoCannon II"), { type: "medium", index: 0 })).toBe(false);
+    expect(slotTakes(engine.sde, rifterFit, type("Medium Projectile Burst Aerator I"), { type: "rig", index: 0 })).toBe(
+      false,
+    );
+    expect(slotTakes(engine.sde, rifterFit, type("Small Projectile Burst Aerator I"), { type: "rig", index: 0 })).toBe(
+      true,
+    );
+    expect(slotTakes(engine.sde, rifterFit, type("EMP S"), { type: "high", index: 0 })).toBe(true);
+    expect(slotTakes(engine.sde, rifterFit, type("EMP M"), { type: "high", index: 0 })).toBe(false);
+    expect(slotTakes(engine.sde, rifterFit, type("EMP S"), { type: "high", index: 1 })).toBe(false);
+    expect(slotTakes(engine.sde, rifterFit, type("Rifter"), { type: "high", index: 0 })).toBe(false);
+
+    const lokiFit: Fit = { ship: { type_id: type("Loki").id }, items: [] };
+    expect(
+      slotTakes(engine.sde, lokiFit, type("Loki Core - Augmented Nuclear Reactor"), { type: "subsystem", index: 0 }),
+    ).toBe(true);
+    expect(
+      slotTakes(engine.sde, lokiFit, type("Loki Core - Augmented Nuclear Reactor"), { type: "subsystem", index: 1 }),
+    ).toBe(false);
+  });
+});
+
+function sensorStrengths(amarr?: number, caldari?: number, gallente?: number, minmatar?: number) {
+  return {
+    amarr: { value: amarr },
+    caldari: { value: caldari },
+    gallente: { value: gallente },
+    minmatar: { value: minmatar },
+  };
+}
+
+describe("sensors", () => {
+  test("the strongest sensor is shown", () => {
+    expect(strongestSensor(sensorStrengths(0, 0, 0, 8.4))).toBe("minmatar");
+    expect(strongestSensor(sensorStrengths(12, 14, undefined, 3))).toBe("caldari");
+    expect(strongestSensor({ amarr: 0, caldari: 0, gallente: 9.5, minmatar: 0 })).toBe("gallente");
+  });
+
+  test("a tie goes to the first", () => {
+    expect(strongestSensor(sensorStrengths())).toBe("amarr");
+    expect(strongestSensor(sensorStrengths(0, 5, 5, 0))).toBe("caldari");
+    expect(strongestSensor({ amarr: undefined, caldari: undefined, gallente: undefined, minmatar: undefined })).toBe(
+      "amarr",
+    );
+  });
+
+  test("each race maps to its scan strength attribute", () => {
+    expect(sensorAttributes).toEqual({
+      amarr: "scanRadarStrength",
+      caldari: "scanGravimetricStrength",
+      gallente: "scanMagnetometricStrength",
+      minmatar: "scanLadarStrength",
+    });
+  });
+});
+
+const shipTarget = { type: "ship" } as const;
+const itemTarget = (index: number) => ({ type: "item", index }) as const;
+
+describe("violations", () => {
+  test("each rule is an error, a notice or a missing skill", () => {
+    expect(violationKind({ type: "resource", resource: "cpu", used: 2, available: 1 })).toBe("error");
+    expect(violationKind({ type: "resource", resource: "cargo_bay", used: 2, available: 1 })).toBe("notice");
+    expect(violationKind({ type: "rig_size", ship: 1, item: 2 })).toBe("error");
+    expect(violationKind({ type: "skill", type_id: 3300, required: 1, level: 0 })).toBe("skill");
+  });
+
+  test("a missing skill counts once, however many items need it", () => {
+    const violations: Violation[] = [
+      { target: itemTarget(0), rule: { type: "skill", type_id: 3300, required: 1, level: 0 } },
+      { target: itemTarget(1), rule: { type: "skill", type_id: 3300, required: 2, level: 0 } },
+      { target: itemTarget(1), rule: { type: "skill", type_id: 3301, required: 1, level: 0 } },
+      { target: itemTarget(2), rule: { type: "rig_size", ship: 1, item: 2 } },
+      { target: itemTarget(3), rule: { type: "rig_size", ship: 1, item: 2 } },
+      { target: shipTarget, rule: { type: "resource", resource: "drone_bay", used: 5, available: 0 } },
+    ];
+    expect(countViolations(violations)).toEqual({ skill: 2, error: 2, notice: 1 });
   });
 });

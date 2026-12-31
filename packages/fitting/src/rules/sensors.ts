@@ -9,7 +9,13 @@ export const sensorAttributes = {
 
 const races = Object.keys(sensorAttributes) as SensorRace[];
 
+type SensorValue = number | undefined | { readonly value: number | undefined };
+
+function strengthOf(sensor: SensorValue): number {
+  return (typeof sensor === "object" ? sensor.value : sensor) ?? 0;
+}
+
 /** EVE shows the strongest; the first of a tie. */
-export function strongestSensor(strengths: Record<SensorRace, { value: number | undefined }>): SensorRace {
-  return races.reduce((best, race) => ((strengths[race].value ?? 0) > (strengths[best].value ?? 0) ? race : best));
+export function strongestSensor(strengths: Record<SensorRace, SensorValue>): SensorRace {
+  return races.reduce((best, race) => (strengthOf(strengths[race]) > strengthOf(strengths[best]) ? race : best));
 }

@@ -1,10 +1,13 @@
 import {
   canMutate,
   goesInBay,
+  movesTo,
   mutaplasmidsOf,
   mutationRollOf,
+  nextState,
   rollMutation,
-  type Fit,
+  slotTakes,
+  switchedRacks,
   type FitStore,
   type ItemRef,
   type Rack,
@@ -12,13 +15,11 @@ import {
 } from "@eveshipfit/fitting";
 import {
   useBrowse,
-  useCanFit,
   useCharges,
   useDrag,
   useFit,
   useFitStore,
   useMutate,
-  usePlacement,
   usePreview,
   useSde,
   useShowInfo,
@@ -32,9 +33,6 @@ import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { slotAngle } from "../../primitives/Wheel/layout";
 import type { WheelSlotProps } from "../../primitives/Wheel/WheelSlot";
 import { ModuleTooltip } from "./ModuleTooltip";
-import { nextState } from "./states";
-
-const switchedRacks: Rack[] = ["high", "medium", "low", "rig", "service"];
 
 const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 /** The key that makes dragging a module copy it. */
@@ -90,8 +88,6 @@ export function useFittingSlot(
   const store = useFitStore();
   const sde = useSde();
   const fit = useFit();
-  const placement = usePlacement();
-  const canFit = useCanFit();
   const { show, clear } = usePreview();
   const { dragging, start, end } = useDrag();
   const shownCopy = useRef(false);
@@ -110,20 +106,17 @@ export function useFittingSlot(
   const empty = available && item === undefined;
   const switchable = ref !== undefined && stats !== undefined && switchedRacks.includes(rack);
 
+  const slot = { type: rack, index };
   const target = `${rack}-${index}`;
   const side = rack !== "service" && slotAngle(rack, index) % 360 < 180 ? "left" : "right";
   const takes = (drop: DragItem | undefined): drop is Exclude<DragItem, { type: "hull" }> => {
     if (!available || drop === undefined || drop.type === "hull") return false;
-    if (drop.type === "item") return movesTo(fit, drop.ref, rack, index);
+    if (drop.type === "item") return movesTo(fit, drop.ref, slot);
     const dropped = sde.type(drop.typeId);
-    if (dropped === undefined) return false;
-    const place = placement(dropped);
-    if (place?.type === "charge") return fitted(fit, rack, index) && charges.includes(dropped);
-    return place?.type === rack && (place.type !== "subsystem" || place.index === index) && canFit(dropped);
+    return dropped !== undefined && slotTakes(sde, fit, dropped, slot);
   };
 
   const showItem = (moved: ItemRef, copy: boolean) => {
-    const slot = { type: rack, index };
     shownCopy.current = copy;
     show((draft) => (copy ? draft.copy(moved, slot) : draft.move(moved, slot)), target);
   };
@@ -177,7 +170,6 @@ export function useFittingSlot(
   const mutate =
     mutable && ref !== undefined
       ? (element: HTMLElement) => {
-          const slot = { type: rack, index };
           if (item.mutation === undefined) {
             store.setMutation(ref, rollMutation(sde, unmutated.id, mutaplasmidsOf(sde, unmutated.id)[0]!.id, "base"));
           }
@@ -238,7 +230,7 @@ export function useFittingSlot(
         return;
       }
       const dragged = dragging;
-      dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged, { type: rack, index }, copy));
+      dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged, slot, copy));
     },
     onDragLeave: (event) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
@@ -250,7 +242,7 @@ export function useFittingSlot(
       allowDrop(event, dragging);
       if (dragging.type !== "item") {
         const dragged = dragging;
-        dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged, { type: rack, index }, copy));
+        dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged, slot, copy));
         return;
       }
       const copy = copies(event);
@@ -262,9 +254,9 @@ export function useFittingSlot(
       event.preventDefault();
       dropPreview.clear();
       clear(target);
-      if (dragging.type === "type") fitDragged(store, dragging, { type: rack, index }, copies(event));
-      else if (copies(event)) store.copy(dragging.ref, { type: rack, index });
-      else store.move(dragging.ref, { type: rack, index });
+      if (dragging.type === "type") fitDragged(store, dragging, slot, copies(event));
+      else if (copies(event)) store.copy(dragging.ref, slot);
+      else store.move(dragging.ref, slot);
       end();
     },
     onUnfit: unfit,
@@ -319,16 +311,4 @@ export function fitDragged(
 ): ItemRef | undefined {
   if (ref !== undefined) return store.fitBayItem(ref, slot, copy);
   return from === undefined || copy ? store.fit(typeId, slot) : store.fitFrom(from, typeId, slot);
-}
-
-/** Whether a fitted item can move to this slot. */
-function movesTo(fit: Fit, ref: ItemRef, rack: Rack, index: number): boolean {
-  const item = fit.items[ref];
-  if (item === undefined || rack === "subsystem" || item.slot.type !== rack) return false;
-  return "index" in item.slot && item.slot.index !== index;
-}
-
-/** Whether the fit has an item in this slot. */
-function fitted(fit: Fit, rack: Rack, index: number): boolean {
-  return fit.items.some((item) => item.slot.type === rack && "index" in item.slot && item.slot.index === index);
 }

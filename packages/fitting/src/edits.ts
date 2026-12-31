@@ -14,6 +14,7 @@ import {
   type MutationRoll,
 } from "./rules/mutation.js";
 import { firstFreeIndex, placementOf } from "./rules/placement.js";
+import { movesTo } from "./rules/slots.js";
 import type { Stats } from "./stats.js";
 import type { BaySlotType, Fit, FitItem, ItemRef, Slot, SlotType, State } from "./types.js";
 
@@ -216,13 +217,10 @@ function putInBay(fit: Fit, item: FitItem, bay: BaySlotType): Fit {
 
 const bays: readonly SlotType[] = ["cargo", "drone_bay", "fighter_bay"];
 
-const movableRacks: readonly SlotType[] = ["high", "medium", "low", "rig", "service", "fighter_tube"];
-
 /** Move an item to another slot of its rack, swapping places with what is there. */
 export function move(fit: Fit, ref: ItemRef, slot: Slot): Fit {
-  const item = fit.items[ref];
-  if (item === undefined || !movableRacks.includes(item.slot.type)) return fit;
-  if (slot.type !== item.slot.type || sameSlot(slot, item.slot)) return fit;
+  if (!movesTo(fit, ref, slot)) return fit;
+  const item = fit.items[ref]!;
 
   const other = fit.items.findIndex((existing) => sameSlot(existing.slot, slot));
   let items = fit.items.with(ref, { ...item, slot });
