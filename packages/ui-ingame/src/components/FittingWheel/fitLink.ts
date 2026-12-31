@@ -1,4 +1,4 @@
-import { useEngine, useFit } from "@eveshipfit/react-hooks";
+import { useEngine, useFit } from "@eveshipfit/react";
 import { useMemo } from "react";
 
 /** The eveship.fit link that opens the current fit. */

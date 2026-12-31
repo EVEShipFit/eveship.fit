@@ -1,4 +1,4 @@
-import { useImages } from "@eveshipfit/react-hooks";
+import { useImages } from "@eveshipfit/react";
 import type { CSSProperties, ReactNode } from "react";
 
 import styles from "./Wheel.module.css";

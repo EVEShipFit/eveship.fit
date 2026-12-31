@@ -1,4 +1,4 @@
-import { useAttribute } from "@eveshipfit/react-hooks";
+import { useAttribute } from "@eveshipfit/react";
 import { useId, useRef, useState, type CSSProperties } from "react";
 
 import { Icon, type IconName } from "../../primitives/Icon/Icon";

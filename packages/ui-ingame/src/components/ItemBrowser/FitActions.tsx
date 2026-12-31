@@ -6,14 +6,7 @@ import {
   type FitStore,
   type TextFormat,
 } from "@eveshipfit/fitting";
-import {
-  canSaveFits,
-  useCharacters,
-  useEngine,
-  useFitStore,
-  useHasFit,
-  type EsiCharacter,
-} from "@eveshipfit/react-hooks";
+import { canSaveFits, useCharacters, useEngine, useFitStore, useHasFit, type EsiCharacter } from "@eveshipfit/react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Dialog } from "../../primitives/Dialog/Dialog";

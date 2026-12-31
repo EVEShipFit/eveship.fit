@@ -1,4 +1,4 @@
-import { useFitPrice, useShownSnapshot } from "@eveshipfit/react-hooks";
+import { useFitPrice, useShownSnapshot } from "@eveshipfit/react";
 
 import { CapacitorStats } from "./CapacitorStats";
 import { DefenseStats } from "./DefenseStats";

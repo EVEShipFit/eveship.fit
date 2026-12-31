@@ -1,7 +1,7 @@
 # EVEShip.fit
 
 [![npm fitting](https://img.shields.io/npm/v/%40eveshipfit%2Ffitting.svg?label=%40eveshipfit%2Ffitting)](https://www.npmjs.com/package/@eveshipfit/fitting)
-[![npm react-hooks](https://img.shields.io/npm/v/%40eveshipfit%2Freact-hooks.svg?label=%40eveshipfit%2Freact-hooks)](https://www.npmjs.com/package/@eveshipfit/react-hooks)
+[![npm react](https://img.shields.io/npm/v/%40eveshipfit%2Freact.svg?label=%40eveshipfit%2Freact)](https://www.npmjs.com/package/@eveshipfit/react)
 [![npm ui-ingame](https://img.shields.io/npm/v/%40eveshipfit%2Fui-ingame.svg?label=%40eveshipfit%2Fui-ingame)](https://www.npmjs.com/package/@eveshipfit/ui-ingame)
 [![npm sde-loader](https://img.shields.io/npm/v/%40eveshipfit%2Fsde-loader.svg?label=%40eveshipfit%2Fsde-loader)](https://www.npmjs.com/package/@eveshipfit/sde-loader)
 [![npm esi](https://img.shields.io/npm/v/%40eveshipfit%2Fesi.svg?label=%40eveshipfit%2Fesi)](https://www.npmjs.com/package/@eveshipfit/esi)
@@ -28,17 +28,17 @@ them on your own site too.
 
 ### Packages
 
-| Package                                           | What it does                                            |
-| ------------------------------------------------- | ------------------------------------------------------- |
-| [`@eveshipfit/fitting`](packages/fitting)         | Ship fits that recalculate themselves.                  |
-| [`@eveshipfit/react-hooks`](packages/react-hooks) | React provider and hooks over `@eveshipfit/fitting`.    |
-| [`@eveshipfit/ui-ingame`](packages/ui-ingame)     | React components that look like the in-game fitting UI. |
-| [`@eveshipfit/sde-loader`](packages/sde-loader)   | Typed lookups into EVE's static data (the SDE).         |
-| [`@eveshipfit/esi`](packages/esi)                 | A small client for ESI, EVE Online's API.               |
-| [`@eveshipfit/pricing`](packages/pricing)         | Prices for EVE Online types in ISK.                     |
-| [`@eveshipfit/skills`](packages/skills)           | Skill lists, missing skills, and share links.           |
-| [`@eveshipfit/storage`](packages/storage)         | Storage primitives, saved fits, and damage profiles.    |
-| [`@eveshipfit/characters`](packages/characters)   | Logged-in ESI characters and imported skill rosters.    |
+| Package                                         | What it does                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| [`@eveshipfit/fitting`](packages/fitting)       | Ship fits that recalculate themselves.                         |
+| [`@eveshipfit/react`](packages/react)           | Headless React providers and hooks over `@eveshipfit/fitting`. |
+| [`@eveshipfit/ui-ingame`](packages/ui-ingame)   | React components that look like the in-game fitting UI.        |
+| [`@eveshipfit/sde-loader`](packages/sde-loader) | Typed lookups into EVE's static data (the SDE).                |
+| [`@eveshipfit/esi`](packages/esi)               | A small client for ESI, EVE Online's API.                      |
+| [`@eveshipfit/pricing`](packages/pricing)       | Prices for EVE Online types in ISK.                            |
+| [`@eveshipfit/skills`](packages/skills)         | Skill lists, missing skills, and share links.                  |
+| [`@eveshipfit/storage`](packages/storage)       | Storage primitives, saved fits, and damage profiles.           |
+| [`@eveshipfit/characters`](packages/characters) | Logged-in ESI characters and imported skill rosters.           |
 
 Each package has its own README with install and usage examples.
 

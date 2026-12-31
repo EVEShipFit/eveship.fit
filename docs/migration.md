@@ -52,7 +52,7 @@ v2 needs an `EveShipFitProvider` for the fit, and an `ImagesProvider` for the ic
 
 ```tsx
 import "@eveshipfit/ui-ingame/theme.css";
-import { EveShipFitProvider, ImagesProvider } from "@eveshipfit/react-hooks";
+import { EveShipFitProvider, ImagesProvider } from "@eveshipfit/react";
 import { FittingWheel } from "@eveshipfit/ui-ingame";
 
 <ImagesProvider images={images}>
@@ -100,5 +100,5 @@ If you used more than `<ShipFit>`:
 | `ShipStatistics`     | `ShipStatistics` of [`@eveshipfit/ui-ingame`](../packages/ui-ingame); also needs a `TextsProvider` |
 | `ShipFitExtended`    | `FittingWindow`                                                                                    |
 | `HardwareListing`    | `ItemBrowser`                                                                                      |
-| `StatisticsProvider` | `useStats` and `useAttribute` of [`@eveshipfit/react-hooks`](../packages/react-hooks)              |
+| `StatisticsProvider` | `useStats` and `useAttribute` of [`@eveshipfit/react`](../packages/react)                          |
 | `useEveData`         | `engine.sde`, see [`@eveshipfit/sde-loader`](../packages/sde-loader)                               |

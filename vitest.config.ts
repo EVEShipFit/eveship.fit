@@ -17,7 +17,7 @@ export default defineConfig({
       nodePackage("fitting"),
       nodePackage("storage"),
       nodePackage("characters"),
-      nodePackage("react-hooks"),
+      nodePackage("react"),
       nodePackage("ui-ingame"),
       {
         plugins: [storybookTest({ configDir: "apps/storybook/.storybook" })],

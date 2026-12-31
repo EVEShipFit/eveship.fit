@@ -11,7 +11,7 @@ import {
   useType,
   type DragItem,
   type SlotContent,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import type { Augmentation } from "../../primitives/Wheel/layout";

@@ -1,4 +1,4 @@
-import { useType } from "@eveshipfit/react-hooks";
+import { useType } from "@eveshipfit/react";
 
 import { EffectRange } from "./parts/EffectRange";
 import type { LineProps } from "./index";

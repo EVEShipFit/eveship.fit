@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { useImages } from "./hooks/images.js";
+import { useImages } from "@eveshipfit/react";
 
 const RIFTER = 587;
 

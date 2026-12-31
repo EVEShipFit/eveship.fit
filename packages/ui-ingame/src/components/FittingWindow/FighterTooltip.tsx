@@ -1,5 +1,5 @@
 import type { ItemRef } from "@eveshipfit/fitting";
-import { useAttribute, useSde, useType } from "@eveshipfit/react-hooks";
+import { useAttribute, useSde, useType } from "@eveshipfit/react";
 import type { SdeFighterAbility } from "@eveshipfit/sde-loader";
 
 import { Attribute } from "../FittingWheel/ModuleLines/parts/Attribute";

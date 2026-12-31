@@ -1,4 +1,4 @@
-import { formatNumber, useSnapshot, useStats, type AttributeValue } from "@eveshipfit/react-hooks";
+import { formatNumber, useSnapshot, useStats, type AttributeValue } from "@eveshipfit/react";
 
 import { Stat } from "../../primitives/Stat/Stat";
 import { StatsSection } from "../../primitives/StatsSection/StatsSection";

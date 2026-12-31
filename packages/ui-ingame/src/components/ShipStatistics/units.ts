@@ -1,4 +1,4 @@
-import { formatNumber, type NumberFormat } from "@eveshipfit/react-hooks";
+import { formatNumber, type NumberFormat } from "@eveshipfit/react";
 
 /** For the `format` of `useAttribute`. */
 export function unit(suffix: string, divisor = 1) {

@@ -1,5 +1,5 @@
 import type { ItemRef } from "@eveshipfit/fitting";
-import { useSde } from "@eveshipfit/react-hooks";
+import { useSde } from "@eveshipfit/react";
 
 import { Range } from "./Range";
 

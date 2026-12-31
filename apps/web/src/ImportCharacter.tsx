@@ -1,4 +1,4 @@
-import { useCharacters, useEngine } from "@eveshipfit/react-hooks";
+import { useCharacters, useEngine } from "@eveshipfit/react";
 import {
   findSkillLink,
   parseSkillList,

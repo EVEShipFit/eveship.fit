@@ -28,7 +28,7 @@ import {
   useSlots,
   useType,
   type SlotContent,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 import {
   useEffect,
   useId,

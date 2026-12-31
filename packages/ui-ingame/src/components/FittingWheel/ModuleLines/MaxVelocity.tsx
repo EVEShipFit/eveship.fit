@@ -1,4 +1,4 @@
-import { useAttribute } from "@eveshipfit/react-hooks";
+import { useAttribute } from "@eveshipfit/react";
 
 import { unit } from "../../ShipStatistics/units";
 import { Attribute } from "./parts/Attribute";

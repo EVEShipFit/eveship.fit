@@ -1,6 +1,6 @@
 import { fitPriceItems } from "@eveshipfit/fitting";
 import type { Pricer } from "@eveshipfit/pricing";
-import { EveShipFitProvider, HologramProvider, ImagesProvider, TextsProvider } from "@eveshipfit/react-hooks";
+import { EveShipFitProvider, HologramProvider, ImagesProvider, TextsProvider } from "@eveshipfit/react";
 import { FittingWindow, ShipStatistics } from "@eveshipfit/ui-ingame";
 import { StrictMode, Suspense, use, useEffect } from "react";
 import { createRoot } from "react-dom/client";

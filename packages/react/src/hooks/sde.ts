@@ -6,7 +6,7 @@ import { EngineContext, useRequiredContext } from "../context.js";
 import { useSnapshotIfAny } from "./fit.js";
 
 export function useEngine(): Engine {
-  return useRequiredContext(EngineContext);
+  return useRequiredContext(EngineContext, "EngineProvider");
 }
 
 export function useSde(): Sde {

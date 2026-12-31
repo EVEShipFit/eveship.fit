@@ -1,4 +1,4 @@
-import { useImages } from "@eveshipfit/react-hooks";
+import { useImages } from "@eveshipfit/react";
 
 import { Icon, type IconName } from "../Icon/Icon";
 import { Tooltip, TooltipText } from "../Tooltip/Tooltip";

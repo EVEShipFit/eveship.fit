@@ -13,7 +13,7 @@
     "@eveshipfit/fitting": "workspace:*",
     "@eveshipfit/hologram": "catalog:",
     "@eveshipfit/images": "catalog:",
-    "@eveshipfit/react-hooks": "workspace:*",
+    "@eveshipfit/react": "workspace:*",
     "@eveshipfit/sde": "catalog:",
     "@eveshipfit/sde-loader": "workspace:*",
     "@eveshipfit/storage": "workspace:*",

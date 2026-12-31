@@ -1,5 +1,5 @@
 import type { ItemRef } from "@eveshipfit/fitting";
-import { formatNumber, useAttribute } from "@eveshipfit/react-hooks";
+import { formatNumber, useAttribute } from "@eveshipfit/react";
 
 import { unit } from "../../../ShipStatistics/units";
 import { Attribute } from "./Attribute";

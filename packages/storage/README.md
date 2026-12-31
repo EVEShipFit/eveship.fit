@@ -25,7 +25,7 @@ profiles.save({ name: "EM", profile: { em: 1, thermal: 0, kinetic: 0, explosive:
 `@eveshipfit/storage` owns the persistence contracts (`KeyValueStorage`, `SecretStorage`, `RecordStore`,
 `LockProvider`, `ChangeChannel`) and the backend-agnostic store classes (`LocalFits`, `DamageProfiles`). Fit simulation
 and codecs live in [`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting); React bindings live in
-[`@eveshipfit/react-hooks`](https://www.npmjs.com/package/@eveshipfit/react-hooks).
+[`@eveshipfit/react`](https://www.npmjs.com/package/@eveshipfit/react).
 
 ### Backends
 
@@ -52,7 +52,7 @@ const profiles = new DamageProfiles({ storage, channel });
 ### React
 
 `subscribe`, `list`, and `lists` are bound, so both stores work directly with `useSyncExternalStore`, or pass them to
-`EveShipFitProvider` of [`@eveshipfit/react-hooks`](https://www.npmjs.com/package/@eveshipfit/react-hooks).
+`EveShipFitProvider` of [`@eveshipfit/react`](https://www.npmjs.com/package/@eveshipfit/react).
 
 ## License
 

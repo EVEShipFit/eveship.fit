@@ -62,7 +62,7 @@ function esiKey(engine: Engine, fit: Fit): string {
 }
 
 export function useLocalFits(): LocalFitsControls {
-  const localFits = useRequiredContext(LocalFitsContext);
+  const localFits = useRequiredContext(LocalFitsContext, "EngineProvider");
   const fits = useSyncExternalStore(localFits.subscribe, localFits.list);
 
   return {
@@ -78,7 +78,7 @@ export function canSaveFits(character: EsiCharacter): boolean {
 }
 
 export function useFitSaving(): FitSavingValue {
-  const localFits = useRequiredContext(LocalFitsContext);
+  const localFits = useRequiredContext(LocalFitsContext, "EngineProvider");
   const esiCharacters = useContext(EsiCharactersContext);
   const logins = useEsiCharacters(esiCharacters);
   const { current, saveTo, setSaveTo } = useRequiredContext(CharacterContext);
@@ -99,7 +99,7 @@ export function useFitSaving(): FitSavingValue {
 
 export function usePersonalFits(): PersonalFitsValue {
   const engine = useEngine();
-  const localFits = useRequiredContext(LocalFitsContext);
+  const localFits = useRequiredContext(LocalFitsContext, "EngineProvider");
   const esiCharacters = useContext(EsiCharactersContext);
   const characters = useEsiCharacters(esiCharacters);
   const lists = useSyncExternalStore(localFits.subscribe, localFits.lists);

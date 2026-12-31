@@ -1,5 +1,5 @@
 import type { Fit } from "@eveshipfit/fitting";
-import { useEngine, useFitSaving, type EsiCharacter, type FitSavingValue } from "@eveshipfit/react-hooks";
+import { useEngine, useFitSaving, type EsiCharacter, type FitSavingValue } from "@eveshipfit/react";
 import { useId, useState, type ReactNode } from "react";
 
 import { Dialog } from "../../primitives/Dialog/Dialog";

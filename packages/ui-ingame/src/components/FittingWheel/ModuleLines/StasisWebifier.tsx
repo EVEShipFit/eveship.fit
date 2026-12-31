@@ -1,4 +1,4 @@
-import { useAttribute } from "@eveshipfit/react-hooks";
+import { useAttribute } from "@eveshipfit/react";
 
 import { ActivationRange } from "./ActivationRange";
 import { Attribute } from "./parts/Attribute";

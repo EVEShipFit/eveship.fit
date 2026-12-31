@@ -1,5 +1,5 @@
 import type { FitStore } from "@eveshipfit/fitting";
-import { useEngine } from "@eveshipfit/react-hooks";
+import { useEngine } from "@eveshipfit/react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 

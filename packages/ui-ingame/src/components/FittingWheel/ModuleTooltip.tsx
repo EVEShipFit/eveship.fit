@@ -1,5 +1,5 @@
 import type { ItemRef, Rack } from "@eveshipfit/fitting";
-import { useAttribute, useSde, useType } from "@eveshipfit/react-hooks";
+import { useAttribute, useSde, useType } from "@eveshipfit/react";
 
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
 import type { SlotState } from "../../primitives/Wheel/WheelSlot";

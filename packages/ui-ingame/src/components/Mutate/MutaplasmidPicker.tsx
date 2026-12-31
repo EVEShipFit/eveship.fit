@@ -1,5 +1,5 @@
 import { mutationRanges, type MutationRange, type MutationRoll } from "@eveshipfit/fitting";
-import { formatNumber, useSde } from "@eveshipfit/react-hooks";
+import { formatNumber, useSde } from "@eveshipfit/react";
 import type { SdeMutaplasmid } from "@eveshipfit/sde-loader";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 

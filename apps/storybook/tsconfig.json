@@ -3,7 +3,7 @@
   "compilerOptions": {
     "types": ["node", "vite/client"]
   },
-  "include": [".storybook", "vite.config.ts"],
+  "include": [".storybook", "src", "vite.config.ts"],
   "references": [
     {
       "path": "../../packages/characters"
@@ -12,7 +12,7 @@
       "path": "../../packages/fitting"
     },
     {
-      "path": "../../packages/react-hooks"
+      "path": "../../packages/react"
     },
     {
       "path": "../../packages/sde-loader"

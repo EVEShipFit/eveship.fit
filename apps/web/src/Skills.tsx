@@ -1,5 +1,5 @@
 import type { EsiCharacter, EsiCharacters, ImportedCharacter } from "@eveshipfit/characters";
-import { useCharacters, type CharacterChoice } from "@eveshipfit/react-hooks";
+import { useCharacters, type CharacterChoice } from "@eveshipfit/react";
 import { findSkillLink } from "@eveshipfit/skills";
 import { useEffect, useId, useRef, useState } from "react";
 

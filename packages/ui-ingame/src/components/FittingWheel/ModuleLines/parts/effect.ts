@@ -1,4 +1,4 @@
-import { useSde, useType } from "@eveshipfit/react-hooks";
+import { useSde, useType } from "@eveshipfit/react";
 
 /** Whether a type has an effect, by its name. */
 export function useHasEffect(typeId: number, name: string): boolean {

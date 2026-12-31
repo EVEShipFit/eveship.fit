@@ -1,4 +1,4 @@
-import { useAttribute } from "@eveshipfit/react-hooks";
+import { useAttribute } from "@eveshipfit/react";
 
 import { ResistanceBar, type DamageType } from "../../primitives/ResistanceBar/ResistanceBar";
 import { AttributeText } from "./AttributeText";

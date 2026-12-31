@@ -11,7 +11,7 @@ import {
   useSnapshot,
   useType,
   type SlotContent,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { FighterTube } from "../../primitives/FighterTube/FighterTube";

@@ -1,4 +1,4 @@
-import { useAttributeTooltip, useSde } from "@eveshipfit/react-hooks";
+import { useAttributeTooltip, useSde } from "@eveshipfit/react";
 
 import { TooltipText } from "../../primitives/Tooltip/Tooltip";
 

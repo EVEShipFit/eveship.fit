@@ -1,4 +1,4 @@
-import type { AttributeValue } from "@eveshipfit/react-hooks";
+import type { AttributeValue } from "@eveshipfit/react";
 
 import styles from "./ShipStatistics.module.css";
 

@@ -1,5 +1,5 @@
 import type { ItemRef } from "@eveshipfit/fitting";
-import { useAttribute, useImages, useSde, type AttributeOptions } from "@eveshipfit/react-hooks";
+import { useAttribute, useImages, useSde, type AttributeOptions } from "@eveshipfit/react";
 import type { ReactNode } from "react";
 
 import styles from "../../ModuleTooltip.module.css";

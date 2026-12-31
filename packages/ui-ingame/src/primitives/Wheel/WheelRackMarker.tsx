@@ -1,4 +1,4 @@
-import { useImages } from "@eveshipfit/react-hooks";
+import { useImages } from "@eveshipfit/react";
 
 import { placeAt } from "./geometry";
 import type { WheelRack } from "./layout";

@@ -21,7 +21,7 @@ import {
   useStats,
   type DragItem,
   type SlotContent,
-} from "@eveshipfit/react-hooks";
+} from "@eveshipfit/react";
 import { useEffect, useState, type DragEvent, type Ref } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
