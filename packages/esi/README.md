@@ -49,6 +49,13 @@ and `X-User-Agent`, as Chromium drops the first. HTTP caching is left to `fetch`
 On a 420 or 429, every request waits as long as ESI asks, and tries again up to twice. An error ESI answers with throws
 an `EsiError` with the `status`.
 
+### Boundaries
+
+`@eveshipfit/esi` is a stateless, DOM-free HTTP and PKCE OAuth client for CCP's ESI and SSO APIs. Token storage,
+refresh locking, and pilot rosters live in
+[`@eveshipfit/characters`](https://www.npmjs.com/package/@eveshipfit/characters); price source chaining and caching
+live in [`@eveshipfit/pricing`](https://www.npmjs.com/package/@eveshipfit/pricing).
+
 ## License
 
 MIT

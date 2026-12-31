@@ -32,7 +32,16 @@ Give the `FittingWindow` its browser and statistics to get the buttons that slid
 
 Icons are drawn from `@eveshipfit/images`: put the components inside an `ImagesProvider` of
 `@eveshipfit/react`. The tooltips of `ShipStatistics` come from `texts.dat` of `@eveshipfit/sde`: put it inside a
-`TextsProvider` too. `ShipStatistics` shows the fit's price when the engine has an `esi`.
+`TextsProvider` too. `ShipStatistics` shows the fit's price from the provider's `pricer` (or from `engine.esi` by
+default).
+
+### Boundaries
+
+`@eveshipfit/ui-ingame` owns the visual components, CSS Modules, `theme.css`, and DOM interaction glue (HTML
+drag-and-drop, popovers, context menus, and the WebGL hologram) that recreate EVE's in-game fitting UI. Headless React
+providers, hooks, slot actions, structured tooltip data, and value formatting live in
+[`@eveshipfit/react`](https://www.npmjs.com/package/@eveshipfit/react); pure fitting rules and simulation live in
+[`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting).
 
 ## License
 

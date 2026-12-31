@@ -59,6 +59,13 @@ const texts = await loadTexts({ url: textsUrl });
 texts.attributeTooltip(sde.attributeId("scanResolution")!); // { title: "Scan Resolution", description: "Larger values …" }
 ```
 
+### Boundaries
+
+`@eveshipfit/sde-loader` owns read-only loading and indexing of EVE's static game data (types, attributes, effects,
+market trees, localized names, and attribute tooltips), with no DOM or React dependencies. Ship fitting rules and
+simulation live in [`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting); skill list and link
+logic lives in [`@eveshipfit/skills`](https://www.npmjs.com/package/@eveshipfit/skills).
+
 ## License
 
 MIT

@@ -7,8 +7,11 @@ Part of [EVEShip.fit](https://eveship.fit).
 ## Install
 
 ```sh
-npm install @eveshipfit/react @eveshipfit/fitting @eveshipfit/dogma-engine @eveshipfit/sde-loader @eveshipfit/sde @eveshipfit/images react
+npm install @eveshipfit/react @eveshipfit/fitting @eveshipfit/dogma-engine @eveshipfit/sde-loader @eveshipfit/sde react
 ```
+
+`@eveshipfit/images` and `@eveshipfit/hologram` are optional peer dependencies — install them only when using
+`ImagesProvider` or `HologramProvider`.
 
 ## Usage
 

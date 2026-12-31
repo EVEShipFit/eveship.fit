@@ -57,6 +57,14 @@ whose finished entries cannot be worked out.
 For the binary snapshot inside a link directly, see `encodeSnapshot`, `decodeSnapshot`, `snapshotCharacterId`, and
 `skillListOf`.
 
+### Boundaries
+
+`@eveshipfit/skills` owns pure EVE skill math (`allSkills`, `parseSkillList`, `missingSkills`) and SkillQ / EVEShip.fit
+skill share link codecs and verification, with no DOM or React dependencies. Determining which types a fit uses lives
+in [`@eveshipfit/fitting`](https://www.npmjs.com/package/@eveshipfit/fitting) (`typesInUse`); persisted pilot rosters
+and ESI skill syncing live in [`@eveshipfit/characters`](https://www.npmjs.com/package/@eveshipfit/characters); React
+hooks live in [`@eveshipfit/react`](https://www.npmjs.com/package/@eveshipfit/react).
+
 ## License
 
 MIT
