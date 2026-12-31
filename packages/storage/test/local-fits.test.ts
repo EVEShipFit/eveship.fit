@@ -1,18 +1,13 @@
 import type { Fit } from "@eveshipfit/fitting";
 import { afterEach, expect, test, vi } from "vitest";
 
-import {
-  LocalFits,
-  MemoryChangeHub,
-  memoryRecordStore,
-  type LocalFitsOptions,
-  type RecordStore,
-} from "../src/index.js";
+import type { LocalFits, RecordStore } from "../src/index.js";
+import { ChangeHub, localFits, recordStore, type MemoryLocalFitsOptions } from "../src/memory/index.js";
 
 const opened: LocalFits[] = [];
 
-function open(options?: LocalFitsOptions): LocalFits {
-  const fits = new LocalFits(options);
+function open(options?: MemoryLocalFitsOptions): LocalFits {
+  const fits = localFits(options);
   opened.push(fits);
   return fits;
 }
@@ -25,7 +20,7 @@ const brawler: Fit = { name: "Brawler", ship: { type_id: 587 }, items: [] };
 const kiter: Fit = { name: "Kiter", ship: { type_id: 587 }, items: [] };
 
 test("saves and lists", async () => {
-  const store = memoryRecordStore<Fit>();
+  const store = recordStore<Fit>();
   const fits = open({ store });
   const saved = [fits.save(brawler), fits.save(kiter)];
   expect(fits.list()).toEqual([brawler, kiter]);
@@ -45,7 +40,7 @@ test("the same ship and name overwrites", async () => {
 });
 
 test("removes", async () => {
-  const store = memoryRecordStore<Fit>();
+  const store = recordStore<Fit>();
   const fits = open({ store });
   await fits.save(brawler);
   await fits.save(kiter);
@@ -70,8 +65,8 @@ test("the list only changes identity when it changes, and says so", async () => 
 });
 
 test("another instance saving keeps what this one saved, and shows up here", async () => {
-  const store = memoryRecordStore<Fit>();
-  const hub = new MemoryChangeHub();
+  const store = recordStore<Fit>();
+  const hub = new ChangeHub();
   const one = open({ store, channel: hub.channel() });
   const other = open({ store, channel: hub.channel() });
   await one.save(brawler);
@@ -82,7 +77,7 @@ test("another instance saving keeps what this one saved, and shows up here", asy
 });
 
 test("a character's fits are kept apart from local fits, by fitting ID", async () => {
-  const store = memoryRecordStore<Fit>();
+  const store = recordStore<Fit>();
   const fits = open({ store });
   await fits.save(brawler);
   await fits.setCharacterFits(
@@ -103,7 +98,7 @@ test("a character's fits are kept apart from local fits, by fitting ID", async (
 });
 
 test("a character's fits replace the ones it had, and leave the others", async () => {
-  const store = memoryRecordStore<Fit>();
+  const store = recordStore<Fit>();
   const fits = open({ store });
   await fits.setCharacterFits(
     90000001,
@@ -160,7 +155,7 @@ test("calls onSave when saving a local fit", async () => {
 });
 
 test("adds a character's fit in place of another", async () => {
-  const store = memoryRecordStore<Fit>();
+  const store = recordStore<Fit>();
   const fits = open({ store });
   await fits.setCharacterFits(90000001, new Map([[1, brawler]]));
 

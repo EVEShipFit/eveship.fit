@@ -1,17 +1,14 @@
 import { expect, test, vi } from "vitest";
 
+import { compareRecordKeys, hasRecordKeyPrefix, isRecordKey, sameRecordKey } from "../src/index.js";
 import {
-  MemoryChangeHub,
-  compareRecordKeys,
-  hasRecordKeyPrefix,
-  isRecordKey,
-  memoryChangeChannel,
-  memoryKeyValueStorage,
-  memoryLockProvider,
-  memoryRecordStore,
-  memorySecretStorage,
-  sameRecordKey,
-} from "../src/index.js";
+  ChangeHub,
+  changeChannel,
+  keyValueStorage,
+  lockProvider,
+  recordStore,
+  secretStorage,
+} from "../src/memory/index.js";
 
 test("record key helpers compare, match, and validate keys", () => {
   expect(isRecordKey(["browser", 587, "Brawler"])).toBe(true);
@@ -33,8 +30,8 @@ test("record key helpers compare, match, and validate keys", () => {
   expect(sorted).toEqual([[1], [1, 1], [1, 2], [2, 1], ["browser", 587, "Brawler"], ["browser", 587, "Kiter"]]);
 });
 
-test("memoryKeyValueStorage gets, sets, and removes string values", () => {
-  const storage = memoryKeyValueStorage([["existing", "1"]]);
+test("keyValueStorage gets, sets, and removes string values", () => {
+  const storage = keyValueStorage([["existing", "1"]]);
   expect(storage.getItem("existing")).toBe("1");
   expect(storage.getItem("missing")).toBeNull();
 
@@ -45,8 +42,8 @@ test("memoryKeyValueStorage gets, sets, and removes string values", () => {
   expect(storage.getItem("key")).toBeNull();
 });
 
-test("memorySecretStorage gets, sets, and removes secrets asynchronously", async () => {
-  const secrets = memorySecretStorage([["token", "abc"]]);
+test("secretStorage gets, sets, and removes secrets asynchronously", async () => {
+  const secrets = secretStorage([["token", "abc"]]);
   expect(await secrets.get("token")).toBe("abc");
   expect(await secrets.get("missing")).toBeUndefined();
 
@@ -57,8 +54,8 @@ test("memorySecretStorage gets, sets, and removes secrets asynchronously", async
   expect(await secrets.get("other")).toBeUndefined();
 });
 
-test("memoryRecordStore supports put, get, delete, ordered all, and atomic batch", async () => {
-  const store = memoryRecordStore<string>();
+test("recordStore supports put, get, delete, ordered all, and atomic batch", async () => {
+  const store = recordStore<string>();
   await store.put(["browser", 587, "Kiter"], "k");
   await store.put(["browser", 587, "Brawler"], "b");
   await store.put([1, 2], "c2");
@@ -87,8 +84,8 @@ test("memoryRecordStore supports put, get, delete, ordered all, and atomic batch
   ]);
 });
 
-test("memoryLockProvider serializes tasks sharing a lock name and allows distinct names concurrently", async () => {
-  const locks = memoryLockProvider();
+test("lockProvider serializes tasks sharing a lock name and allows distinct names concurrently", async () => {
+  const locks = lockProvider();
   const events: string[] = [];
   let releaseFirst!: () => void;
   const holdFirst = new Promise<void>((resolve) => {
@@ -119,8 +116,8 @@ test("memoryLockProvider serializes tasks sharing a lock name and allows distinc
   expect(events).toEqual(["first:start", "other", "first:end", "second:start", "second:end"]);
 });
 
-test("memoryLockProvider releases the lock when a task throws", async () => {
-  const locks = memoryLockProvider();
+test("lockProvider releases the lock when a task throws", async () => {
+  const locks = lockProvider();
   await expect(
     locks.request("pilot:1", async () => {
       throw new Error("boom");
@@ -130,8 +127,8 @@ test("memoryLockProvider releases the lock when a task throws", async () => {
   expect(await locks.request("pilot:1", async () => "recovered")).toBe("recovered");
 });
 
-test("MemoryChangeHub broadcasts to other endpoints without self-echo", () => {
-  const hub = new MemoryChangeHub();
+test("ChangeHub broadcasts to other endpoints without self-echo", () => {
+  const hub = new ChangeHub();
   const a = hub.channel();
   const b = hub.channel();
   const onA = vi.fn<() => void>();
@@ -152,8 +149,8 @@ test("MemoryChangeHub broadcasts to other endpoints without self-echo", () => {
   expect(onB).toHaveBeenCalledTimes(2);
 });
 
-test("memoryChangeChannel notifies its subscribers until unsubscribed or closed", () => {
-  const channel = memoryChangeChannel();
+test("changeChannel notifies its subscribers until unsubscribed or closed", () => {
+  const channel = changeChannel();
   const listener = vi.fn<() => void>();
   const unsubscribe = channel.subscribe(listener);
 

@@ -13,7 +13,7 @@ export interface IndexedDbRecordStoreOptions {
 }
 
 /** A `RecordStore` backed by IndexedDB. */
-export function indexedDbRecordStore<T>({
+export function recordStore<T>({
   factory,
   database = "eveshipfit",
   store: storeName = "fits",

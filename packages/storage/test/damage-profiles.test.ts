@@ -1,18 +1,18 @@
 import { expect, test, vi } from "vitest";
 
-import { DamageProfiles, MemoryChangeHub, memoryKeyValueStorage } from "../src/index.js";
+import { ChangeHub, damageProfiles, keyValueStorage } from "../src/memory/index.js";
 
 const em = { em: 1, thermal: 0, kinetic: 0, explosive: 0 };
 const thermal = { em: 0, thermal: 1, kinetic: 0, explosive: 0 };
 
 test("profiles are kept in storage", () => {
-  const storage = memoryKeyValueStorage();
-  new DamageProfiles({ storage }).save({ name: "EM", profile: em });
-  expect(new DamageProfiles({ storage }).list()).toEqual([{ name: "EM", profile: em }]);
+  const storage = keyValueStorage();
+  damageProfiles({ storage }).save({ name: "EM", profile: em });
+  expect(damageProfiles({ storage }).list()).toEqual([{ name: "EM", profile: em }]);
 });
 
 test("saving replaces in place, also when renaming", () => {
-  const profiles = new DamageProfiles();
+  const profiles = damageProfiles();
   profiles.save({ name: "A", profile: em });
   profiles.save({ name: "B", profile: em });
   profiles.save({ name: "A", profile: thermal });
@@ -29,7 +29,7 @@ test("saving replaces in place, also when renaming", () => {
 });
 
 test("remove", () => {
-  const profiles = new DamageProfiles();
+  const profiles = damageProfiles();
   profiles.save({ name: "A", profile: em });
   profiles.remove("A");
   expect(profiles.list()).toEqual([]);
@@ -37,7 +37,7 @@ test("remove", () => {
 
 test("broken entries are skipped", () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const storage = memoryKeyValueStorage([
+  const storage = keyValueStorage([
     [
       "eveshipfit.damage-profiles",
       JSON.stringify([
@@ -49,17 +49,17 @@ test("broken entries are skipped", () => {
       ]),
     ],
   ]);
-  expect(new DamageProfiles({ storage }).list()).toEqual([{ name: "Good", profile: em }]);
+  expect(damageProfiles({ storage }).list()).toEqual([{ name: "Good", profile: em }]);
 
   storage.setItem("eveshipfit.damage-profiles", "{");
-  expect(new DamageProfiles({ storage }).list()).toEqual([]);
+  expect(damageProfiles({ storage }).list()).toEqual([]);
 });
 
 test("syncs across instances over a change channel until closed", () => {
-  const storage = memoryKeyValueStorage();
-  const hub = new MemoryChangeHub();
-  const one = new DamageProfiles({ storage, channel: hub.channel() });
-  const other = new DamageProfiles({ storage, channel: hub.channel() });
+  const storage = keyValueStorage();
+  const hub = new ChangeHub();
+  const one = damageProfiles({ storage, channel: hub.channel() });
+  const other = damageProfiles({ storage, channel: hub.channel() });
   const listener = vi.fn<() => void>();
   other.subscribe(listener);
 

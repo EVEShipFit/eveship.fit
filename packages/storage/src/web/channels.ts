@@ -2,7 +2,7 @@ import type { ChangeChannel } from "../types.js";
 import { safeStorage } from "./storage.js";
 
 /** A `ChangeChannel` backed by `BroadcastChannel`. */
-export function broadcastChangeChannel(name: string): ChangeChannel {
+export function broadcastChannel(name: string): ChangeChannel {
   const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(name) : undefined;
   const listeners = new Set<() => void>();
   const onMessage = () => {
@@ -29,7 +29,7 @@ export function broadcastChangeChannel(name: string): ChangeChannel {
   };
 }
 
-export interface StorageChangeChannelOptions {
+export interface StorageChannelOptions {
   /** The Web Storage area to filter for; `localStorage` when left out. */
   storage?: Storage;
   /** Event target emitting `storage` events; `globalThis` when left out. */
@@ -37,7 +37,7 @@ export interface StorageChangeChannelOptions {
 }
 
 /** A `ChangeChannel` driven by browser `storage` events for `key`. */
-export function storageChangeChannel(key: string, options: StorageChangeChannelOptions = {}): ChangeChannel {
+export function storageChannel(key: string, options: StorageChannelOptions = {}): ChangeChannel {
   const listeners = new Set<() => void>();
   const area = options.storage ?? safeStorage(() => globalThis.localStorage);
   const target = options.target ?? globalThis;

@@ -5,7 +5,7 @@ import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
 import type { MarketGroupNode, ModuleGroupNode, SdeType } from "@eveshipfit/sde-loader";
 import { Pricer, esiPrices, zKillboardPrices, type ZKillboardPriceSource } from "@eveshipfit/pricing";
-import { DamageProfiles, LocalFits } from "@eveshipfit/storage";
+import * as memory from "@eveshipfit/storage/memory";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeAll, expect, test, vi } from "vitest";
@@ -86,7 +86,7 @@ beforeAll(async () => {
 });
 
 function render<T>(hook: () => T, props: Omit<EveShipFitProviderProps, "engine"> = {}) {
-  const { localFits = new LocalFits(), damageProfiles = new DamageProfiles(), ...rest } = props;
+  const { localFits = memory.localFits(), damageProfiles = memory.damageProfiles(), ...rest } = props;
   return renderHook(hook, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <EveShipFitProvider engine={engine} localFits={localFits} damageProfiles={damageProfiles} {...rest}>
@@ -444,7 +444,7 @@ test("fighter tubes follow the preview, and the fighter bay lists what is not la
 });
 
 test("a damage profile changes the ehp until it is removed", () => {
-  const damageProfiles = new DamageProfiles();
+  const damageProfiles = memory.damageProfiles();
   const { result } = render(() => ({ profiles: useDamageProfiles(), ehp: useAttribute("ehp") }), { damageProfiles });
   const uniform = result.current.ehp.value!;
   expect(result.current.profiles.current).toBeUndefined();
@@ -531,7 +531,7 @@ test("missing skills follow the character", () => {
 
 test("a logged-in character flies the fit with its own skills, and has its fittings", async () => {
   const gunnery = engine.sde.typeByName("Gunnery")!.id;
-  const localFits = new LocalFits();
+  const localFits = memory.localFits();
   const characters = new EsiCharacters({
     esi: {
       characterSkills: async () => ({
@@ -612,7 +612,7 @@ test("personal fits are those of every logged-in character, each fit once", asyn
   });
   const logins = [login(1), login(2)];
   const deleted: [number, number][] = [];
-  const localFits = new LocalFits();
+  const localFits = memory.localFits();
   const characters = new EsiCharacters({
     esi: {
       characterSkills: async () => ({ skills: [], total_sp: 0 }),
@@ -655,7 +655,7 @@ test("saves follow who flies the fit, until a pick", async () => {
   const write = ["esi-fittings.write_fittings.v1"];
   const logins = [pilot(1, "Ana", write), pilot(2, "Bo", write), pilot(3, "Cy", [])];
   const added: [number, string][] = [];
-  const localFits = new LocalFits();
+  const localFits = memory.localFits();
   const characters = new EsiCharacters({
     esi: {
       characterSkills: async () => ({ skills: [], total_sp: 0 }),
@@ -876,7 +876,7 @@ test("info of a ref that no longer holds the type is as the SDE has it", () => {
 
 test("saved fits", () => {
   const { result } = render(() => ({ localFits: useLocalFits(), fit: useFit() }), {
-    localFits: new LocalFits(),
+    localFits: memory.localFits(),
   });
 
   act(() => result.current.localFits.save(result.current.fit));

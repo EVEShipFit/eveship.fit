@@ -1,15 +1,14 @@
 import type { Fit } from "@eveshipfit/fitting";
 
 import { sameRecordKey } from "./keys.js";
-import { memoryRecordStore } from "./memory/records.js";
 import type { ChangeChannel, RecordEntry, RecordKey, RecordMutation, RecordStore } from "./types.js";
 
 /** Who a fit belongs to: the local store (`"browser"`), or a logged-in character by its ID. */
 export type FitOwner = "browser" | number;
 
 export interface LocalFitsOptions {
-  /** Backing record store; in-memory when left out. */
-  store?: RecordStore<Fit>;
+  /** Backing record store (for example from `@eveshipfit/storage/web` or `@eveshipfit/storage/memory`). */
+  store: RecordStore<Fit>;
   /** Cross-instance change notifications (such as `BroadcastChannel` on web). */
   channel?: ChangeChannel;
   /** Called when a user saves a fit (for example, to request persistent browser storage). */
@@ -30,8 +29,8 @@ export class LocalFits {
   #reads = 0;
   #pendingWrites = 0;
 
-  constructor({ store, channel, onSave }: LocalFitsOptions = {}) {
-    this.#store = store ?? memoryRecordStore<Fit>();
+  constructor({ store, channel, onSave }: LocalFitsOptions) {
+    this.#store = store;
     this.#channel = channel;
     this.#onSave = onSave;
     this.#unsubscribeChannel = channel?.subscribe(() => void this.#reload());

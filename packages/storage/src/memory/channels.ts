@@ -1,7 +1,7 @@
 import type { ChangeChannel } from "../types.js";
 
 /** In-memory broadcast bus for multi-instance change sync (matching `BroadcastChannel` semantics). */
-export class MemoryChangeHub {
+export class ChangeHub {
   readonly #endpoints = new Set<Set<() => void>>();
 
   /** Creates a channel endpoint; `notify()` on one endpoint reaches every other open endpoint on this hub. */
@@ -37,7 +37,7 @@ export class MemoryChangeHub {
 }
 
 /** A standalone in-memory `ChangeChannel` where `notify()` invokes its own subscribers. */
-export function memoryChangeChannel(): ChangeChannel {
+export function changeChannel(): ChangeChannel {
   const listeners = new Set<() => void>();
   return {
     notify: () => {

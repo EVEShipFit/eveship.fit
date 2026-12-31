@@ -1,4 +1,5 @@
-export { MemoryChangeHub, memoryChangeChannel } from "./channels.js";
-export { memoryLockProvider } from "./locks.js";
-export { memoryRecordStore } from "./records.js";
-export { memoryKeyValueStorage, memorySecretStorage } from "./storage.js";
+export { ChangeHub, changeChannel } from "./channels.js";
+export { lockProvider } from "./locks.js";
+export { recordStore } from "./records.js";
+export { keyValueStorage, secretStorage } from "./storage.js";
+export { damageProfiles, localFits, type MemoryDamageProfilesOptions, type MemoryLocalFitsOptions } from "./stores.js";

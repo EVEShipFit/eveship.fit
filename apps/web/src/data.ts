@@ -12,7 +12,7 @@ import { EsiCharacters, ImportedCharacters } from "@eveshipfit/react-hooks";
 import { loadSde, loadTexts, type Sde, type Texts } from "@eveshipfit/sde-loader";
 import { findSkillLink } from "@eveshipfit/skills";
 import type { DamageProfiles, LocalFits } from "@eveshipfit/storage";
-import { webDamageProfiles, webLocalFits } from "@eveshipfit/storage/web";
+import * as webStorage from "@eveshipfit/storage/web";
 
 import { keptCharacter } from "./character";
 import { finishLogin, type Login } from "./login";
@@ -55,8 +55,8 @@ export async function loadData(esi: Esi, game: Game): Promise<Data | null> {
   try {
     // The login and the skill link leave the URL once taken, so first see if the page has to reload.
     await game.found;
-    const localFits = webLocalFits();
-    const damageProfiles = webDamageProfiles();
+    const localFits = webStorage.localFits();
+    const damageProfiles = webStorage.damageProfiles();
     moveV1Fits(localFits).catch(console.error);
     const characters = loadCharacters(esi, game.engine, localFits);
     const importedCharacters = loadImportedCharacters();

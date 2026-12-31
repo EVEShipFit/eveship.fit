@@ -6,7 +6,7 @@ import {
   TextsProvider,
   useHasFit,
 } from "@eveshipfit/react-hooks";
-import { DamageProfiles } from "@eveshipfit/storage";
+import { damageProfiles } from "@eveshipfit/storage/memory";
 import type { Images } from "@eveshipfit/images";
 import { Dialog, FittingWindow, FittingWindowLoading, ItemBrowser, ShipStatistics } from "@eveshipfit/ui-ingame";
 import { Activity, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -21,7 +21,7 @@ import { ScaleGrip } from "./ScaleGrip";
 import { Skills } from "./Skills";
 
 /** Apart from the user's own, and not kept. */
-const tourProfiles = new DamageProfiles();
+const tourProfiles = damageProfiles();
 
 export interface FittingProps {
   data: Data | null;

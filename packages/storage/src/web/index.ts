@@ -1,11 +1,11 @@
-export { broadcastChangeChannel, storageChangeChannel, type StorageChangeChannelOptions } from "./channels.js";
-export { indexedDbRecordStore, type IndexedDbRecordStoreOptions } from "./indexeddb.js";
-export { webLockProvider } from "./locks.js";
+export { broadcastChannel, storageChannel, type StorageChannelOptions } from "./channels.js";
+export { recordStore, type IndexedDbRecordStoreOptions } from "./indexeddb.js";
+export { lockProvider } from "./locks.js";
 export {
+  keyValueStorage,
   localKeyValueStorage,
   requestPersistentStorage,
+  secretStorage,
   sessionKeyValueStorage,
-  webKeyValueStorage,
-  webSecretStorage,
 } from "./storage.js";
-export { webDamageProfiles, webLocalFits, type WebDamageProfilesOptions, type WebLocalFitsOptions } from "./stores.js";
+export { damageProfiles, localFits, type WebDamageProfilesOptions, type WebLocalFitsOptions } from "./stores.js";

@@ -2,7 +2,7 @@ import { compareRecordKeys, hasRecordKeyPrefix } from "../keys.js";
 import type { RecordEntry, RecordKey, RecordMutation, RecordStore } from "../types.js";
 
 /** An in-memory `RecordStore`, optionally seeded with initial entries. */
-export function memoryRecordStore<T>(initial?: Iterable<RecordEntry<T>>): RecordStore<T> {
+export function recordStore<T>(initial?: Iterable<RecordEntry<T>>): RecordStore<T> {
   const items = new Map<string, RecordEntry<T>>();
   if (initial !== undefined) {
     for (const entry of initial) {

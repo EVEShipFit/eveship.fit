@@ -4,15 +4,15 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { LocalFits } from "../src/index.js";
 import {
-  broadcastChangeChannel,
-  indexedDbRecordStore,
+  broadcastChannel,
+  damageProfiles,
+  keyValueStorage,
+  localFits,
+  lockProvider,
+  recordStore,
   requestPersistentStorage,
-  storageChangeChannel,
-  webDamageProfiles,
-  webKeyValueStorage,
-  webLocalFits,
-  webLockProvider,
-  webSecretStorage,
+  secretStorage,
+  storageChannel,
   type WebLocalFitsOptions,
 } from "../src/web/index.js";
 
@@ -24,7 +24,7 @@ function database(): Required<WebLocalFitsOptions> {
 }
 
 function open(options: WebLocalFitsOptions): LocalFits {
-  const fits = webLocalFits(options);
+  const fits = localFits(options);
   opened.push(fits);
   return fits;
 }
@@ -51,9 +51,9 @@ function fakeStorage(): Storage {
   };
 }
 
-test("indexedDbRecordStore supports put, get, delete, ordered all, and atomic batch", async () => {
+test("recordStore supports put, get, delete, ordered all, and atomic batch in IndexedDB", async () => {
   const factory = new IDBFactory();
-  const store = indexedDbRecordStore<string>({ factory, database: "records-test", store: "records" });
+  const store = recordStore<string>({ factory, database: "records-test", store: "records" });
   try {
     await store.put(["browser", 587, "Kiter"], "k");
     await store.put(["browser", 587, "Brawler"], "b");
@@ -86,7 +86,7 @@ test("indexedDbRecordStore supports put, get, delete, ordered all, and atomic ba
   }
 });
 
-test("webLocalFits persists fits in IndexedDB and syncs across tabs over BroadcastChannel", async () => {
+test("localFits persists fits in IndexedDB and syncs across tabs over BroadcastChannel", async () => {
   const db = database();
   const one = open(db);
   const other = open(db);
@@ -102,7 +102,7 @@ test("webLocalFits persists fits in IndexedDB and syncs across tabs over Broadca
   await vi.waitFor(() => expect(reopened.list()).toEqual([brawler, kiter]));
 });
 
-test("webLocalFits handles character fit replacement and removal in IndexedDB", async () => {
+test("localFits handles character fit replacement and removal in IndexedDB", async () => {
   const db = database();
   const fits = open(db);
   await fits.save(brawler);
@@ -121,7 +121,7 @@ test("webLocalFits handles character fit replacement and removal in IndexedDB", 
   expect(reopened.list()).toEqual([brawler]);
 });
 
-test("webLocalFits works in memory where the browser blocks IndexedDB", async () => {
+test("localFits works in memory where the browser blocks IndexedDB", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const blocked = {
     open: () => {
@@ -134,22 +134,22 @@ test("webLocalFits works in memory where the browser blocks IndexedDB", async ()
   expect(fits.list()).toEqual([brawler]);
 });
 
-test("webKeyValueStorage and webSecretStorage adapt Web Storage", async () => {
+test("keyValueStorage and secretStorage adapt Web Storage", async () => {
   const raw = fakeStorage();
-  const kv = webKeyValueStorage(raw);
+  const kv = keyValueStorage(raw);
   kv.setItem("a", "1");
   expect(kv.getItem("a")).toBe("1");
   kv.removeItem("a");
   expect(kv.getItem("a")).toBeNull();
 
-  const secrets = webSecretStorage(kv);
+  const secrets = secretStorage(kv);
   await secrets.set("refresh", "secret");
   expect(await secrets.get("refresh")).toBe("secret");
   await secrets.remove("refresh");
   expect(await secrets.get("refresh")).toBeUndefined();
 });
 
-test("webLockProvider delegates to navigator.locks and falls back in memory when unavailable", async () => {
+test("lockProvider delegates to navigator.locks and falls back in memory when unavailable", async () => {
   const seen: string[] = [];
   const fakeLocks = {
     request: async <T>(name: string, callback: () => Promise<T>) => {
@@ -158,18 +158,18 @@ test("webLockProvider delegates to navigator.locks and falls back in memory when
     },
   } as Pick<LockManager, "request">;
 
-  const locks = webLockProvider(fakeLocks);
+  const locks = lockProvider(fakeLocks);
   expect(await locks.request("esi:1", async () => "ok")).toBe("ok");
   expect(seen).toEqual(["esi:1"]);
 
-  const fallback = webLockProvider(undefined);
+  const fallback = lockProvider(undefined);
   expect(await fallback.request("esi:2", async () => "in-memory")).toBe("in-memory");
 });
 
-test("broadcastChangeChannel relays notifications between open channels", async () => {
+test("broadcastChannel relays notifications between open channels", async () => {
   const name = `channel-${++databases}`;
-  const one = broadcastChangeChannel(name);
-  const other = broadcastChangeChannel(name);
+  const one = broadcastChannel(name);
+  const other = broadcastChannel(name);
   const onOther = vi.fn<() => void>();
   other.subscribe(onOther);
 
@@ -182,11 +182,11 @@ test("broadcastChangeChannel relays notifications between open channels", async 
   }
 });
 
-test("storageChangeChannel reacts to matching storage events and detaches on close", () => {
+test("storageChannel reacts to matching storage events and detaches on close", () => {
   const area = fakeStorage();
   const otherArea = fakeStorage();
   const target = new EventTarget();
-  const channel = storageChangeChannel("k", { storage: area, target });
+  const channel = storageChannel("k", { storage: area, target });
   const listener = vi.fn<() => void>();
   channel.subscribe(listener);
 
@@ -214,13 +214,13 @@ test("storageChangeChannel reacts to matching storage events and detaches on clo
   expect(listener).toHaveBeenCalledTimes(2);
 });
 
-test("webDamageProfiles persists to Web Storage", () => {
+test("damageProfiles persists to Web Storage", () => {
   const storage = fakeStorage();
-  const profiles = webDamageProfiles({ storage });
+  const profiles = damageProfiles({ storage });
   profiles.save({ name: "EM", profile: em });
   profiles.close();
 
-  const again = webDamageProfiles({ storage });
+  const again = damageProfiles({ storage });
   expect(again.list()).toEqual([{ name: "EM", profile: em }]);
   again.close();
 });

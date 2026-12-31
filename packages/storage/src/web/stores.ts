@@ -2,9 +2,10 @@ import type { Fit } from "@eveshipfit/fitting";
 
 import { DEFAULT_DAMAGE_PROFILES_KEY, DamageProfiles } from "../damage-profiles.js";
 import { LocalFits } from "../local-fits.js";
-import { broadcastChangeChannel, storageChangeChannel } from "./channels.js";
-import { indexedDbRecordStore } from "./indexeddb.js";
-import { requestPersistentStorage, safeStorage, webKeyValueStorage } from "./storage.js";
+import { keyValueStorage as memoryKeyValueStorage } from "../memory/storage.js";
+import { broadcastChannel, storageChannel } from "./channels.js";
+import { recordStore } from "./indexeddb.js";
+import { keyValueStorage, requestPersistentStorage, safeStorage } from "./storage.js";
 
 export interface WebLocalFitsOptions {
   /** `indexedDB` when left out. */
@@ -14,10 +15,10 @@ export interface WebLocalFitsOptions {
 }
 
 /** Creates a `LocalFits` backed by IndexedDB, `BroadcastChannel`, and persistent browser storage. */
-export function webLocalFits({ factory, name = "eveshipfit" }: WebLocalFitsOptions = {}): LocalFits {
+export function localFits({ factory, name = "eveshipfit" }: WebLocalFitsOptions = {}): LocalFits {
   return new LocalFits({
-    store: indexedDbRecordStore<Fit>({ factory, database: name, store: "fits" }),
-    channel: broadcastChangeChannel(name),
+    store: recordStore<Fit>({ factory, database: name, store: "fits" }),
+    channel: broadcastChannel(name),
     onSave: () => {
       void requestPersistentStorage();
     },
@@ -31,14 +32,14 @@ export interface WebDamageProfilesOptions {
 }
 
 /** Creates a `DamageProfiles` backed by Web Storage and cross-tab `storage` events. */
-export function webDamageProfiles({
+export function damageProfiles({
   storage,
   key = DEFAULT_DAMAGE_PROFILES_KEY,
 }: WebDamageProfilesOptions = {}): DamageProfiles {
   const area = storage ?? safeStorage(() => globalThis.localStorage);
   return new DamageProfiles({
-    storage: area === undefined ? undefined : webKeyValueStorage(area),
-    channel: area === undefined ? undefined : storageChangeChannel(key, { storage: area }),
+    storage: area === undefined ? memoryKeyValueStorage() : keyValueStorage(area),
+    channel: area === undefined ? undefined : storageChannel(key, { storage: area }),
     key,
   });
 }

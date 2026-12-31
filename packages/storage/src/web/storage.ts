@@ -1,7 +1,7 @@
 import type { KeyValueStorage, SecretStorage } from "../types.js";
 
 /** Wraps a Web Storage (`localStorage` or `sessionStorage`) as a `KeyValueStorage`. */
-export function webKeyValueStorage(storage: Storage): KeyValueStorage {
+export function keyValueStorage(storage: Storage): KeyValueStorage {
   return {
     getItem: (key) => storage.getItem(key),
     setItem: (key, value) => storage.setItem(key, value),
@@ -12,17 +12,17 @@ export function webKeyValueStorage(storage: Storage): KeyValueStorage {
 /** `localStorage` as a `KeyValueStorage`, or undefined where the browser blocks Web Storage. */
 export function localKeyValueStorage(): KeyValueStorage | undefined {
   const storage = safeStorage(() => globalThis.localStorage);
-  return storage === undefined ? undefined : webKeyValueStorage(storage);
+  return storage === undefined ? undefined : keyValueStorage(storage);
 }
 
 /** `sessionStorage` as a `KeyValueStorage`, or undefined where the browser blocks Web Storage. */
 export function sessionKeyValueStorage(): KeyValueStorage | undefined {
   const storage = safeStorage(() => globalThis.sessionStorage);
-  return storage === undefined ? undefined : webKeyValueStorage(storage);
+  return storage === undefined ? undefined : keyValueStorage(storage);
 }
 
 /** Adapts a `KeyValueStorage` (such as Web Storage) to the async `SecretStorage` interface. */
-export function webSecretStorage(storage: KeyValueStorage): SecretStorage {
+export function secretStorage(storage: KeyValueStorage): SecretStorage {
   return {
     get: async (key) => storage.getItem(key) ?? undefined,
     set: async (key, value) => storage.setItem(key, value),

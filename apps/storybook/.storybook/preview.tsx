@@ -9,7 +9,8 @@ import {
   TextsProvider,
 } from "@eveshipfit/react-hooks";
 import type { Texts } from "@eveshipfit/sde-loader";
-import { DamageProfiles, LocalFits, type NamedDamageProfile } from "@eveshipfit/storage";
+import type { LocalFits, NamedDamageProfile } from "@eveshipfit/storage";
+import * as memoryStorage from "@eveshipfit/storage/memory";
 import type { Decorator, Preview } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
 
@@ -97,12 +98,12 @@ function WithFit({
 }: WithFitProps) {
   const [store] = useState(() => engine.createFit(fit === null ? undefined : (fit ?? { ship: 587 }), character));
   const [saved] = useState(() => {
-    const fits = new LocalFits();
+    const fits = memoryStorage.localFits();
     for (const one of localFits) void fits.save(one);
     return fits;
   });
   const [profiles] = useState(() => {
-    const made = new DamageProfiles();
+    const made = memoryStorage.damageProfiles();
     for (const one of damageProfiles) made.save(one);
     return made;
   });

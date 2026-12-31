@@ -108,21 +108,21 @@ with what the skill queue finished, and their fittings into the `LocalFits` give
 again; `saveFit` saves a fit in EVE for a character that may; `remove` logs one out.
 
 ```tsx
-import { webLocalFits } from "@eveshipfit/storage/web";
+import { localFits } from "@eveshipfit/storage/web";
 
-const localFits = webLocalFits();
+const fits = localFits();
 const characters = new EsiCharacters({
   esi,
   sso: new Sso({ clientId, redirectUri: location.origin + "/" }),
   engine: Promise.resolve(engine),
-  localFits,
+  localFits: fits,
 });
 
 const code = url.searchParams.get("code");
 const character = code ? String(await characters.finishLogin(code, url.searchParams.get("state")!)) : undefined;
 characters.loadAll();
 
-<EveShipFitProvider engine={engine} localFits={localFits} characters={characters} character={character}>
+<EveShipFitProvider engine={engine} localFits={fits} characters={characters} character={character}>
 ```
 
 To fly with someone else's skills, pass an `ImportedCharacters` to the provider; `useCharacters().add` adds one

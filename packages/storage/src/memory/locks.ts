@@ -1,7 +1,7 @@
 import type { LockProvider } from "../types.js";
 
 /** An in-process `LockProvider` that queues concurrent tasks sharing a lock name. */
-export function memoryLockProvider(): LockProvider {
+export function lockProvider(): LockProvider {
   const tails = new Map<string, Promise<unknown>>();
   return {
     async request<T>(name: string, task: () => Promise<T>): Promise<T> {

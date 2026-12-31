@@ -1,6 +1,5 @@
 import type { DamageProfile } from "@eveshipfit/fitting";
 
-import { memoryKeyValueStorage } from "./memory/storage.js";
 import type { ChangeChannel, KeyValueStorage } from "./types.js";
 
 export interface NamedDamageProfile {
@@ -11,8 +10,8 @@ export interface NamedDamageProfile {
 export const DEFAULT_DAMAGE_PROFILES_KEY = "eveshipfit.damage-profiles";
 
 export interface DamageProfilesOptions {
-  /** Backing key-value store; in-memory when left out. */
-  storage?: KeyValueStorage;
+  /** Backing key-value store (for example from `@eveshipfit/storage/web` or `@eveshipfit/storage/memory`). */
+  storage: KeyValueStorage;
   /** Cross-instance change notifications (such as Web Storage `storage` events). */
   channel?: ChangeChannel;
   key?: string;
@@ -29,8 +28,8 @@ export class DamageProfiles {
   readonly #listeners = new Set<() => void>();
   #profiles: readonly NamedDamageProfile[];
 
-  constructor({ storage, channel, key = DEFAULT_DAMAGE_PROFILES_KEY }: DamageProfilesOptions = {}) {
-    this.#storage = storage ?? memoryKeyValueStorage();
+  constructor({ storage, channel, key = DEFAULT_DAMAGE_PROFILES_KEY }: DamageProfilesOptions) {
+    this.#storage = storage;
     this.#channel = channel;
     this.#key = key;
     this.#profiles = this.#read();
