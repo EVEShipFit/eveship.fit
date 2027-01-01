@@ -13,21 +13,30 @@ export interface NumberFormat {
   rounding?: Rounding;
 }
 
-const formatters = new Map<string, Intl.NumberFormat>();
+function formatDecimal(value: number, decimals: number, fixed: boolean, grouping: boolean): string {
+  if (!Number.isFinite(value)) return Number.isNaN(value) ? "NaN" : value < 0 ? "-∞" : "∞";
 
-function formatterFor(decimals: number, fixed: boolean, grouping: boolean): Intl.NumberFormat {
-  const key = `${decimals},${fixed},${grouping}`;
-  let formatter = formatters.get(key);
-  if (formatter === undefined) {
-    formatter = new Intl.NumberFormat("en-US", {
-      minimumFractionDigits: fixed ? decimals : 0,
-      maximumFractionDigits: decimals,
-      useGrouping: grouping,
-      signDisplay: "negative",
-    });
-    formatters.set(key, formatter);
+  const abs = Math.abs(value);
+  let [intPart, fracPart] = toDecimalParts(abs, decimals);
+  if (!fixed && fracPart !== "") fracPart = fracPart.replace(/0+$/, "");
+  if (grouping && intPart.length > 3) intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+  const negative = value < 0 && (intPart !== "0" || /[1-9]/.test(fracPart));
+  const sign = negative ? "-" : "";
+  return fracPart === "" ? `${sign}${intPart}` : `${sign}${intPart}.${fracPart}`;
+}
+
+function toDecimalParts(abs: number, decimals: number): [string, string] {
+  const raw = abs.toFixed(decimals);
+  if (!raw.includes("e")) {
+    const [intPart = "0", fracPart = ""] = raw.split(".");
+    return [intPart, fracPart];
   }
-  return formatter;
+  // Numbers >= 1e21 are exact integers in IEEE-754 float64; expand scientific notation.
+  const [mantissa = "0", exp = "0"] = raw.split("e");
+  const [whole = "0", frac = ""] = mantissa.split(".");
+  const zeros = Number(exp) - frac.length;
+  return [`${whole}${frac}${"0".repeat(Math.max(0, zeros))}`, "0".repeat(decimals)];
 }
 
 function round(value: number, decimals: number, rounding: Rounding): number {
@@ -43,7 +52,7 @@ export function formatNumber(
   value: number,
   { decimals = 2, fixed = false, grouping = true, rounding = "nearest" }: NumberFormat = {},
 ): string {
-  return formatterFor(decimals, fixed, grouping).format(round(value, decimals, rounding));
+  return formatDecimal(round(value, decimals, rounding), decimals, fixed, grouping);
 }
 
 /** Like "1h 2m 3s". */

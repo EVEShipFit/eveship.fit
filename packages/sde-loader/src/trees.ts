@@ -243,11 +243,12 @@ export function buildShipTree(
   return nodes.toSorted((a, b) => byName(a.group, b.group));
 }
 
-// A fixed locale, so the order does not depend on the machine it runs on.
-const collator = new Intl.Collator("en");
-
+// Case-insensitive, locale-independent comparison so the order does not depend on Intl or the host machine.
 function byName(a: { name: string }, b: { name: string }): number {
-  return collator.compare(a.name, b.name);
+  const lowerA = a.name.toLowerCase();
+  const lowerB = b.name.toLowerCase();
+  if (lowerA !== lowerB) return lowerA < lowerB ? -1 : 1;
+  return a.name === b.name ? 0 : a.name < b.name ? -1 : 1;
 }
 
 function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V) {
