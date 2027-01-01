@@ -1,4 +1,5 @@
 import type { Esi, Killmail } from "@eveshipfit/esi";
+import { gunzipSync, strFromU8 } from "fflate";
 
 import type { DogmaBackend } from "./backend.js";
 import { postLoad } from "./post-load.js";
@@ -21,7 +22,7 @@ export async function loadLink(
   if (version === "killmail") {
     return postLoad(backend, backend.loadEsiKillmail(await fetchKillmail(payload, esi)), character);
   }
-  const fit = backend.loadLink(version, await gunzip(payload));
+  const fit = backend.loadLink(version, gunzip(payload));
   return version === "eft" ? postLoad(backend, fit, character) : fit;
 }
 
@@ -36,9 +37,8 @@ async function fetchKillmail(idAndHash: string, esi: Esi | undefined): Promise<K
   return esi.killmail(Number(match[1]), match[2]!);
 }
 
-async function gunzip(base64: string): Promise<string> {
+function gunzip(base64: string): string {
   // A `+` in a query string reads back as a space.
   const bytes = Uint8Array.from(atob(base64.replaceAll(" ", "+")), (char) => char.charCodeAt(0));
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return new Response(stream).text();
+  return strFromU8(gunzipSync(bytes));
 }
