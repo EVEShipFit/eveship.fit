@@ -89,3 +89,40 @@ test("a failed price is asked for again", async () => {
   await expect(retried).resolves.toBe(1_000);
   expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+test("a hanging request aborts when its timeout expires", async () => {
+  vi.useFakeTimers();
+  let signal: AbortSignal | undefined;
+  fetch.mockImplementation(
+    (_url, init) =>
+      new Promise((_resolve, reject) => {
+        signal = init?.signal ?? undefined;
+        signal?.addEventListener("abort", () => reject(signal?.reason));
+      }),
+  );
+
+  const pending = zKillboardPrices({ timeout: 2_500 })
+    .price(1)
+    .catch((caught: unknown) => caught);
+  await vi.advanceTimersByTimeAsync(2_499);
+  expect(signal?.aborted).toBe(false);
+
+  await vi.advanceTimersByTimeAsync(1);
+  expect(signal?.aborted).toBe(true);
+  expect(await pending).toMatchObject({ name: "TimeoutError" });
+});
+
+test("timeout timers are cleared once a request settles", async () => {
+  vi.useFakeTimers();
+  const zkillboard = zKillboardPrices({ spacing: 1_000, timeout: 10_000 });
+
+  fetch.mockResolvedValueOnce(Response.json({ currentPrice: 1_000 }));
+  await expect(zkillboard.price(1)).resolves.toBe(1_000);
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(vi.getTimerCount()).toBe(0);
+
+  fetch.mockRejectedValueOnce(new Error("network down"));
+  await expect(zkillboard.price(2)).rejects.toThrow("network down");
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(vi.getTimerCount()).toBe(0);
+});

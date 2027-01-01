@@ -54,9 +54,23 @@ export function zKillboardPrices(options?: ZKillboardPriceSourceOptions): ZKillb
 }
 
 async function fetchPrice(baseUrl: string, timeout: number, typeId: number): Promise<number | undefined> {
-  const response = await fetch(`${baseUrl}/prices/${typeId}/`, { signal: AbortSignal.timeout(timeout) });
+  const response = await fetchWithTimeout(`${baseUrl}/prices/${typeId}/`, timeout);
   if (!response.ok) throw new Error(`zKillboard /prices/${typeId}/: HTTP ${response.status}`);
   const { currentPrice } = (await response.json()) as { currentPrice?: number | string };
   const price = Number(currentPrice);
   return price > 0.01 ? price : undefined;
+}
+
+async function fetchWithTimeout(url: string, timeout: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    const error = new Error("The operation timed out");
+    error.name = "TimeoutError";
+    controller.abort(error);
+  }, timeout);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }

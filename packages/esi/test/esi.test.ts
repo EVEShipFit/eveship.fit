@@ -228,3 +228,37 @@ test("deleting a character's fitting", async () => {
     }),
   );
 });
+
+test("a request that hangs aborts when its timeout expires", async () => {
+  vi.useFakeTimers();
+  let signal: AbortSignal | undefined;
+  fetch.mockImplementation(
+    (_url, init) =>
+      new Promise((_resolve, reject) => {
+        signal = init?.signal ?? undefined;
+        signal?.addEventListener("abort", () => reject(signal?.reason));
+      }),
+  );
+
+  const pending = esi()
+    .killmail(123, "abc")
+    .catch((caught: unknown) => caught);
+  await vi.advanceTimersByTimeAsync(9_999);
+  expect(signal?.aborted).toBe(false);
+
+  await vi.advanceTimersByTimeAsync(1);
+  expect(signal?.aborted).toBe(true);
+  expect(await pending).toMatchObject({ name: "TimeoutError" });
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test("timeout timers are cleared once a request settles", async () => {
+  vi.useFakeTimers();
+  fetch.mockResolvedValueOnce(Response.json({ killmail_id: 123 }));
+  await esi().killmail(123, "abc");
+  expect(vi.getTimerCount()).toBe(0);
+
+  fetch.mockRejectedValueOnce(new Error("network down"));
+  await expect(esi().killmail(123, "abc")).rejects.toThrow("network down");
+  expect(vi.getTimerCount()).toBe(0);
+});
