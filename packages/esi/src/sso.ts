@@ -85,7 +85,11 @@ export class Sso {
       {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ token_type_hint: "refresh_token", token: refreshToken, client_id: this.#clientId }),
+        body: new URLSearchParams({
+          token_type_hint: "refresh_token",
+          token: refreshToken,
+          client_id: this.#clientId,
+        }).toString(),
       },
       timeout,
     );
@@ -98,7 +102,7 @@ export class Sso {
       {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ ...grant, client_id: this.#clientId }),
+        body: new URLSearchParams({ ...grant, client_id: this.#clientId }).toString(),
       },
       timeout,
     );
