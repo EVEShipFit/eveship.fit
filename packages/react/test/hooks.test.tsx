@@ -1342,7 +1342,7 @@ test("the fit price is the shown fit's, at the engine's ESI prices", async () =>
       [DAMAGE_CONTROL_II, { type_id: DAMAGE_CONTROL_II, average_price: 500_000 }],
     ]),
   );
-  const priced = new Engine(engine.sde, esi);
+  const priced = new Engine(engine.sde, engine.backend, { esi });
   const { result } = renderHook(() => ({ price: useFitPrice(), preview: usePreview() }), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <EveShipFitProvider engine={priced}>{children}</EveShipFitProvider>
@@ -1372,7 +1372,7 @@ test("the fit price is the shown fit's, at the engine's ESI prices", async () =>
 test("the fit price is gone with the engine's ESI", async () => {
   const esi = new Esi({ userAgent: "test" });
   vi.spyOn(esi, "marketPrices").mockResolvedValue(new Map([[RIFTER, { type_id: RIFTER, average_price: 300_000 }]]));
-  let current = new Engine(engine.sde, esi);
+  let current = new Engine(engine.sde, engine.backend, { esi });
   const { result, rerender } = renderHook(() => useFitPrice(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <EveShipFitProvider engine={current}>{children}</EveShipFitProvider>
@@ -1380,7 +1380,7 @@ test("the fit price is gone with the engine's ESI", async () => {
   });
   await waitFor(() => expect(result.current.value).toBe(300_000));
 
-  current = new Engine(engine.sde);
+  current = new Engine(engine.sde, engine.backend);
   rerender();
   expect(result.current.value).toBeUndefined();
 });

@@ -6,7 +6,8 @@ import {
 } from "@eveshipfit/characters";
 import wasmUrl from "@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url";
 import { Esi, Sso } from "@eveshipfit/esi";
-import { createEngine, type Engine, type Fit, type FitStore } from "@eveshipfit/fitting";
+import { type Engine, type Fit, type FitStore } from "@eveshipfit/fitting";
+import { createEngine } from "@eveshipfit/fitting/wasm";
 import { loadHologram, type Hologram } from "@eveshipfit/hologram";
 import hologramUrl from "@eveshipfit/hologram/dist/hologram.dat?url";
 import { loadImages, type Images } from "@eveshipfit/images";

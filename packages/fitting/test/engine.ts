@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 
 import { loadSde } from "@eveshipfit/sde-loader";
 
-import { createEngine, type Engine } from "../src/index.js";
+import type { Engine } from "../src/index.js";
+import { createEngine } from "../src/wasm.js";
 
 const require = createRequire(import.meta.url);
 

@@ -15,13 +15,18 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./wasm": "./src/wasm.ts"
   },
   "publishConfig": {
     "exports": {
       ".": {
         "types": "./dist/index.d.mts",
         "default": "./dist/index.mjs"
+      },
+      "./wasm": {
+        "types": "./dist/wasm.d.mts",
+        "default": "./dist/wasm.mjs"
       }
     },
     "access": "public"
@@ -42,5 +47,10 @@
   },
   "peerDependencies": {
     "@eveshipfit/dogma-engine": "^17.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@eveshipfit/dogma-engine": {
+      "optional": true
+    }
   }
 }

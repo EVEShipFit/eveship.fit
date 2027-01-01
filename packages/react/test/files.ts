@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
-import { createEngine, type Engine } from "@eveshipfit/fitting";
+import type { Engine } from "@eveshipfit/fitting";
+import { createEngine } from "@eveshipfit/fitting/wasm";
 import { loadSde, loadTexts, type Texts } from "@eveshipfit/sde-loader";
 
 const require = createRequire(import.meta.url);

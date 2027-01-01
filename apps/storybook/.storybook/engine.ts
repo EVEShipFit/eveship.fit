@@ -1,5 +1,6 @@
 import wasmUrl from "@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url";
-import { createEngine, type Engine } from "@eveshipfit/fitting";
+import type { Engine } from "@eveshipfit/fitting";
+import { createEngine } from "@eveshipfit/fitting/wasm";
 import sdeUrl from "@eveshipfit/sde/dist/sde.dat?url";
 import { loadSde } from "@eveshipfit/sde-loader";
 

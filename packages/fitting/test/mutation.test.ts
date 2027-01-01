@@ -15,8 +15,6 @@ import {
   type MutationRoll,
   type RollKind,
 } from "../src/index.js";
-import { loadLink, saveLink } from "../src/link.js";
-import { loadText, saveText } from "../src/text.js";
 import { testEngine, typeIdOf } from "./engine.js";
 
 let engine: Engine;
@@ -309,7 +307,7 @@ describe("loadMutation", () => {
     };
     const esi = { dynamicItem: () => Promise.resolve(item) } as unknown as Esi;
 
-    const roll = await new Engine(engine.sde, esi).loadMutation(47808, 1);
+    const roll = await new Engine(engine.sde, engine.backend, { esi }).loadMutation(47808, 1);
 
     expect(roll).toEqual<MutationRoll>({
       base: extender,
@@ -502,8 +500,8 @@ describe("mutated drones", () => {
 
     const loaded =
       format === "link"
-        ? await loadLink(saveLink(saved), undefined, character)
-        : loadText(saveText(saved, "esf"), character);
+        ? await engine.loadLink(engine.saveLink(saved), character)
+        : engine.loadText(engine.saveText(saved, "esf"), character);
 
     expect(loaded.items.map(({ quantity }) => quantity)).toEqual([2, 1]);
     const back = mutatedDronesOf(engine.sde, loaded, hobgoblin)!;
