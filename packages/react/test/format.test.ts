@@ -1,5 +1,5 @@
 import type { Sde } from "@eveshipfit/sde-loader";
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
 
 import { formatAttribute, formatClock, formatDuration, formatNumber } from "../src/index.js";
 import { testEngine } from "./files.js";
@@ -15,11 +15,30 @@ function format(name: string, value: number) {
 
 test("numbers", () => {
   expect(formatNumber(1234.5678)).toBe("1,234.57");
+  expect(formatNumber(-1234567.89)).toBe("-1,234,567.89");
   expect(formatNumber(2, { decimals: 1 })).toBe("2");
   expect(formatNumber(0.25, { decimals: 0 })).toBe("0");
   expect(formatNumber(2, { decimals: 1, fixed: true })).toBe("2.0");
   expect(formatNumber(3375, { decimals: 1, fixed: true, grouping: false })).toBe("3375.0");
   expect(formatNumber(-0.01, { decimals: 1 })).toBe("0");
+  expect(formatNumber(-0.01, { decimals: 1, fixed: true })).toBe("0.0");
+  expect(formatNumber(-0, { decimals: 2, fixed: true })).toBe("0.00");
+  expect(formatNumber(1e21, { decimals: 0 })).toBe("1,000,000,000,000,000,000,000");
+  expect(formatNumber(NaN)).toBe("NaN");
+  expect(formatNumber(Infinity)).toBe("∞");
+  expect(formatNumber(-Infinity)).toBe("-∞");
+});
+
+test("numbers format identically when Intl is unavailable", () => {
+  vi.stubGlobal("Intl", undefined);
+  try {
+    expect(formatNumber(1234.5678)).toBe("1,234.57");
+    expect(formatNumber(-0.01, { decimals: 1 })).toBe("0");
+    expect(formatNumber(-0.01, { decimals: 1, fixed: true })).toBe("0.0");
+    expect(formatNumber(3375, { decimals: 1, fixed: true, grouping: false })).toBe("3375.0");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test("numbers round the way asked", () => {

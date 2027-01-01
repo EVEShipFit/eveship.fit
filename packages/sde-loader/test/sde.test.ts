@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 
 import { loadSde, type Sde } from "../src/index.js";
 import { readSdeFile } from "./files.js";
@@ -304,5 +304,22 @@ describe("trees", () => {
       "Keepstar",
       "'Draccous' Fortizar",
     ]);
+  });
+
+  test("tree sorting works when Intl is unavailable", async () => {
+    vi.stubGlobal("Intl", undefined);
+    try {
+      vi.resetModules();
+      const { buildMarketTree } = await import("../src/trees.js");
+      const groups = [
+        { id: 1, name: "Ships", parentGroupId: undefined },
+        { id: 2, name: "Ammunition & Charges", parentGroupId: undefined },
+        { id: 3, name: "drones", parentGroupId: undefined },
+      ];
+      const tree = buildMarketTree(groups, []);
+      expect(tree.map((node) => node.group.name)).toEqual(["Ammunition & Charges", "drones", "Ships"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
