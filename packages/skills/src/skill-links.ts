@@ -1,5 +1,6 @@
 import { EsiError, type Esi, type SkillQueueEntry } from "@eveshipfit/esi";
 import type { Sde } from "@eveshipfit/sde-loader";
+import { gunzipSync, strFromU8, unzlibSync } from "fflate";
 
 import {
   decodeSnapshot,
@@ -185,7 +186,7 @@ async function readOldLink(esi: Esi, { characterId, data }: SkillLink, now: numb
 
   let records: SkillRecord[];
   try {
-    records = await decodeSkills(encodedSkills);
+    records = decodeSkills(encodedSkills);
   } catch (error) {
     console.error(error);
     throw new SkillLinkError(BROKEN);
@@ -376,25 +377,22 @@ function secondsOf(date: string | undefined): number {
 // The skills in older links: a version, then the records' type IDs as deltas, their levels in 3 bits each, and the queue's
 // timings; base64url, and maybe deflated or gzipped. See https://github.com/squizzlabs/skillq/blob/main/js/codec.js.
 
-async function decodeSkills(encoded: string): Promise<SkillRecord[]> {
+function decodeSkills(encoded: string): SkillRecord[] {
   if (encoded === "" || encoded === NO_SKILLS) return [];
   if (encoded.startsWith("c1_")) {
-    return decodeRecords(new TextDecoder().decode(await decompress(fromBase64Url(encoded.slice(3)), "gzip")));
+    return decodeRecords(fromBase64Url(strFromU8(decompress(fromBase64Url(encoded.slice(3)), "gzip"))));
   }
-  if (encoded.startsWith("c2d_"))
-    return decodeRecords(toBase64Url(await decompress(fromBase64Url(encoded.slice(4)), "deflate")));
-  if (encoded.startsWith("c2g_"))
-    return decodeRecords(toBase64Url(await decompress(fromBase64Url(encoded.slice(4)), "gzip")));
-  return decodeRecords(encoded);
+  if (encoded.startsWith("c2d_")) return decodeRecords(decompress(fromBase64Url(encoded.slice(4)), "deflate"));
+  if (encoded.startsWith("c2g_")) return decodeRecords(decompress(fromBase64Url(encoded.slice(4)), "gzip"));
+  return decodeRecords(fromBase64Url(encoded));
 }
 
-async function decompress(bytes: Uint8Array, format: "deflate" | "gzip"): Promise<Uint8Array> {
-  const stream = new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream(format));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+function decompress(bytes: Uint8Array, format: "deflate" | "gzip"): Uint8Array {
+  return format === "gzip" ? gunzipSync(bytes) : unzlibSync(bytes);
 }
 
-function decodeRecords(encoded: string): SkillRecord[] {
-  const reader = new Reader(fromBase64Url(encoded));
+function decodeRecords(bytes: Uint8Array): SkillRecord[] {
+  const reader = new Reader(bytes);
   const version = reader.varUint();
   const records =
     version === 3 ? decodeV3(reader) : version === 1 || version === 2 ? decodeV1(reader, version) : undefined;

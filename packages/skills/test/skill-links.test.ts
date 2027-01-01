@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { deflateSync, gzipSync } from "node:zlib";
 
 import { EsiError, type Esi } from "@eveshipfit/esi";
 import { beforeEach, expect, test, vi, type Mock } from "vitest";
@@ -185,6 +186,37 @@ test("an older SkillQ link reads", async () => {
   expect(levels.every((level) => level >= 0 && level <= 5)).toBe(true);
   expect(shared.skills).toHaveProperty("2406"); // Planetology
   expect(shared.skills).toHaveProperty(String(GUNNERY));
+});
+
+test("legacy gzip and deflate SkillQ links read without DecompressionStream", async () => {
+  vi.stubGlobal("DecompressionStream", undefined);
+  try {
+    const raw = OLD_DATA.split(".")[0]!;
+    const rawBytes = Buffer.from(raw, "base64url");
+    const time = SHARED.toString(36);
+    const variants = [
+      `c1_${gzipSync(raw).toString("base64url")}`,
+      `c2d_${deflateSync(rawBytes).toString("base64url")}`,
+      `c2g_${gzipSync(rawBytes).toString("base64url")}`,
+    ];
+
+    for (const encoded of variants) {
+      const signature = await sign([
+        "skillq-share-v1",
+        String(PILOT),
+        String(CORPORATION),
+        JOINED,
+        encoded,
+        "",
+        "",
+        time,
+      ]);
+      const shared = await read([encoded, signature, "", "", time].join("."));
+      expect(shared.skills).toEqual({ [GUNNERY]: 4, [SMALL_HYBRID]: 3, 24241: 0 });
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test("refuses links over 30 days old, from the future, changed, or broken", async () => {

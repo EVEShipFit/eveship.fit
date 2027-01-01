@@ -28,6 +28,7 @@ catalog:
   "@vitest/browser-playwright": ^5.1.2
   babel-plugin-react-compiler: ^1.0.0
   fake-indexeddb: ^6.2.9
+  fflate: ^0.8.4
   flatbuffers: ^25.9.23
   jsdom: ^31.3.0
   oxfmt: ^0.85.0

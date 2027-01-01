@@ -154,3 +154,14 @@ test("a link without a version", async () => {
 
   await expect(engine.loadLink("587")).rejects.toThrow("<version>:<payload>");
 });
+
+test("gzipped links decode UTF-8 without DecompressionStream", async () => {
+  vi.stubGlobal("DecompressionStream", undefined);
+  try {
+    const engine = await testEngine();
+    const fit = await engine.loadLink(link("eft", "[Rifter, Ünïcode Rifter]\n200mm AutoCannon I"));
+    expect(fit.name).toBe("Ünïcode Rifter");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
