@@ -1,5 +1,18 @@
 # @eveshipfit/fitting
 
+## 4.0.0
+
+### Major Changes
+
+- Move `createEngine` to `@eveshipfit/fitting/wasm` and decouple `Engine` from WASM via `DogmaBackend` (`@eveshipfit/dogma-engine` is now an optional peer dependency). ([#454](https://github.com/EVEShipFit/eveship.fit/pull/454))
+
+  ```diff
+  -import { createEngine } from "@eveshipfit/fitting";
+  +import { createEngine } from "@eveshipfit/fitting/wasm";
+  ```
+
+  Direct `new Engine(...)` callers now pass a `DogmaBackend` and options object: `new Engine(sde, backend, { esi })`.
+
 ## 3.0.0
 
 ### Major Changes

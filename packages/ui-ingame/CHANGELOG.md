@@ -1,5 +1,13 @@
 # @eveshipfit/ui-ingame
 
+## 3.0.1
+
+### Patch Changes
+
+- Updated dependencies [[`15d6afb`](https://github.com/EVEShipFit/eveship.fit/commit/15d6afbffdbaacca3bab83937f1dfd228fb23a97)]:
+  - @eveshipfit/fitting@4.0.0
+  - @eveshipfit/react@1.0.1
+
 ## 3.0.0
 
 ### Major Changes

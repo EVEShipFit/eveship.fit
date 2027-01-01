@@ -1,6 +1,6 @@
 {
   "name": "@eveshipfit/characters",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "EVE Online character management for EVEShip.fit",
   "license": "MIT",
   "author": "EVEShipFit Team <info@eveship.fit>",
