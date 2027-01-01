@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./fetch.js";
 import type {
   CharacterFitting,
   CharacterInfo,
@@ -126,17 +127,20 @@ export class Esi {
         await new Promise((resolve) => setTimeout(resolve, paused));
       }
 
-      const response = await fetch(`${baseUrl}${path}`, {
-        ...write,
-        headers: {
-          "User-Agent": this.#userAgent,
-          "X-User-Agent": this.#userAgent,
-          "X-Compatibility-Date": compatibilityDate,
-          ...(accessToken !== undefined && { Authorization: `Bearer ${accessToken}` }),
-          ...(write?.body !== undefined && { "Content-Type": "application/json" }),
+      const response = await fetchWithTimeout(
+        `${baseUrl}${path}`,
+        {
+          ...write,
+          headers: {
+            "User-Agent": this.#userAgent,
+            "X-User-Agent": this.#userAgent,
+            "X-Compatibility-Date": compatibilityDate,
+            ...(accessToken !== undefined && { Authorization: `Bearer ${accessToken}` }),
+            ...(write?.body !== undefined && { "Content-Type": "application/json" }),
+          },
         },
-        signal: AbortSignal.timeout(timeout),
-      });
+        timeout,
+      );
       if (response.ok) return response;
 
       const wait = waitFor(response);

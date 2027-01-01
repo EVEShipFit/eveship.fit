@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "./fetch.js";
+
 const baseUrl = "https://login.eveonline.com/v2/oauth";
 const timeout = 10_000;
 
@@ -78,22 +80,28 @@ export class Sso {
 
   /** Makes the refresh token, and the login it belongs to, invalid. */
   async revoke(refreshToken: string): Promise<void> {
-    const response = await fetch(`${baseUrl}/revoke`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token_type_hint: "refresh_token", token: refreshToken, client_id: this.#clientId }),
-      signal: AbortSignal.timeout(timeout),
-    });
+    const response = await fetchWithTimeout(
+      `${baseUrl}/revoke`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ token_type_hint: "refresh_token", token: refreshToken, client_id: this.#clientId }),
+      },
+      timeout,
+    );
     if (!response.ok) throw new SsoError(response.status, undefined, undefined);
   }
 
   async #token(grant: Record<string, string>): Promise<SsoLogin> {
-    const response = await fetch(`${baseUrl}/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ ...grant, client_id: this.#clientId }),
-      signal: AbortSignal.timeout(timeout),
-    });
+    const response = await fetchWithTimeout(
+      `${baseUrl}/token`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ ...grant, client_id: this.#clientId }),
+      },
+      timeout,
+    );
     const body = (await response.json().catch(() => ({}))) as {
       access_token?: string;
       refresh_token?: string;

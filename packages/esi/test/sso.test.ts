@@ -17,6 +17,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -99,4 +100,43 @@ test("a revoke makes the refresh token invalid", async () => {
     token: "refresh",
     client_id: "client",
   });
+});
+
+test("token and revoke requests abort on timeout and clear their timers on settle", async () => {
+  vi.useFakeTimers();
+  const hang = () => {
+    let signal: AbortSignal | undefined;
+    fetch.mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          signal = init?.signal ?? undefined;
+          signal?.addEventListener("abort", () => reject(signal?.reason));
+        }),
+    );
+    return () => signal;
+  };
+
+  const tokenSignal = hang();
+  const loginPending = sso()
+    .login("code", "verifier")
+    .catch((caught: unknown) => caught);
+  await vi.advanceTimersByTimeAsync(9_999);
+  expect(tokenSignal()?.aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(tokenSignal()?.aborted).toBe(true);
+  expect(await loginPending).toMatchObject({ name: "TimeoutError" });
+  expect(vi.getTimerCount()).toBe(0);
+
+  const revokeSignal = hang();
+  const revokePending = sso()
+    .revoke("refresh")
+    .catch((caught: unknown) => caught);
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(revokeSignal()?.aborted).toBe(true);
+  expect(await revokePending).toMatchObject({ name: "TimeoutError" });
+  expect(vi.getTimerCount()).toBe(0);
+
+  fetch.mockResolvedValueOnce(new Response(null, { status: 200 }));
+  await sso().revoke("refresh");
+  expect(vi.getTimerCount()).toBe(0);
 });
