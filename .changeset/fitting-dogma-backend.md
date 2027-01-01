@@ -2,4 +2,11 @@
 "@eveshipfit/fitting": major
 ---
 
-Decouple `Engine` from WASM behind a `DogmaBackend` interface, move `createEngine` to `@eveshipfit/fitting/wasm`, and make `@eveshipfit/dogma-engine` an optional peer dependency
+Move `createEngine` to `@eveshipfit/fitting/wasm` and decouple `Engine` from WASM via `DogmaBackend` (`@eveshipfit/dogma-engine` is now an optional peer dependency).
+
+```diff
+-import { createEngine } from "@eveshipfit/fitting";
++import { createEngine } from "@eveshipfit/fitting/wasm";
+```
+
+Direct `new Engine(...)` callers now pass a `DogmaBackend` and options object: `new Engine(sde, backend, { esi })`.
