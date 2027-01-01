@@ -1,7 +1,8 @@
 import { Sde } from "@eveshipfit/sde-loader";
 import { expect, test } from "vitest";
 
-import { createEngine } from "../src/index.js";
+import { Engine } from "../src/index.js";
+import { createEngine, createWasmBackend } from "../src/wasm.js";
 import { readDependencyFile, testEngine } from "./engine.js";
 
 test("a failed load can be tried again", async () => {
@@ -14,6 +15,14 @@ test("the SDE of the engine is the one it was created with", async () => {
   const engine = await testEngine();
   const again = await createEngine(engine.sde);
   expect(again.sde).toBe(engine.sde);
+});
+
+test("createWasmBackend supplies a DogmaBackend for new Engine", async () => {
+  const engine = await testEngine();
+  const backend = await createWasmBackend(engine.sde);
+  const custom = new Engine(engine.sde, backend);
+  const stats = custom.calculate({ ship: { type_id: 587 }, items: [] });
+  expect(stats.ship.get("cpuOutput")).toBeGreaterThan(0);
 });
 
 test("a second SDE is refused", async () => {

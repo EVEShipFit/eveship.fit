@@ -11,13 +11,17 @@ Part of [EVEShip.fit](https://eveship.fit).
 npm install @eveshipfit/fitting @eveshipfit/dogma-engine @eveshipfit/esi @eveshipfit/sde-loader @eveshipfit/sde
 ```
 
+`@eveshipfit/dogma-engine` is an optional peer dependency — only needed when using the `@eveshipfit/fitting/wasm`
+adapter. Native runtimes without WebAssembly can import `@eveshipfit/fitting` directly and supply a custom
+`DogmaBackend`.
+
 ## Usage
 
 The examples use Vite's `?url` imports to get the URL of a data file.
 
 ```ts
 import wasmUrl from "@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url";
-import { createEngine } from "@eveshipfit/fitting";
+import { createEngine } from "@eveshipfit/fitting/wasm";
 import sdeUrl from "@eveshipfit/sde/dist/sde.dat?url";
 import { loadSde } from "@eveshipfit/sde-loader";
 
@@ -36,7 +40,21 @@ stats.violations; // the fitting rules the fit breaks
 fit.undo();
 ```
 
-The engine can hold only one SDE per page; `createEngine` with another one throws.
+The WASM engine can hold only one SDE per page; `createEngine` (or `createWasmBackend`) with another one throws.
+
+### Custom backends
+
+To run on a runtime without WebAssembly (such as React Native / Hermes with a native Rust TurboModule), implement the
+synchronous `DogmaBackend` interface and pass it to `Engine` from `@eveshipfit/fitting`:
+
+```ts
+import { Engine, type DogmaBackend } from "@eveshipfit/fitting";
+
+const engine = new Engine(sde, backend, { esi });
+```
+
+Importing `@eveshipfit/fitting` has no runtime dependency on `@eveshipfit/dogma-engine`. `@eveshipfit/fitting/wasm`
+provides `createWasmBackend` and `createEngine` for WebAssembly environments.
 
 A fit is flown by a character with every skill at V, unless you pass another to `createFit` or `setCharacter`.
 

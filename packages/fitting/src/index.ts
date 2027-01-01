@@ -1,6 +1,7 @@
+export type { DogmaBackend } from "./backend.js";
 export { typesInUse } from "./character.js";
 export { emptyFit, goesInBay } from "./edits.js";
-export { createEngine, Engine, type EngineOptions } from "./engine.js";
+export { Engine, type EngineOptions } from "./engine.js";
 export { fitPrice, fitPriceItems, type FitPriceItem } from "./price.js";
 export { Attributes, Stats, type ItemStats, type Usage } from "./stats.js";
 export { FitStore, type Calculator, type Preview, type Snapshot } from "./store.js";

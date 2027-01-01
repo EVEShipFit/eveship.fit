@@ -1,34 +1,35 @@
-import { import_fit, save_eft, save_esf, type DogmaError } from "@eveshipfit/dogma-engine";
-
-import type { Character, Fit } from "./types.js";
+import type { DogmaBackend } from "./backend.js";
+import type { Character, DogmaError, Fit } from "./types.js";
 
 export type TextFormat = "eft" | "esf";
 
 /** The fit in any format a user pastes; each but esf/1 gets the states EVE gives an imported fit. */
-export function loadText(text: string, character: Character): Fit {
-  const { character: _, ...fit } = import_fit(text, character).fit;
+export function loadText(backend: DogmaBackend, text: string, character: Character): Fit {
+  const { character: _, ...fit } = backend.importFit(text, character).fit;
   return fit;
 }
 
-export function saveText(fit: Fit, format: TextFormat): string {
-  return format === "esf" ? save_esf(fit) : save_eft(fit);
+export function saveText(backend: DogmaBackend, fit: Fit, format: TextFormat): string {
+  return format === "esf" ? backend.saveEsf(fit) : backend.saveEft(fit);
 }
 
 /** Whether `error` is the engine refusing its input, rather than being called the wrong way. */
 export function isDogmaError(error: unknown): error is DogmaError {
-  return error instanceof Error && error.name === "DogmaError";
+  if (typeof error !== "object" || error === null) return false;
+  const candidate = error as { name?: unknown; message?: unknown; code?: unknown };
+  return candidate.name === "DogmaError" && typeof candidate.message === "string" && typeof candidate.code === "string";
 }
 
 /** The line of `text`, from 1, that made loading it fail, when the failure tells. */
 export function failedLine(text: string, error: unknown): number | undefined {
   if (!isDogmaError(error)) return undefined;
   const lines = text.split("\n");
-  if (error.code === "MALFORMED_FIT" && error.line !== undefined) {
+  if (error.code === "MALFORMED_FIT" && typeof error.line === "number") {
     // The engine counts from the first line that is not blank.
     const blank = lines.findIndex((line) => line.trim() !== "");
     return error.line + Math.max(blank, 0);
   }
-  if (error.code === "UNKNOWN_TYPE" && error.type_name !== undefined) {
+  if (error.code === "UNKNOWN_TYPE" && typeof error.type_name === "string") {
     const { type_name } = error;
     const index = lines.findIndex((line) => typesOn(line).includes(type_name));
     return index === -1 ? undefined : index + 1;

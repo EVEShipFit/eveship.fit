@@ -1,14 +1,8 @@
-import init, {
-  calculate,
-  load_esi_fitting,
-  load_sde,
-  save_esi_fitting,
-  type InitInput,
-} from "@eveshipfit/dogma-engine";
 import type { CharacterFitting, Esi, FittingItem as EsiFittingItem, NewCharacterFitting } from "@eveshipfit/esi";
 import type { Sde } from "@eveshipfit/sde-loader";
 import { allSkills } from "@eveshipfit/skills";
 
+import type { DogmaBackend } from "./backend.js";
 import { emptyFit } from "./edits.js";
 import { loadLink, saveLink } from "./link.js";
 import { postLoad } from "./post-load.js";
@@ -20,42 +14,20 @@ import { loadText, saveText, type TextFormat } from "./text.js";
 import type { Character, Fit } from "./types.js";
 
 export interface EngineOptions {
-  /** Where to load the WASM from; by default, next to the engine's JavaScript. */
-  // oxlint-disable-next-line typescript/no-redundant-type-constituents -- wasm-bindgen's InitInput references DOM types absent from es2024.
-  wasm?: InitInput | Promise<InitInput>;
   /** ESI, for killmail links and market prices. */
   esi?: Esi;
 }
 
-// The WASM module holds the SDE for the rest of the page's life; `load_sde` refuses a second one.
-let loaded: { sde: Sde; ready: Promise<void> } | undefined;
-
-export async function createEngine(sde: Sde, options: EngineOptions = {}): Promise<Engine> {
-  if (loaded === undefined) {
-    loaded = { sde, ready: init({ module_or_path: options.wasm }).then(() => void load_sde(sde.bytes)) };
-  } else if (loaded.sde !== sde) {
-    throw new Error("The engine already holds another SDE; there can only be one per page");
-  }
-
-  const { ready } = loaded;
-  try {
-    await ready;
-  } catch (error) {
-    // Nothing is held after a failure, so a later call may try again.
-    if (loaded?.ready === ready) loaded = undefined;
-    throw error;
-  }
-  return new Engine(sde, options.esi);
-}
-
 export class Engine implements Calculator {
   readonly sde: Sde;
+  readonly backend: DogmaBackend;
   readonly esi: Esi | undefined;
   #defaultCharacter: Character | undefined;
 
-  constructor(sde: Sde, esi?: Esi) {
+  constructor(sde: Sde, backend: DogmaBackend, options: EngineOptions = {}) {
     this.sde = sde;
-    this.esi = esi;
+    this.backend = backend;
+    this.esi = options.esi;
   }
 
   /** Every published skill at level V; what a fit is flown by until told otherwise. */
@@ -70,26 +42,26 @@ export class Engine implements Calculator {
   }
 
   calculate(fit: Fit, character: Character = this.defaultCharacter): Stats {
-    return new Stats(this.sde, fit, calculate({ ...fit, character }, { validate: true }));
+    return new Stats(this.sde, fit, this.backend.calculate({ ...fit, character }, { validate: true }));
   }
 
   /** The fit of an EVEShip.fit link, as the `fit` value of its query string. */
   loadLink(link: string, character: Character = this.defaultCharacter): Promise<Fit> {
-    return loadLink(link, this.esi, character);
+    return loadLink(this.backend, link, this.esi, character);
   }
 
   /** The `fit` value of an EVEShip.fit link to the fit. */
   saveLink(fit: Fit): string {
-    return saveLink(fit);
+    return saveLink(this.backend, fit);
   }
 
   /** The fit in EFT, DNA, esf/1 or an esf/1 link, or an ESI fitting or killmail as JSON: whatever a user pastes. */
   loadText(text: string, character: Character = this.defaultCharacter): Fit {
-    return loadText(text, character);
+    return loadText(this.backend, text, character);
   }
 
   saveText(fit: Fit, format: TextFormat): string {
-    return saveText(fit, format);
+    return saveText(this.backend, fit, format);
   }
 
   /** How a mutated item in game was rolled, by its type ID and item ID. */
@@ -107,7 +79,7 @@ export class Engine implements Calculator {
 
   /** The fit of a fitting a character saved in game. */
   loadEsiFitting(fitting: CharacterFitting, character: Character = this.defaultCharacter): Fit {
-    return postLoad(load_esi_fitting(fitting), character);
+    return postLoad(this.backend, this.backend.loadEsiFitting(fitting), character);
   }
 
   /** The fit as a fitting a character can save in game: mutated items as their base, and a load of each charge in cargo. */
@@ -115,7 +87,7 @@ export class Engine implements Calculator {
     const items = fit.items.map(({ mutation, ...item }) =>
       mutation === undefined ? item : { ...item, type_id: mutation.base },
     );
-    const saved = save_esi_fitting({ ...fit, items });
+    const saved = this.backend.saveEsiFitting({ ...fit, items });
     return { description: "", ...saved, items: [...saved.items, ...cargoCharges(this.sde, fit)] };
   }
 }

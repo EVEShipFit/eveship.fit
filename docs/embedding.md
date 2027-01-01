@@ -55,7 +55,7 @@ import wasmUrl from "@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url";
 import imagesUrl from "@eveshipfit/images/dist/images.dat?url";
 import sdeUrl from "@eveshipfit/sde/dist/sde.dat?url";
 
-import { createEngine } from "@eveshipfit/fitting";
+import { createEngine } from "@eveshipfit/fitting/wasm";
 import { loadImages } from "@eveshipfit/images";
 import { loadSde } from "@eveshipfit/sde-loader";
 

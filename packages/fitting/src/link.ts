@@ -1,25 +1,32 @@
-import { load_dna, load_esi_killmail, load_link, save_esf_link } from "@eveshipfit/dogma-engine";
 import type { Esi, Killmail } from "@eveshipfit/esi";
 
+import type { DogmaBackend } from "./backend.js";
 import { postLoad } from "./post-load.js";
 import { loadText } from "./text.js";
 import type { Character, Fit } from "./types.js";
 
-export async function loadLink(link: string, esi: Esi | undefined, character: Character): Promise<Fit> {
+export async function loadLink(
+  backend: DogmaBackend,
+  link: string,
+  esi: Esi | undefined,
+  character: Character,
+): Promise<Fit> {
   const separator = link.indexOf(":");
   if (separator === -1) throw new Error("A fit link is <version>:<payload>");
   const version = link.slice(0, separator);
   const payload = link.slice(separator + 1);
 
-  if (version === "esf1") return loadText(link, character);
-  if (version === "dna") return postLoad(load_dna(payload), character);
-  if (version === "killmail") return postLoad(load_esi_killmail(await fetchKillmail(payload, esi)), character);
-  const fit = load_link(version, await gunzip(payload));
-  return version === "eft" ? postLoad(fit, character) : fit;
+  if (version === "esf1") return loadText(backend, link, character);
+  if (version === "dna") return postLoad(backend, backend.loadDna(payload), character);
+  if (version === "killmail") {
+    return postLoad(backend, backend.loadEsiKillmail(await fetchKillmail(payload, esi)), character);
+  }
+  const fit = backend.loadLink(version, await gunzip(payload));
+  return version === "eft" ? postLoad(backend, fit, character) : fit;
 }
 
-export function saveLink(fit: Fit): string {
-  return `esf1:${save_esf_link(fit)}`;
+export function saveLink(backend: DogmaBackend, fit: Fit): string {
+  return `esf1:${backend.saveEsfLink(fit)}`;
 }
 
 async function fetchKillmail(idAndHash: string, esi: Esi | undefined): Promise<Killmail> {

@@ -3,7 +3,7 @@ import { gzipSync } from "node:zlib";
 import { Esi } from "@eveshipfit/esi";
 import { expect, test, vi } from "vitest";
 
-import { createEngine } from "../src/index.js";
+import { createEngine } from "../src/wasm.js";
 import { testEngine, typeIdOf } from "./engine.js";
 
 function link(version: string, payload: string): string {
