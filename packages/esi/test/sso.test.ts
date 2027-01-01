@@ -60,7 +60,9 @@ test("a login trades the code for the character and its tokens", async () => {
   });
   const [url, init] = fetch.mock.calls[0]!;
   expect(url).toBe("https://login.eveonline.com/v2/oauth/token");
-  expect(Object.fromEntries(init!.body as URLSearchParams)).toEqual({
+  expect(init!.headers).toEqual({ "Content-Type": "application/x-www-form-urlencoded" });
+  expect(typeof init!.body).toBe("string");
+  expect(Object.fromEntries(new URLSearchParams(init!.body as string))).toEqual({
     grant_type: "authorization_code",
     code: "code",
     code_verifier: "verifier",
@@ -95,7 +97,9 @@ test("a revoke makes the refresh token invalid", async () => {
 
   const [url, init] = fetch.mock.calls[0]!;
   expect(url).toBe("https://login.eveonline.com/v2/oauth/revoke");
-  expect(Object.fromEntries(init!.body as URLSearchParams)).toEqual({
+  expect(init!.headers).toEqual({ "Content-Type": "application/x-www-form-urlencoded" });
+  expect(typeof init!.body).toBe("string");
+  expect(Object.fromEntries(new URLSearchParams(init!.body as string))).toEqual({
     token_type_hint: "refresh_token",
     token: "refresh",
     client_id: "client",
