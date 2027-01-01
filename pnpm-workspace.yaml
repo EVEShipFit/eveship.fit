@@ -3,45 +3,45 @@ packages:
   - packages/*
 
 catalog:
-  "@babel/core": ^8.1.4
-  "@changesets/changelog-github": 2.0.0
-  "@changesets/cli": ^3.1.0
-  "@cloudflare/workers-types": ^5.20261201.1
+  "@babel/core": ^8.1.9
+  "@changesets/changelog-github": 2.0.1
+  "@changesets/cli": ^3.2.0
+  "@cloudflare/workers-types": ^5.20261225.1
   "@eveshipfit/dogma-engine": ^17.0.0
-  "@eveshipfit/hologram": ^1.3772124.0
-  "@eveshipfit/images": ^3.3766037.1
+  "@eveshipfit/hologram": ^1.3772124.3
+  "@eveshipfit/images": ^3.3857798.0
   "@eveshipfit/sde": ^16.3857798.4
-  "@fontsource-variable/noto-sans": ^5.3.0
-  "@playwright/test": ^1.65.2
+  "@fontsource-variable/noto-sans": ^6.0.1
+  "@playwright/test": ^1.66.1
   "@rolldown/plugin-babel": ^0.3.2
-  "@storybook/addon-vitest": ^11.0.0
-  "@storybook/react-vite": ^11.0.0
+  "@storybook/addon-vitest": ^11.1.2
+  "@storybook/react-vite": ^11.1.2
   "@tanstack/react-router": ^1.170.39
   "@tanstack/router-plugin": ^1.168.40
   "@testing-library/dom": ^10.4.2
   "@testing-library/react": ^16.3.3
-  "@tsdown/css": ^0.23.8
-  "@types/node": ^26.6.11
-  "@types/react": ^19.3.3
+  "@tsdown/css": ^0.23.13
+  "@types/node": ^26.6.12
+  "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
-  "@vitejs/plugin-react": ^6.3.1
+  "@vitejs/plugin-react": ^6.4.0
   "@vitest/browser-playwright": ^5.1.2
   babel-plugin-react-compiler: ^1.0.0
-  fake-indexeddb: ^6.2.8
+  fake-indexeddb: ^6.2.9
   flatbuffers: ^25.9.23
-  jsdom: ^31.0.1
-  oxfmt: ^0.81.0
-  oxlint: ^1.96.0
-  oxlint-tsgolint: ^7.0.2009
-  playwright: ^1.65.2
+  jsdom: ^31.3.0
+  oxfmt: ^0.85.0
+  oxlint: ^1.100.0
+  oxlint-tsgolint: ^7.1.2000
+  playwright: ^1.66.1
   react: ^19.3.1
   react-dom: ^19.3.1
-  storybook: ^11.0.0
-  tsdown: ^0.23.8
-  typescript: ^7.0.2
-  vite: ^8.4.1
+  storybook: ^11.1.2
+  tsdown: ^0.23.13
+  typescript: ^7.1.2
+  vite: ^8.4.6
   vitest: ^5.1.2
-  wrangler: ^4.170.0
+  wrangler: ^4.177.0
 
 onlyBuiltDependencies:
   - esbuild
