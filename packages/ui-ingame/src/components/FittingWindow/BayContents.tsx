@@ -25,10 +25,10 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { Draggable, type DragSourceSpec, type DropZoneProps } from "../../primitives/DragDrop/DragDrop";
 import { Icon } from "../../primitives/Icon/Icon";
+import { Popover, type PopoverController } from "../../primitives/Popover/Popover";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
 import styles from "./BayContents.module.css";
-import { useBayPanel } from "./bayPanel";
 import { DroneTooltip } from "./DroneTooltip";
 import { FighterTubes } from "./FighterTubes";
 
@@ -46,18 +46,27 @@ const emptyText: Record<Bay, string> = {
 };
 
 /**
- * EVE's list of what is in a bay, as a popover anchored to `--bay-anchor`; the fighter bay's has its tubes above.
+ * EVE's list of what is in a bay, anchored to its bay button; the fighter bay's has its tubes above.
  * A double click on what is in the cargo fits it, as do Enter and its menu; hovering it previews that.
  * A drop on it is a drop on the bay.
  */
-export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; label: string; drop?: BayDrop }) {
+export function BayContents({
+  controller,
+  bay,
+  label,
+  drop,
+}: {
+  controller: PopoverController;
+  bay: Bay;
+  label: string;
+  drop?: BayDrop;
+}) {
   const store = useFitStore();
   const sde = useSde();
   const { start, end } = useDrag();
   const { show: showMutate } = useMutate();
   const { open, menu } = useContextMenu();
   const contents = useBayContents(bay);
-  const panel = useRef<HTMLDivElement>(null);
   const iconRefs = useRef(new Map<string, HTMLElement>());
   const removeButtons = useRef(new Map<string, HTMLButtonElement>());
   const hovered = useRef(false);
@@ -72,22 +81,12 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
   const maxActive = stats.character.get("maxActiveDrones") ?? 0;
   const launched = fighters ? fit.items.flatMap((item, ref) => (item.slot.type === "fighter_tube" ? [ref] : [])) : [];
   const all = [...contents.flatMap(({ refs }) => refs), ...launched];
-  const toggled = useBayPanel(panel, id);
 
   if (!fighters && contents.length === 0) {
     return (
-      <div
-        ref={panel}
-        id={id}
-        className={styles.panel}
-        popover="manual"
-        data-bay
-        data-empty
-        onToggle={toggled}
-        {...drop}
-      >
+      <Popover controller={controller} manual group="bay" className={styles.panel} data-empty {...drop}>
         {emptyText[bay]}
-      </div>
+      </Popover>
     );
   }
 
@@ -135,7 +134,7 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
       canMutate(sde, unmutated) &&
       (mutatedFrom === undefined || mutationRollOf(sde, fit.items[refs[0]!]!) !== undefined);
     // Beside the list, not over it, as the list stays open.
-    const anchor = { element: panel.current!, side: "right" } as const;
+    const anchor = { element: controller.getPanelAnchor(), side: "right" } as const;
     const edit = (ref: number | undefined) => {
       if (ref !== undefined) showMutate({ type: "cargo" }, anchor, unmutated.id, ref);
     };
@@ -159,7 +158,7 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
     const mutate = () => {
       if (!mutatedFrom)
         store.setDronesMutation(refs, rollMutation(sde, type.id, mutaplasmidsOf(sde, type.id)[0]!.id, "base"));
-      showMutate({ type: "drone_bay" }, { element: panel.current!.parentElement!, side: "right" }, unmutated.id);
+      showMutate({ type: "drone_bay" }, { element: controller.getAnchor(), side: "right" }, unmutated.id);
     };
     open(event, [
       { label: mutatedFrom ? "Edit Mutation" : "Mutate", onSelect: mutate },
@@ -168,19 +167,17 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
   };
 
   return (
-    <div
-      ref={panel}
-      id={id}
+    <Popover
+      controller={controller}
+      manual
+      group="bay"
       className={styles.panel}
-      popover="manual"
-      data-bay
       data-drones={drones || undefined}
       data-fighters={fighters || undefined}
-      {...drop}
-      onToggle={() => {
-        toggled();
-        if (!panel.current?.matches(":popover-open")) unhover();
+      onOpenChange={(isOpen) => {
+        if (!isOpen) unhover();
       }}
+      {...drop}
     >
       {drones && (
         <div className={styles.activeDrones}>
@@ -275,7 +272,7 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
                     const next = contents[index + 1] ?? contents[index - 1];
                     store.remove(...refs);
                     if (next !== undefined) removeButtons.current.get(next.key)?.focus();
-                    else if (!fighters) panel.current?.hidePopover();
+                    else if (!fighters) controller.close();
                   }}
                 >
                   <Icon name="close" />
@@ -291,13 +288,13 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
           className={styles.removeAll}
           onClick={() => {
             store.remove(...all);
-            panel.current?.hidePopover();
+            controller.close();
           }}
         >
           Remove All
         </button>
       )}
-    </div>
+    </Popover>
   );
 }
 

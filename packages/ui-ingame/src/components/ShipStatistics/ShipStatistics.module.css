@@ -161,7 +161,6 @@
 
 .picker {
   align-items: center;
-  anchor-name: var(--repair-rate-anchor);
   background: none;
   border: none;
   color: inherit;
@@ -192,7 +191,7 @@
   width: calc(8 * var(--repair-rate-unit));
 }
 
-.repairRate:has(:popover-open) .picker > img:first-child {
+.picker[data-open] > img:first-child {
   transform: rotate(180deg);
 }
 
@@ -206,7 +205,6 @@
   left: calc(anchor(left) + 2 * var(--repair-rate-unit));
   margin: 0;
   padding: 0;
-  position-anchor: var(--repair-rate-anchor);
   min-width: calc(172 * var(--repair-rate-unit));
   top: calc(anchor(bottom) + 3 * var(--repair-rate-unit));
 }
@@ -265,7 +263,6 @@
 
 .damageProfilePicker {
   align-items: center;
-  anchor-name: var(--damage-profile-anchor);
   background: none;
   border: none;
   color: inherit;
@@ -303,7 +300,6 @@
   max-width: calc(260 * var(--damage-profile-unit));
   min-width: calc(172 * var(--damage-profile-unit));
   padding: 0;
-  position-anchor: var(--damage-profile-anchor);
   right: anchor(right);
   top: calc(anchor(bottom) + 3 * var(--damage-profile-unit));
 }

@@ -1,7 +1,8 @@
 import { unit, useAttribute } from "@eveshipfit/react";
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useState } from "react";
 
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
+import { Popover, usePopover } from "../../primitives/Popover/Popover";
 import { AttributeText } from "./AttributeText";
 import styles from "./ShipStatistics.module.css";
 
@@ -23,26 +24,24 @@ export function RepairRate() {
   // Passive shield recharge, as every ship has that.
   const [shown, setShown] = useState(rates[2]!);
   const rate = useAttribute(shown.attribute, { decimals: 0, rounding: "down", format: unit(" hp/s") });
-  const menu = useRef<HTMLDivElement>(null);
-  const menuId = useId();
+  const menu = usePopover();
   const noModule = !rate.value;
 
   return (
-    <div
-      className={styles.repairRate}
-      style={{ "--repair-rate-anchor": `--repair-rate-${menuId.replace(/[^\w-]/g, "")}` } as CSSProperties}
-    >
+    <div className={styles.repairRate}>
       <button
         type="button"
         className={styles.picker}
         aria-label={`${shown.label}: ${noModule ? "No Module" : rate.text}`}
-        popoverTarget={menuId}
+        data-open={menu.isOpen || undefined}
+        {...menu.triggerProps}
+        {...menu.anchorProps}
       >
         <Icon name="arrow-up" />
         <Icon name={shown.icon} />
         {noModule ? "No Module" : <AttributeText value={rate} />}
       </button>
-      <div ref={menu} id={menuId} className={styles.menu} popover="auto">
+      <Popover controller={menu} className={styles.menu}>
         {rates.map((option) => (
           <button
             key={option.attribute}
@@ -50,14 +49,14 @@ export function RepairRate() {
             aria-pressed={option === shown}
             onClick={() => {
               setShown(option);
-              menu.current?.hidePopover();
+              menu.close();
             }}
           >
             <Icon name={option.icon} />
             {option.label}
           </button>
         ))}
-      </div>
+      </Popover>
     </div>
   );
 }

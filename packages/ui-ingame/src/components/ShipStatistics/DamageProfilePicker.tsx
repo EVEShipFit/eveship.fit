@@ -1,9 +1,10 @@
 import type { DamageProfile } from "@eveshipfit/fitting";
 import { UNIFORM, useDamageProfiles, type NamedDamageProfile } from "@eveshipfit/react";
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 
 import { Dialog } from "../../primitives/Dialog/Dialog";
 import { Icon } from "../../primitives/Icon/Icon";
+import { Popover, usePopover } from "../../primitives/Popover/Popover";
 import type { DamageType } from "../../primitives/ResistanceBar/ResistanceBar";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
 import { damageNames, damageTypes } from "./Resistances";
@@ -53,35 +54,32 @@ export function DamageShares({ profile }: { profile: DamageProfile }) {
 /** Which damage profile the ehp is for; click it to pick another, or to make one. */
 export function DamageProfilePicker() {
   const { profiles, current, select, save, remove } = useDamageProfiles();
-  const menu = useRef<HTMLDivElement>(null);
-  const menuId = useId();
+  const menu = usePopover();
   const [editing, setEditing] = useState<NamedDamageProfile | "new">();
   const shown = current ?? UNIFORM_NAME;
 
   const pick = (name: string | undefined) => {
     select(name);
-    menu.current?.hidePopover();
+    menu.close();
   };
   const edit = (profile: NamedDamageProfile | "new") => {
     setEditing(profile);
-    menu.current?.hidePopover();
+    menu.close();
   };
 
   return (
-    <div
-      className={styles.damageProfile}
-      style={{ "--damage-profile-anchor": `--damage-profile-${menuId.replace(/[^\w-]/g, "")}` } as CSSProperties}
-    >
+    <div className={styles.damageProfile}>
       <button
         type="button"
         className={styles.damageProfilePicker}
         aria-label={`Damage profile: ${shown}`}
-        popoverTarget={menuId}
+        {...menu.triggerProps}
+        {...menu.anchorProps}
       >
         <span className={styles.damageProfileName}>{shown}</span>
         <Icon name="arrow-down" />
       </button>
-      <div ref={menu} id={menuId} className={styles.damageProfileMenu} popover="auto">
+      <Popover controller={menu} className={styles.damageProfileMenu}>
         <button
           type="button"
           className={styles.pick}
@@ -114,7 +112,7 @@ export function DamageProfilePicker() {
         <button type="button" className={styles.pick} onClick={() => edit("new")}>
           New profile…
         </button>
-      </div>
+      </Popover>
       <Dialog
         open={editing !== undefined}
         title={editing === "new" ? "New Damage Profile" : "Edit Damage Profile"}

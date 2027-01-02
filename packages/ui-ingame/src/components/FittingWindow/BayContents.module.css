@@ -3,19 +3,15 @@
   border: var(--window-unit) solid var(--esf-input-border);
   box-sizing: border-box;
   color: var(--esf-text);
+  display: grid;
   gap: calc(10 * var(--window-unit));
   inset: auto;
   justify-items: center;
   margin: calc(4 * var(--window-unit)) 0;
   padding: calc(12 * var(--window-unit)) calc(2 * var(--window-unit));
-  position-anchor: var(--bay-anchor);
   position-area: bottom span-right;
   position-try-fallbacks: flip-block;
   width: calc(370 * var(--window-unit));
-}
-
-.panel:popover-open {
-  display: grid;
 }
 
 .panel[data-empty] {

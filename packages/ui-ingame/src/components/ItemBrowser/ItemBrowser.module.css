@@ -418,7 +418,6 @@
 }
 
 .copyAnchor {
-  anchor-name: --fit-copy;
   display: flex;
 }
 
@@ -449,7 +448,6 @@
   inset: auto;
   margin: calc(4 * var(--browser-unit)) 0;
   padding: calc(6 * var(--browser-unit)) 0;
-  position-anchor: --fit-copy;
   position-area: top span-right;
   position-try-fallbacks: flip-block;
 }
@@ -473,7 +471,6 @@
 }
 
 .saveAnchor {
-  anchor-name: --fit-save;
   display: flex;
   flex: 0 1 auto;
   min-width: 0;
@@ -520,7 +517,6 @@
 
 .saveMenu {
   min-width: calc(230 * var(--browser-unit));
-  position-anchor: --fit-save;
 }
 
 .saveMenu > button {
