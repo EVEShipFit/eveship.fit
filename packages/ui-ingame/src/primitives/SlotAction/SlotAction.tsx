@@ -15,7 +15,7 @@ export function SlotAction({ icon, label, onPress }: { icon: IconName; label: st
   );
 }
 
-export function SlotInfo({ onPress }: { onPress?: (anchor: HTMLElement) => void }) {
+export function SlotInfo({ onPress }: { onPress?: (anchor: unknown) => void }) {
   return (
     <Tooltip label={onPress ? "Show Info" : "Show Info (not implemented yet)"}>
       <button

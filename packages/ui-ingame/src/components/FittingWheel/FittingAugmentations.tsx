@@ -144,7 +144,7 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
   const moveToCargo = ref === undefined ? undefined : () => store.moveToBay("cargo", ref);
   const showItemInfo =
     item && ref !== undefined
-      ? (element: HTMLElement) => showInfo({ typeId: item.type_id, ref }, { element, side })
+      ? (element: unknown) => showInfo({ typeId: item.type_id, ref }, { element, side })
       : undefined;
   const filter = () => browse({ type: kind, index: number ?? content?.index });
 

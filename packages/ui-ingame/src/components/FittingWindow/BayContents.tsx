@@ -59,6 +59,7 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
   const contents = useBayContents(bay);
   const panel = useRef<HTMLDivElement>(null);
   const iconRefs = useRef(new Map<string, HTMLElement>());
+  const removeButtons = useRef(new Map<string, HTMLButtonElement>());
   const hovered = useRef(false);
   const placement = usePlacement();
   const refuses = useFitRefuses();
@@ -192,7 +193,7 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
         <div className={styles.none}>{emptyText[bay]}</div>
       ) : (
         <ul className={styles.list} aria-label={label}>
-          {contents.map((content) => {
+          {contents.map((content, index) => {
             const { type, quantity, refs, key, mutatedFrom } = content;
             // Mutated drones of a kind share a row, so which one would go is not known.
             const rowDrag: DragSourceSpec | undefined =
@@ -263,14 +264,17 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
                   {drones && <DroneSelection content={content} max={maxActive} />}
                 </Draggable>
                 <button
+                  ref={(button) => {
+                    if (button === null) removeButtons.current.delete(key);
+                    else removeButtons.current.set(key, button);
+                  }}
                   type="button"
                   className={styles.remove}
                   aria-label={`Remove ${name}`}
-                  onClick={(event) => {
-                    const row = event.currentTarget.closest("li")!;
-                    const next = row.nextElementSibling ?? row.previousElementSibling;
+                  onClick={() => {
+                    const next = contents[index + 1] ?? contents[index - 1];
                     store.remove(...refs);
-                    if (next !== null) next.querySelector<HTMLElement>(`.${styles.remove}`)?.focus();
+                    if (next !== undefined) removeButtons.current.get(next.key)?.focus();
                     else if (!fighters) panel.current?.hidePopover();
                   }}
                 >
