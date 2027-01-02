@@ -2,4 +2,4 @@
 "@eveshipfit/react": minor
 ---
 
-Add `useBuff`, `useBeaconTree`, `useBeaconEffects`, and `useIncomingEffects`, and extend `DragItem` with `{ type: "beacon", typeId }`
+Add hooks and drag support for environment beacons and incoming effects
