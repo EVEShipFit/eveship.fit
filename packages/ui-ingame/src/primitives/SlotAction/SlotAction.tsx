@@ -36,10 +36,12 @@ export function SlotPress({
   className,
   label,
   onPress,
+  onContextMenu,
 }: {
   className?: string;
   label?: string;
   onPress: MouseEventHandler<HTMLElement>;
+  onContextMenu?: MouseEventHandler<HTMLDivElement>;
 }) {
   return (
     <div
@@ -49,6 +51,7 @@ export function SlotPress({
       className={className}
       aria-label={label}
       onClick={onPress}
+      onContextMenu={onContextMenu}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();

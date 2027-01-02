@@ -1,8 +1,17 @@
 import { useImages } from "@eveshipfit/react";
-import type { CSSProperties, DragEventHandler, HTMLAttributes, MouseEventHandler, ReactNode } from "react";
+import {
+  useRef,
+  type CSSProperties,
+  type DragEventHandler,
+  type HTMLAttributes,
+  type MouseEvent,
+  type MouseEventHandler,
+  type ReactNode,
+} from "react";
 
 import { dragSourceProps, type DragSourceSpec, type DropZoneProps } from "../DragDrop/DragDrop";
 import { Icon } from "../Icon/Icon";
+import { pointerEventsProps } from "../PointerEvents/PointerEvents";
 import { SlotAction, SlotInfo, SlotPress } from "../SlotAction/SlotAction";
 import { Tooltip } from "../Tooltip/Tooltip";
 import { TypeIcon } from "../TypeIcon/TypeIcon";
@@ -31,6 +40,8 @@ export interface ServiceSlotProps extends HTMLAttributes<HTMLDivElement> {
   onUnfit?: () => void;
   onTogglePower?: () => void;
   onShowInfo?: (anchor: unknown) => void;
+  /** Called on right-click directly from the slot body, with the slot's anchor element. */
+  onSlotContextMenu?: (event: MouseEvent<HTMLElement>, anchor: unknown) => void;
   /** False leaves out the actions shown on hover. */
   actions?: boolean;
 }
@@ -52,11 +63,14 @@ export function ServiceSlot({
   onUnfit,
   onTogglePower,
   onShowInfo,
+  onSlotContextMenu,
+  onContextMenu,
   actions: showActions = true,
   className,
   ...props
 }: ServiceSlotProps) {
   const images = useImages();
+  const bodyRef = useRef<HTMLDivElement>(null);
   const fitted = typeId !== undefined;
   const frame =
     fitted && !preview ? "classes/fitting/slotpassive_structure" : "classes/fitting/stationserviceslotframe";
@@ -67,6 +81,12 @@ export function ServiceSlot({
       ? dragSourceProps(drag)
       : { draggable: onDragStart !== undefined || undefined, onDragStart, onDragEnd };
 
+  const hasContextMenu = onSlotContextMenu !== undefined || onContextMenu !== undefined;
+  const handleContextMenu: MouseEventHandler<HTMLDivElement> = (event) => {
+    onSlotContextMenu?.(event, bodyRef.current ?? event.currentTarget);
+    onContextMenu?.(event);
+  };
+
   return (
     <div
       {...props}
@@ -74,12 +94,21 @@ export function ServiceSlot({
       className={[styles.slot, className].filter(Boolean).join(" ")}
       data-state={fitted ? state : available ? "empty" : "unavailable"}
       data-preview={preview || undefined}
+      onContextMenu={
+        hasContextMenu
+          ? (event) => {
+              if (event.target === event.currentTarget) handleContextMenu(event);
+            }
+          : undefined
+      }
     >
       <Tooltip label={tooltip}>
         <div
-          className={styles.body}
+          ref={bodyRef}
+          {...pointerEventsProps(onPress ? "auto" : "box-only", styles.body)}
           style={{ "--texture": `url(${images.uiTexture(frame)})` } as CSSProperties}
           {...dragProps}
+          onContextMenu={hasContextMenu ? handleContextMenu : undefined}
         >
           {fitted ? (
             <span className={styles.icon}>

@@ -1,0 +1,21 @@
+.auto {
+  pointer-events: auto;
+}
+
+.none {
+  pointer-events: none;
+}
+
+/* Transparent wrapper: passes hits through itself while allowing opted-in children to handle them. */
+.boxNone {
+  pointer-events: none;
+}
+
+/* Leaf interactive surface: receives hits itself while decorative children pass through. */
+.boxOnly {
+  pointer-events: auto;
+}
+
+.boxOnly > * {
+  pointer-events: none;
+}

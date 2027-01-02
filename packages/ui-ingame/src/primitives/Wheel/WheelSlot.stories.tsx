@@ -1,6 +1,6 @@
 import type { Images } from "@eveshipfit/images";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, within } from "storybook/test";
+import { expect, fireEvent, fn, within } from "storybook/test";
 
 import { onAWheel } from "./onAWheel";
 import { WheelSlot, type WheelSlotProps } from "./WheelSlot";
@@ -249,6 +249,19 @@ export const AllStates: Story = {
       ))}
     </>
   ),
+};
+
+export const ContextMenuHitBoundary: Story = {
+  args: { typeId: types["Gyrostabilizer II"], onSlotContextMenu: fn() },
+  play: async ({ args, canvasElement }) => {
+    const hit = canvasElement.querySelector<HTMLElement>('[data-pointer-events="box-only"]')!;
+    await expect(hit).toBeInTheDocument();
+    await expect(getComputedStyle(hit).pointerEvents).toBe("auto");
+    await fireEvent.contextMenu(hit);
+    await expect(args.onSlotContextMenu).toHaveBeenCalledOnce();
+    const anchor = canvasElement.querySelector("[data-slot-anchor]");
+    await expect(args.onSlotContextMenu).toHaveBeenCalledWith(expect.anything(), anchor);
+  },
 };
 
 /** A tick on the rim marks a mutated module, in every state. */

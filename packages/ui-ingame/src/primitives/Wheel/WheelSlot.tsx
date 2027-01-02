@@ -5,12 +5,14 @@ import {
   type DragEvent,
   type DragEventHandler,
   type HTMLAttributes,
+  type MouseEvent,
   type MouseEventHandler,
   type ReactNode,
 } from "react";
 
 import { startDrag, type DragSourceSpec, type DropZoneProps } from "../DragDrop/DragDrop";
 import { Icon } from "../Icon/Icon";
+import { pointerEventsProps } from "../PointerEvents/PointerEvents";
 import { SlotAction, SlotInfo, SlotPress } from "../SlotAction/SlotAction";
 import { Tooltip } from "../Tooltip/Tooltip";
 import { TypeIcon } from "../TypeIcon/TypeIcon";
@@ -70,6 +72,8 @@ export interface WheelSlotProps extends HTMLAttributes<HTMLDivElement> {
   onTogglePower?: () => void;
   onShowInfo?: (anchor: unknown) => void;
   onShowChargeInfo?: (anchor: unknown) => void;
+  /** Called on right-click directly from the slot's hit target, with the slot's unrotated anchor. */
+  onSlotContextMenu?: (event: MouseEvent<HTMLElement>, anchor: unknown) => void;
 }
 
 export function WheelSlot({
@@ -97,6 +101,8 @@ export function WheelSlot({
   onTogglePower,
   onShowInfo,
   onShowChargeInfo,
+  onSlotContextMenu,
+  onContextMenu,
   className,
   style,
   ...props
@@ -104,8 +110,15 @@ export function WheelSlot({
   const images = useImages();
   const texture = (name: string) => ({ "--texture": `url(${images.uiTexture(name)})` }) as CSSProperties;
   const icon = useRef<HTMLSpanElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
   const fitted = typeId !== undefined;
   const iconTypeId = chargeTypeId ?? typeId;
+
+  const hasContextMenu = onSlotContextMenu !== undefined || onContextMenu !== undefined;
+  const handleContextMenu: MouseEventHandler<HTMLDivElement> = (event) => {
+    onSlotContextMenu?.(event, anchorRef.current ?? event.currentTarget);
+    onContextMenu?.(event);
+  };
 
   // Each action has its place in the row, even when it is missing, as in EVE.
   const row: ({ key: string; node: ReactNode } | undefined)[] = [];
@@ -149,7 +162,7 @@ export function WheelSlot({
 
   const body = (
     <div
-      className={styles.body}
+      {...pointerEventsProps("box-none", styles.body)}
       role={onPress || !label ? undefined : "img"}
       aria-label={onPress ? undefined : label}
       draggable={draggable || undefined}
@@ -192,7 +205,19 @@ export function WheelSlot({
           </span>
         )
       )}
-      {onPress && <SlotPress className={styles.press} label={label} onPress={onPress} />}
+      {onPress ? (
+        <SlotPress
+          className={styles.press}
+          label={label}
+          onPress={onPress}
+          onContextMenu={hasContextMenu ? handleContextMenu : undefined}
+        />
+      ) : (
+        <div
+          {...pointerEventsProps("box-only", styles.hit)}
+          onContextMenu={hasContextMenu ? handleContextMenu : undefined}
+        />
+      )}
     </div>
   );
 
@@ -200,13 +225,21 @@ export function WheelSlot({
     <div
       {...props}
       {...drop}
-      className={[styles.slot, className].filter(Boolean).join(" ")}
+      {...pointerEventsProps("box-none", [styles.slot, className].filter(Boolean).join(" "))}
       style={{ ...box, "--angle": `${angle}deg`, ...style } as CSSProperties}
       data-state={fitted ? state : available ? "empty" : "unavailable"}
       data-preview={preview || undefined}
+      onContextMenu={
+        hasContextMenu
+          ? (event) => {
+              // Only handle synthetic events dispatched directly on the outer slot wrapper.
+              if (event.target === event.currentTarget) handleContextMenu(event);
+            }
+          : undefined
+      }
     >
       <Tooltip label={tooltip}>
-        <span className={styles.anchor} style={placeAt(angle, box["--slot-centre"])} data-slot-anchor />
+        <span ref={anchorRef} className={styles.anchor} style={placeAt(angle, box["--slot-centre"])} data-slot-anchor />
         {body}
       </Tooltip>
       {last >= 0 && (

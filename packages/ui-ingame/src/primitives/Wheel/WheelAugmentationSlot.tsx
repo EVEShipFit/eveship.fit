@@ -1,6 +1,15 @@
-import type { CSSProperties, DragEventHandler, HTMLAttributes, MouseEventHandler, ReactNode } from "react";
+import {
+  useRef,
+  type CSSProperties,
+  type DragEventHandler,
+  type HTMLAttributes,
+  type MouseEvent,
+  type MouseEventHandler,
+  type ReactNode,
+} from "react";
 
 import { dragSourceProps, type DragSourceSpec, type DropZoneProps } from "../DragDrop/DragDrop";
+import { pointerEventsProps } from "../PointerEvents/PointerEvents";
 import { SlotAction, SlotInfo, SlotPress } from "../SlotAction/SlotAction";
 import { Tooltip } from "../Tooltip/Tooltip";
 import { TypeIcon } from "../TypeIcon/TypeIcon";
@@ -43,6 +52,8 @@ export interface WheelAugmentationSlotProps extends HTMLAttributes<HTMLDivElemen
   onDragEnd?: DragEventHandler<HTMLDivElement>;
   onUnfit?: () => void;
   onShowInfo?: (anchor: unknown) => void;
+  /** Called on right-click directly from the slot body, with the slot's anchor element. */
+  onSlotContextMenu?: (event: MouseEvent<HTMLElement>, anchor: unknown) => void;
   /** Makes the whole slot a button, named `label`. */
   onPress?: MouseEventHandler<HTMLElement>;
   /** The slot's name for screen readers. */
@@ -66,6 +77,8 @@ export function WheelAugmentationSlot({
   onDragEnd,
   onUnfit,
   onShowInfo,
+  onSlotContextMenu,
+  onContextMenu,
   onPress,
   label,
   actions = true,
@@ -76,6 +89,13 @@ export function WheelAugmentationSlot({
   const angle = augmentationAngle(kind, position);
   const unfit = polar(angle, unfitOffset);
   const info = polar(angle, infoOffset);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  const hasContextMenu = onSlotContextMenu !== undefined || onContextMenu !== undefined;
+  const handleContextMenu: MouseEventHandler<HTMLDivElement> = (event) => {
+    onSlotContextMenu?.(event, bodyRef.current ?? event.currentTarget);
+    onContextMenu?.(event);
+  };
 
   const dragProps =
     drag !== undefined
@@ -91,13 +111,22 @@ export function WheelAugmentationSlot({
       data-kind={kind}
       data-filled={typeId !== undefined || undefined}
       data-preview={preview || undefined}
+      onContextMenu={
+        hasContextMenu
+          ? (event) => {
+              if (event.target === event.currentTarget) handleContextMenu(event);
+            }
+          : undefined
+      }
     >
       <Tooltip label={tooltip}>
         <div
-          className={styles.body}
+          ref={bodyRef}
+          {...pointerEventsProps(onPress ? "auto" : "box-only", styles.body)}
           role={onPress || !label ? undefined : "img"}
           aria-label={onPress ? undefined : label}
           {...dragProps}
+          onContextMenu={hasContextMenu ? handleContextMenu : undefined}
         >
           <svg className={styles.frame} viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} aria-hidden>
             <path d={framePath(kind, position)} />

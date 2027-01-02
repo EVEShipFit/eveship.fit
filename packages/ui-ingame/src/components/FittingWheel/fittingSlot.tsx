@@ -96,9 +96,8 @@ export function useFittingSlot(
   return {
     ...shown,
     menu,
-    onContextMenu: (event) => {
+    onSlotContextMenu: (event, anchor) => {
       if (!available || content?.preview) return;
-      const anchor = event.currentTarget.querySelector<HTMLElement>("[data-slot-anchor]") ?? event.currentTarget;
       open(event, [
         showModuleInfo && { label: "Show Info", icon: "module-info", onSelect: () => showModuleInfo(anchor) },
         "separator",

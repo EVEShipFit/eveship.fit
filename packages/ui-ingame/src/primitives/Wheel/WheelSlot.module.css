@@ -3,7 +3,6 @@
   --reach: calc((var(--slot-centre) + var(--slot-size) / 2) * var(--wheel-unit));
 
   inset: 0;
-  pointer-events: none;
   position: absolute;
 }
 
@@ -50,13 +49,25 @@
 /* Keeps the textures and hover areas of neighbouring slots from overlapping; EVE lets a module's icon stick out. */
 .fill,
 .frame,
+.hit,
 .press {
   clip-path: polygon(14.9% 1%, 85.1% 1%, 79.7% 85.9%, 20.3% 85.9%);
 }
 
+.fill,
 .frame,
+.mutated,
+.ammo,
+.icon,
+.empty {
+  pointer-events: none;
+}
+
+.hit,
 .press {
+  inset: 0;
   pointer-events: auto;
+  position: absolute;
 }
 
 .ammo {
