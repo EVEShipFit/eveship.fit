@@ -1,0 +1,67 @@
+.slider {
+  --slider-unit: calc(1px * var(--esf-scale, 1));
+  --worse: var(--esf-bad);
+  --better: var(--esf-good);
+  --low: var(--worse);
+  --high: var(--better);
+
+  align-self: center;
+  display: flex;
+  position: relative;
+}
+
+.slider:not([data-high-is-good]) {
+  --low: var(--better);
+  --high: var(--worse);
+}
+
+.slider[data-base]::after {
+  background: var(--esf-text);
+  content: "";
+  height: calc(14 * var(--slider-unit));
+  left: var(--base);
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  width: 1px;
+}
+
+.slider > input {
+  appearance: none;
+  background: var(--esf-resistance-bg);
+  cursor: pointer;
+  height: calc(4 * var(--slider-unit));
+  margin: calc(8 * var(--slider-unit)) 0;
+  width: 100%;
+}
+
+.slider[data-base] > input {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--low) 60%, transparent),
+    var(--esf-resistance-bg) var(--base),
+    color-mix(in srgb, var(--high) 60%, transparent)
+  );
+}
+
+.slider > input::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--esf-text);
+  border: 1px solid var(--esf-bg);
+  height: calc(14 * var(--slider-unit));
+  width: calc(8 * var(--slider-unit));
+}
+
+.slider > input::-moz-range-thumb {
+  background: var(--esf-text);
+  border: 1px solid var(--esf-bg);
+  border-radius: 0;
+  height: calc(14 * var(--slider-unit));
+  width: calc(8 * var(--slider-unit));
+}
+
+.slider > input:focus-visible {
+  outline: 1px solid var(--esf-button-active-edge);
+  outline-offset: calc(4 * var(--slider-unit));
+}
