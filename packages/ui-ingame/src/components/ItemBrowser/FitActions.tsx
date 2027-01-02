@@ -17,6 +17,7 @@ import {
 } from "@eveshipfit/react";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { useClipboard, useGlobalPaste } from "../../primitives/Clipboard/Clipboard";
 import { Dialog } from "../../primitives/Dialog/Dialog";
 import { Icon } from "../../primitives/Icon/Icon";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
@@ -55,38 +56,25 @@ export function FitActions({ pasteToOpen }: { pasteToOpen: boolean }) {
     });
   };
 
-  useEffect(() => {
-    if (!pasteToOpen) return;
-    const onPaste = (event: ClipboardEvent) => {
-      if (event.defaultPrevented) return;
-      const target = event.target;
-      if (target instanceof HTMLElement && target.isContentEditable) return;
-      if (target instanceof Element && target.closest("input, textarea, select, dialog")) return;
-      const text = event.clipboardData?.getData("text/plain").trim() ?? "";
-      if (text === "") return;
-      event.preventDefault();
-      const pasted = noHullSelected ? undefined : parseMutationText(engine.sde, text);
-      if (pasted !== undefined) {
-        if (store.fitMutated(pasted) === undefined)
-          setImporting({ text, error: "This module does not fit on the ship" });
-        return;
-      }
-      const item = engine.esi === undefined || noHullSelected ? undefined : parseItemLink(text);
-      if (item !== undefined) {
-        void fitMutated(engine, store, item.typeId, item.itemId).catch((failure: unknown) =>
-          setImporting({ text, error: messageOf(failure) }),
-        );
-        return;
-      }
-      try {
-        store.replace(engine.loadText(text, store.character));
-      } catch (failure) {
-        setImporting({ text, error: messageOf(failure), line: failedLine(text, failure) });
-      }
-    };
-    document.addEventListener("paste", onPaste);
-    return () => document.removeEventListener("paste", onPaste);
-  }, [engine, store, pasteToOpen, noHullSelected]);
+  useGlobalPaste(pasteToOpen, (text) => {
+    const pasted = noHullSelected ? undefined : parseMutationText(engine.sde, text);
+    if (pasted !== undefined) {
+      if (store.fitMutated(pasted) === undefined) setImporting({ text, error: "This module does not fit on the ship" });
+      return;
+    }
+    const item = engine.esi === undefined || noHullSelected ? undefined : parseItemLink(text);
+    if (item !== undefined) {
+      void fitMutated(engine, store, item.typeId, item.itemId).catch((failure: unknown) =>
+        setImporting({ text, error: messageOf(failure) }),
+      );
+      return;
+    }
+    try {
+      store.replace(engine.loadText(text, store.character));
+    } catch (failure) {
+      setImporting({ text, error: messageOf(failure), line: failedLine(text, failure) });
+    }
+  });
 
   const copy = (format: TextFormat) => {
     document.getElementById(menu)?.hidePopover();
@@ -224,6 +212,7 @@ function SaveSplit({
 }
 
 function ImportForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
+  const clipboard = useClipboard();
   const engine = useEngine();
   const store = useFitStore();
   const id = useId();
@@ -247,13 +236,11 @@ function ImportForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
 
   useEffect(() => {
     if (draft.text !== "") return;
-    Promise.resolve()
-      .then(() => navigator.clipboard.readText())
-      .then(
-        (clipboard) => setText((typed) => typed || clipboard),
-        () => {},
-      );
-  }, [draft.text]);
+    clipboard.readText().then(
+      (pasted) => setText((typed) => typed || pasted),
+      () => {},
+    );
+  }, [clipboard, draft.text]);
 
   const load = () => {
     try {
