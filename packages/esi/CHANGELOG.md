@@ -1,5 +1,13 @@
 # @eveshipfit/esi
 
+## 1.4.1
+
+### Patch Changes
+
+- Replace `AbortSignal.timeout()` with an `AbortController` + `setTimeout` helper that clears its timer once `fetch` settles, for React Native runtime compatibility. ([#456](https://github.com/EVEShipFit/eveship.fit/pull/456))
+
+- Serialize `URLSearchParams` bodies with `.toString()` in `Sso.revoke()` and token requests for React Native `fetch` compatibility. ([#457](https://github.com/EVEShipFit/eveship.fit/pull/457))
+
 ## 1.4.0
 
 ### Minor Changes

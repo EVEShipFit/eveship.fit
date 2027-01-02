@@ -1,5 +1,11 @@
 # @eveshipfit/sde-loader
 
+## 5.0.1
+
+### Patch Changes
+
+- Replace fixed-locale `Intl.Collator("en")` in `@eveshipfit/sde-loader` and `Intl.NumberFormat("en-US")` in `@eveshipfit/react` with pure-JS implementations so shared packages run on React Native runtimes without full `Intl` support. ([#458](https://github.com/EVEShipFit/eveship.fit/pull/458))
+
 ## 5.0.0
 
 ### Major Changes

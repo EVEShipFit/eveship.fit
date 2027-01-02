@@ -1,6 +1,6 @@
 {
   "name": "@eveshipfit/storage",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Storage primitives and persisted stores for EVEShip.fit",
   "license": "MIT",
   "author": "EVEShipFit Team <info@eveship.fit>",

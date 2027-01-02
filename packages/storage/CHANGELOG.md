@@ -1,5 +1,12 @@
 # @eveshipfit/storage
 
+## 1.0.2
+
+### Patch Changes
+
+- Updated dependencies [[`41de0ac`](https://github.com/EVEShipFit/eveship.fit/commit/41de0ac25fe7d07821d034fd5a77822b566c20ca)]:
+  - @eveshipfit/fitting@4.0.1
+
 ## 1.0.1
 
 ### Patch Changes
