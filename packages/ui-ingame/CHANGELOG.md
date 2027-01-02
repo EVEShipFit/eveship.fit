@@ -1,5 +1,28 @@
 # @eveshipfit/ui-ingame
 
+## 3.0.2
+
+### Patch Changes
+
+- Replace `Intl.NumberFormat` with `formatNumber` and remove direct DOM queries from components ([#463](https://github.com/EVEShipFit/eveship.fit/pull/463))
+
+- Extract clipboard access and global paste handling behind `ClipboardProvider` ([#462](https://github.com/EVEShipFit/eveship.fit/pull/462))
+
+- Replace pseudo-elements, CSS gradients, color-mix, inset shorthands, and masked WheelGauge with React Native-compatible CSS and SVG ([#468](https://github.com/EVEShipFit/eveship.fit/pull/468))
+
+- Extract HTML5 drag-and-drop behind a platform-agnostic `DragDrop` adapter ([#466](https://github.com/EVEShipFit/eveship.fit/pull/466))
+
+- Replace CSS Grid and `display: contents` with Flexbox across components and portable primitives ([#467](https://github.com/EVEShipFit/eveship.fit/pull/467))
+
+- Isolate `pointerEvents` hit-testing boundaries on slot primitives and attach context menus directly to hit surfaces ([#464](https://github.com/EVEShipFit/eveship.fit/pull/464))
+
+- Unify anchored cards, bay panels, and dropdown menus behind a shared `Popover` primitive ([#465](https://github.com/EVEShipFit/eveship.fit/pull/465))
+
+- Extract the custom mutation range `<input type="range">` into a standalone `Slider` primitive in `@eveshipfit/ui-ingame`. ([#461](https://github.com/EVEShipFit/eveship.fit/pull/461))
+- Updated dependencies [[`41de0ac`](https://github.com/EVEShipFit/eveship.fit/commit/41de0ac25fe7d07821d034fd5a77822b566c20ca), [`9745b2c`](https://github.com/EVEShipFit/eveship.fit/commit/9745b2c9ce2c82cd9f0f98f69d9decdd632307eb)]:
+  - @eveshipfit/fitting@4.0.1
+  - @eveshipfit/react@1.0.2
+
 ## 3.0.1
 
 ### Patch Changes
