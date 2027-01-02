@@ -33,7 +33,7 @@ const folders: Record<MetaFolder, { label: string; metaGroupId: number }> = {
 export interface TypeActions {
   fit: (typeId: number) => void;
   hover: (typeId: number, hovering: boolean) => void;
-  info: (typeId: number, anchor: HTMLElement) => void;
+  info: (typeId: number, anchor: unknown) => void;
   drag: (type: SdeType) => DragSourceSpec;
   menu: (event: MouseEvent<HTMLElement>, type: SdeType) => void;
 }

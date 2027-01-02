@@ -9,6 +9,7 @@ import {
 } from "@eveshipfit/fitting";
 import {
   fitDragged,
+  formatNumber,
   missingSkillViolations,
   useAttribute,
   useBayUsage,
@@ -62,7 +63,7 @@ import { keepsBaysOpen } from "./bayPanel";
 import styles from "./FittingWindow.module.css";
 import { ManageFightersContext } from "./manageFighters";
 
-const oneDecimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const oneDecimal = (value: number) => formatNumber(value, { decimals: 1, fixed: true });
 
 /** EVE draws eight, those the structure does not have as a faint outline. */
 const SERVICE_SLOTS = 8;
@@ -528,9 +529,9 @@ function BayUsage({ icon, used, total }: { icon: IconName; used: number; total: 
   return (
     <>
       <Icon name={icon} />
-      <span className={styles.used}>{oneDecimal.format(used)}</span>
+      <span className={styles.used}>{oneDecimal(used)}</span>
       <span className={styles.slash}>/</span>
-      <span className={styles.total}>{oneDecimal.format(total)}</span>
+      <span className={styles.total}>{oneDecimal(total)}</span>
       <span className={styles.unit}>m3</span>
     </>
   );
@@ -605,7 +606,7 @@ function Resource({ title, free, output }: { title: string; free: string; output
       <div className={styles.resource} data-over={value < 0 || undefined} data-change={left.change}>
         <span className={styles.title}>{title}</span>
         <span>
-          <span className={styles.free}>{oneDecimal.format(value)}</span>/{oneDecimal.format(total)}
+          <span className={styles.free}>{oneDecimal(value)}</span>/{oneDecimal(total)}
         </span>
       </div>
     </Tooltip>

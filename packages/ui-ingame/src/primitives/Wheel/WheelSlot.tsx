@@ -68,8 +68,8 @@ export interface WheelSlotProps extends HTMLAttributes<HTMLDivElement> {
   onUnfit?: () => void;
   onRemoveCharge?: () => void;
   onTogglePower?: () => void;
-  onShowInfo?: (anchor: HTMLElement) => void;
-  onShowChargeInfo?: (anchor: HTMLElement) => void;
+  onShowInfo?: (anchor: unknown) => void;
+  onShowChargeInfo?: (anchor: unknown) => void;
 }
 
 export function WheelSlot({

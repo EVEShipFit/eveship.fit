@@ -87,11 +87,11 @@ export function useFittingSlot(
   };
   if (readOnly) return { ...shown, actions: false };
 
-  const showModuleInfo = actions.showInfo ? (element: HTMLElement) => actions.showInfo!({ element, side }) : undefined;
+  const showModuleInfo = actions.showInfo ? (element: unknown) => actions.showInfo!({ element, side }) : undefined;
   const showChargeInfo = actions.showChargeInfo
-    ? (element: HTMLElement) => actions.showChargeInfo!({ element, side })
+    ? (element: unknown) => actions.showChargeInfo!({ element, side })
     : undefined;
-  const mutate = actions.mutate ? (element: HTMLElement) => actions.mutate!({ element, side }) : undefined;
+  const mutate = actions.mutate ? (element: unknown) => actions.mutate!({ element, side }) : undefined;
 
   return {
     ...shown,

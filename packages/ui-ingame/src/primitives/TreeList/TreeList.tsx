@@ -77,6 +77,23 @@ export function isTreeRow(element: Element): boolean {
   return element.matches(`.${styles.tree} .${styles.row}`);
 }
 
+/** Moves focus between a panel's search field and its `TreeList` rows on ArrowDown / ArrowUp. */
+export function handleSearchTreeKeyDown(event: KeyboardEvent<HTMLElement>): void {
+  if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+  if (hasModifier(event)) return;
+  const panel = event.currentTarget;
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return;
+  if (event.key === "ArrowDown" && target.matches("input[type=search]")) {
+    if (focusTree(panel)) event.preventDefault();
+  } else if (event.key === "ArrowUp" && isTreeRow(target)) {
+    const search = panel.querySelector<HTMLInputElement>("input[type=search]");
+    if (search === null) return;
+    event.preventDefault();
+    search.focus();
+  }
+}
+
 export interface TreeGroupProps {
   label: ReactNode;
   /** Shows the type's icon in front of the label. */

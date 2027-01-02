@@ -42,7 +42,7 @@ export interface WheelAugmentationSlotProps extends HTMLAttributes<HTMLDivElemen
   onDragStart?: DragEventHandler<HTMLDivElement>;
   onDragEnd?: DragEventHandler<HTMLDivElement>;
   onUnfit?: () => void;
-  onShowInfo?: (anchor: HTMLElement) => void;
+  onShowInfo?: (anchor: unknown) => void;
   /** Makes the whole slot a button, named `label`. */
   onPress?: MouseEventHandler<HTMLElement>;
   /** The slot's name for screen readers. */
