@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { Children, Fragment, isValidElement, useId, useState, type ReactNode } from "react";
 
 import { Icon } from "../Icon/Icon";
 import styles from "./StatsSection.module.css";
@@ -11,6 +11,19 @@ export interface StatsSectionProps {
   /** How many `Stat`s go next to each other. */
   columns?: 1 | 2;
   children: ReactNode;
+}
+
+function flattenChildren(children: ReactNode): ReactNode[] {
+  const result: ReactNode[] = [];
+  Children.forEach(children, (child) => {
+    if (child === null || child === undefined || typeof child === "boolean") return;
+    if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+      result.push(...flattenChildren(child.props.children));
+    } else {
+      result.push(child);
+    }
+  });
+  return result;
 }
 
 export function StatsSection({ title, summary, action, columns = 1, children }: StatsSectionProps) {
@@ -36,10 +49,14 @@ export function StatsSection({ title, summary, action, columns = 1, children }: 
         {summary !== undefined && <span id={summaryId}>{summary}</span>}
       </div>
       <div id={bodyId} className={styles.body} inert={!open}>
-        <div className={styles.clip}>
-          <div className={styles.content} style={{ "--columns": columns } as CSSProperties}>
-            {children}
-          </div>
+        <div className={styles.content} data-columns={columns}>
+          {columns === 2
+            ? flattenChildren(children).map((child, index) => (
+                <div key={isValidElement(child) && child.key !== null ? child.key : index} className={styles.cell}>
+                  {child}
+                </div>
+              ))
+            : children}
         </div>
       </div>
     </section>

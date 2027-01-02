@@ -24,18 +24,17 @@ function shareLabel(profile: DamageProfile, damage: DamageType): string {
 /** The four damage type icons, saying their share of `profile`. */
 export function DamageIcons({ profile }: { profile: DamageProfile }) {
   return damageTypes.map((damage) => (
-    <Tooltip key={damage} label={shareLabel(profile, damage)}>
-      <Icon name={`stat-${damage}-resistance`} />
-    </Tooltip>
+    <span key={damage} className={styles.defenseCell}>
+      <Tooltip label={shareLabel(profile, damage)}>
+        <Icon name={`stat-${damage}-resistance`} />
+      </Tooltip>
+    </span>
   ));
 }
 
-/** Each damage type's share of `profile`, against the largest one. */
-export function DamageShares({ profile }: { profile: DamageProfile }) {
-  const largest = Math.max(...damageTypes.map((damage) => profile[damage] ?? 0));
-
-  return damageTypes.map((damage) => (
-    <Tooltip key={damage} label={shareLabel(profile, damage)}>
+function DamageShare({ profile, damage, largest }: { profile: DamageProfile; damage: DamageType; largest: number }) {
+  return (
+    <Tooltip label={shareLabel(profile, damage)}>
       <span
         className={styles.share}
         data-damage={damage}
@@ -45,10 +44,17 @@ export function DamageShares({ profile }: { profile: DamageProfile }) {
         aria-valuemin={0}
         aria-valuemax={1}
         aria-valuenow={shareOf(profile, damage)}
-        style={{ "--share": (profile[damage] ?? 0) / largest } as CSSProperties}
+        style={{ "--share": largest > 0 ? (profile[damage] ?? 0) / largest : 0 } as CSSProperties}
       />
     </Tooltip>
-  ));
+  );
+}
+
+/** Each damage type's share of `profile`, against the largest one. */
+export function DamageShares({ profile }: { profile: DamageProfile }) {
+  const largest = Math.max(...damageTypes.map((damage) => profile[damage] ?? 0));
+
+  return damageTypes.map((damage) => <DamageShare key={damage} profile={profile} damage={damage} largest={largest} />);
 }
 
 /** Which damage profile the ehp is for; click it to pick another, or to make one. */
@@ -166,6 +172,7 @@ function ProfileForm({ editing, taken, onCancel, onSave, onDelete }: ProfileForm
   const trimmed = name.trim();
   const clash = trimmed === UNIFORM_NAME || (trimmed !== editing?.name && taken.includes(trimmed));
   const empty = damageTypes.every((damage) => profile[damage] === 0);
+  const largest = Math.max(...damageTypes.map((damage) => profile[damage] ?? 0));
 
   return (
     <form
@@ -189,18 +196,20 @@ function ProfileForm({ editing, taken, onCancel, onSave, onDelete }: ProfileForm
       {clash && <p className={styles.formError}>There is already a profile named &quot;{trimmed}&quot;.</p>}
       <div className={styles.amounts}>
         {damageTypes.map((damage) => (
-          <label key={damage} className={styles.amount}>
-            <Icon name={`stat-${damage}-resistance`} />
-            <input
-              type="number"
-              min={0}
-              aria-label={damageNames[damage]}
-              value={amounts[damage]}
-              onChange={(event) => setAmounts({ ...amounts, [damage]: event.target.value })}
-            />
-          </label>
+          <div key={damage} className={styles.amountColumn}>
+            <label className={styles.amount}>
+              <Icon name={`stat-${damage}-resistance`} />
+              <input
+                type="number"
+                min={0}
+                aria-label={damageNames[damage]}
+                value={amounts[damage]}
+                onChange={(event) => setAmounts({ ...amounts, [damage]: event.target.value })}
+              />
+            </label>
+            {!empty && <DamageShare profile={profile} damage={damage} largest={largest} />}
+          </div>
         ))}
-        {!empty && <DamageShares profile={profile} />}
       </div>
       <div className={styles.dialogButtons}>
         {editing !== undefined && (

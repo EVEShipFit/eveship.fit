@@ -3,7 +3,8 @@
 
   border: none;
   color: var(--esf-text);
-  display: grid;
+  display: flex;
+  flex-direction: column;
   font-family: var(--esf-font);
   font-size: calc(var(--esf-font-size) * var(--esf-scale, 1));
   gap: calc(4 * var(--history-unit));

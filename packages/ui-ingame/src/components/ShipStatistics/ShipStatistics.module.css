@@ -43,7 +43,8 @@
 }
 
 .lines {
-  display: grid;
+  display: flex;
+  flex-direction: column;
 }
 
 .capacitor {
@@ -72,32 +73,28 @@
 .priceList {
   --price-unit: calc(1px * var(--esf-scale, 1));
 
-  column-gap: calc(12 * var(--price-unit));
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  row-gap: calc(4 * var(--price-unit));
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--price-unit));
   white-space: nowrap;
 }
 
 .priceTotal,
 .priceItem {
   align-items: center;
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+  display: flex;
+  gap: calc(12 * var(--price-unit));
 }
 
 .priceTotal {
   border-bottom: calc(1 * var(--price-unit)) solid var(--esf-border);
   font-weight: 600;
+  justify-content: space-between;
   padding-bottom: calc(6 * var(--price-unit));
 }
 
-.priceTotal > :first-child {
-  grid-column: 1 / -2;
-}
-
 .priceIcon {
+  flex: none;
   height: calc(24 * var(--price-unit));
   width: calc(24 * var(--price-unit));
 }
@@ -108,8 +105,20 @@
   width: 100%;
 }
 
-.priceTotal > :last-child,
-.priceItem > :nth-child(n + 3) {
+.priceName {
+  flex: 1;
+  min-width: 0;
+}
+
+.priceQty {
+  flex: none;
+  min-width: calc(32 * var(--price-unit));
+  text-align: right;
+}
+
+.priceAmount {
+  flex: none;
+  min-width: calc(72 * var(--price-unit));
   text-align: right;
 }
 
@@ -140,19 +149,48 @@
 .defense {
   --defense-unit: calc(1px * var(--esf-scale, 1));
 
-  align-items: center;
-  column-gap: calc(6 * var(--defense-unit));
-  display: grid;
-  grid-auto-rows: calc(32 * var(--defense-unit));
-  grid-template-columns: 1fr repeat(4, calc(40 * var(--defense-unit)));
-  grid-template-rows: calc(26 * var(--defense-unit)) calc(4 * var(--defense-unit));
+  display: flex;
+  flex-direction: column;
   padding-right: calc(10 * var(--defense-unit));
 }
 
-.defense > span > img {
+.defenseRow {
+  align-items: center;
+  display: flex;
+  gap: calc(6 * var(--defense-unit));
+  height: calc(32 * var(--defense-unit));
+}
+
+.defenseIconsRow {
+  height: calc(26 * var(--defense-unit));
+}
+
+.defenseSharesRow {
+  height: calc(4 * var(--defense-unit));
+}
+
+.defenseLead {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.defenseCell {
+  align-items: center;
+  display: flex;
+  flex: none;
+  width: calc(40 * var(--defense-unit));
+}
+
+.defenseCell > span > img {
   height: calc(22 * var(--defense-unit));
   margin-left: calc(4 * var(--defense-unit));
   width: calc(22 * var(--defense-unit));
+}
+
+.defenseSharesRow .share {
+  flex: none;
+  width: calc(40 * var(--defense-unit));
 }
 
 .repairRate {
@@ -384,10 +422,17 @@
 .amounts {
   --share-unit: var(--damage-profile-unit);
 
-  display: grid;
-  gap: calc(4 * var(--damage-profile-unit)) calc(8 * var(--damage-profile-unit));
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  gap: calc(8 * var(--damage-profile-unit));
   margin-top: calc(4 * var(--damage-profile-unit));
+}
+
+.amountColumn {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(4 * var(--damage-profile-unit));
+  min-width: 0;
 }
 
 .amount {
