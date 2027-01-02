@@ -422,6 +422,7 @@ function Violations() {
                 }
                 description={lines.map((line) => (
                   <span key={line} className={styles.alertLine} data-kind={kind} style={textureStyle}>
+                    <span className={styles.alertIcon} aria-hidden />
                     {line}
                   </span>
                 ))}
@@ -437,6 +438,7 @@ function Violations() {
               data-kind={kind}
               style={textureStyle}
             >
+              <span className={styles.violationIcon} aria-hidden />
               <span className={styles.count}>{shown}</span>
               <span id={`${descriptionId}-${kind}`} hidden>
                 {lines.join(", ")}

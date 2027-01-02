@@ -182,22 +182,24 @@
 
 .chartBehind {
   background: rgb(255 255 255 / 8%);
-  inset-block: 0;
+  bottom: 0;
   position: absolute;
+  top: 0;
 }
 
 .chartRange {
   --low: var(--esf-bad);
   --high: var(--esf-good);
 
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--low) 60%, transparent),
-    var(--esf-resistance-bg) var(--neutral),
-    color-mix(in srgb, var(--high) 60%, transparent)
-  );
-  inset-block: calc(2 * var(--info-unit));
+  bottom: calc(2 * var(--info-unit));
   position: absolute;
+  top: calc(2 * var(--info-unit));
+}
+
+.chartRangeSvg {
+  display: block;
+  height: 100%;
+  width: 100%;
 }
 
 .chartRange:not([data-up-is-good]) {
@@ -207,9 +209,10 @@
 
 .chartBase {
   background: var(--esf-text);
-  inset-block: -1px;
+  bottom: -1px;
   opacity: 0.8;
   position: absolute;
+  top: -1px;
   width: 1px;
 }
 

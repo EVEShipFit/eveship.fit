@@ -11,11 +11,19 @@
   width: calc(86 * var(--tube-unit));
 }
 
-.tube:not([data-state="unavailable"]):hover::before {
+.hover {
   background: var(--esf-fighter-tube-hover);
-  content: "";
-  inset: 0;
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
   position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.tube:not([data-state="unavailable"]):hover > .hover {
+  opacity: 1;
 }
 
 .tube[data-state="unavailable"] {
@@ -36,12 +44,19 @@
   width: calc(14 * var(--tube-unit));
 }
 
-.number::before {
+.flag {
   background: var(--flag) center / 100% 100%;
-  content: "";
-  inset: 0;
+  bottom: 0;
+  left: 0;
   opacity: 0.35;
+  pointer-events: none;
   position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.numberText {
+  position: relative;
 }
 
 .empty,
@@ -71,11 +86,14 @@ button.empty:focus-visible {
   background: var(--underlay) center / 100% 100%;
 }
 
-.squadron::after {
+.overlay {
   background: var(--overlay) center / 100% 100%;
-  content: "";
-  inset: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
 .picture {
@@ -99,11 +117,14 @@ button.empty:focus-visible {
 }
 
 .ring {
+  bottom: 0;
   fill: none;
-  inset: 0;
+  left: 0;
   position: absolute;
+  right: 0;
   stroke: var(--esf-fighter-empty);
   stroke-width: 4.5;
+  top: 0;
 }
 
 .ring > [data-lit] {

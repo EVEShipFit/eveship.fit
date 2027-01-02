@@ -20,12 +20,16 @@ export function WheelHullView({ view, onChange }: WheelHullViewProps) {
 
   return (
     <div className={styles.views} role="radiogroup" aria-label="Ship view">
-      {views.map((option) => (
-        <label key={option.view} className={styles.view}>
-          <input type="radio" name={group} checked={view === option.view} onChange={() => onChange(option.view)} />
-          {option.label}
-        </label>
-      ))}
+      {views.map((option) => {
+        const checked = view === option.view;
+        return (
+          <label key={option.view} className={styles.view} data-checked={checked || undefined}>
+            {checked && <span className={styles.activeBg} aria-hidden />}
+            <input type="radio" name={group} checked={checked} onChange={() => onChange(option.view)} />
+            <span className={styles.label}>{option.label}</span>
+          </label>
+        );
+      })}
     </div>
   );
 }

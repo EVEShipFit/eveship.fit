@@ -2,8 +2,11 @@
   --colour: var(--esf-state-online);
   --reach: calc((var(--slot-centre) + var(--slot-size) / 2) * var(--wheel-unit));
 
-  inset: 0;
+  bottom: 0;
+  left: 0;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
 .slot:hover,
@@ -37,9 +40,12 @@
 .fill,
 .frame {
   background: var(--colour);
-  inset: 0;
+  bottom: 0;
+  left: 0;
   mask: var(--texture) center / 100% 100%;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
 .fill {
@@ -65,9 +71,12 @@
 
 .hit,
 .press {
-  inset: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: auto;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
 .ammo {
@@ -128,8 +137,6 @@
 
 .press {
   cursor: pointer;
-  inset: 0;
-  position: absolute;
 }
 
 .press:focus-visible {

@@ -1,12 +1,15 @@
 .track {
+  bottom: 0;
   fill: none;
-  inset: 0;
+  left: 0;
   overflow: visible;
   pointer-events: none;
   position: absolute;
+  right: 0;
   stroke: rgb(255 255 255 / 7%);
   stroke-linecap: round;
   stroke-width: 39;
+  top: 0;
 }
 
 /* Centred with margins: Firefox anchors tooltips as if there were no transform. */
@@ -51,14 +54,17 @@
 }
 
 .frame {
+  bottom: 0;
   fill: #0d1213;
-  inset: 0;
+  left: 0;
   overflow: visible;
   pointer-events: none;
   position: absolute;
+  right: 0;
   stroke: #2b3337;
   stroke-linejoin: round;
   stroke-width: 1;
+  top: 0;
 }
 
 .slot[data-filled] .frame {
@@ -86,9 +92,12 @@
 }
 
 .press {
+  bottom: 0;
   cursor: pointer;
-  inset: 0;
+  left: 0;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
 .press:focus-visible {
@@ -112,12 +121,15 @@
 /* Not `display: none`, so the keyboard still reaches them. */
 .actions {
   border: none;
-  inset: 0;
+  bottom: 0;
+  left: 0;
   margin: 0;
   opacity: 0;
   padding: 0;
   pointer-events: none;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
 .slot:hover,

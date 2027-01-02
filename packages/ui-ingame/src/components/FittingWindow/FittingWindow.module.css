@@ -24,8 +24,10 @@
 
 /* Keeps what is aligned to the right in place when the window widens. */
 .frame {
-  inset: calc(29 * var(--window-unit)) auto 0 var(--browser-width);
+  bottom: 0;
+  left: var(--browser-width);
   position: absolute;
+  top: calc(29 * var(--window-unit));
   transition: left 200ms ease;
   width: calc(700 * var(--window-unit));
 }
@@ -46,11 +48,14 @@
 
 .placeholder {
   align-items: center;
+  bottom: 0;
   color: var(--esf-text-muted);
   display: flex;
-  inset: 0;
   justify-content: center;
+  left: 0;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
 .placeholder > p {
@@ -144,12 +149,15 @@
   --colour: var(--esf-violation-notice);
 }
 
-.violation::before {
+.violationIcon {
   background: var(--colour);
-  content: "";
-  inset: 0;
+  bottom: 0;
+  left: 0;
   mask: var(--texture) center / 100% 100%;
+  pointer-events: none;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
 .violation[data-kind="error"],
@@ -175,9 +183,8 @@
   gap: calc(8 * var(--window-unit));
 }
 
-.alertLine::before {
+.alertIcon {
   background: var(--colour);
-  content: "";
   flex: none;
   height: 1.4em;
   mask: var(--texture) center / 100% 100%;

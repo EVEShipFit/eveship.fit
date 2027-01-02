@@ -31,23 +31,28 @@ export function WheelModes({ modes, active, onSelect }: WheelModesProps) {
 
   return (
     <div className={styles.modes} role="radiogroup" aria-label="Mode">
-      {modes.slice(0, places.length).map((mode, index) => (
-        <span key={mode.typeId} className={styles.place} style={placeAt(places[index]!.angle, 242)}>
-          <Tooltip label={mode.name}>
-            <label className={styles.mode}>
-              <input
-                type="radio"
-                name={group}
-                aria-label={mode.name}
-                checked={mode.typeId === active}
-                disabled={onSelect === undefined}
-                onChange={() => onSelect?.(mode.typeId)}
-              />
-              <Icon name={places[index]!.icon} size={32} />
-            </label>
-          </Tooltip>
-        </span>
-      ))}
+      {modes.slice(0, places.length).map((mode, index) => {
+        const checked = mode.typeId === active;
+        const disabled = onSelect === undefined;
+        return (
+          <span key={mode.typeId} className={styles.place} style={placeAt(places[index]!.angle, 242)}>
+            <Tooltip label={mode.name}>
+              <label className={styles.mode} data-checked={checked || undefined} data-disabled={disabled || undefined}>
+                <span className={styles.bg} aria-hidden />
+                <input
+                  type="radio"
+                  name={group}
+                  aria-label={mode.name}
+                  checked={checked}
+                  disabled={disabled}
+                  onChange={() => onSelect?.(mode.typeId)}
+                />
+                <Icon name={places[index]!.icon} size={32} />
+              </label>
+            </Tooltip>
+          </span>
+        );
+      })}
     </div>
   );
 }

@@ -1,7 +1,10 @@
 .modes {
-  inset: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
 /* Centred with margins: Firefox anchors tooltips as if there were no transform. */
@@ -14,7 +17,6 @@
 }
 
 .mode {
-  background: radial-gradient(circle closest-side, rgb(28 30 32 / 85%) 90%, transparent);
   border-radius: 50%;
   cursor: pointer;
   display: block;
@@ -23,33 +25,44 @@
   width: 100%;
 }
 
+.bg {
+  background: rgb(28 30 32 / 85%);
+  border-radius: 50%;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
 .mode > input {
   appearance: none;
   border-radius: 50%;
+  bottom: 0;
   cursor: inherit;
-  inset: 0;
+  left: 0;
   margin: 0;
   outline: none;
   position: absolute;
+  right: 0;
+  top: 0;
 }
 
-.mode:has(:disabled) {
+.mode[data-disabled] {
   cursor: default;
 }
 
-.mode:hover:not(:has(:disabled)) {
-  background: radial-gradient(circle closest-side, rgb(255 255 255 / 10%) 90%, transparent);
+.mode:hover:not([data-disabled]) > .bg {
+  background: rgb(255 255 255 / 10%);
 }
 
-.mode:has(:checked) {
-  background: radial-gradient(
-    circle closest-side,
-    color-mix(in srgb, var(--esf-button-active-edge) 55%, transparent) 70%,
-    transparent
-  );
+.mode[data-checked] > .bg {
+  background: var(--esf-button-active-edge);
+  opacity: 0.55;
 }
 
-.mode:has(:checked) > img {
+.mode[data-checked] > img {
   filter: drop-shadow(0 0 calc(2 * var(--wheel-unit)) var(--esf-button-active-edge));
 }
 

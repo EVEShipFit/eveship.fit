@@ -15,9 +15,14 @@ export function TypeIcon({ typeId, size = 32, marker = true, loading = "lazy" }:
   const images = useImages();
   const layers = images.typeIcon(typeId, { marker: false }) ?? [];
   const markerLayer = marker ? images.typeIcon(typeId)?.[layers.length] : undefined;
+  const hasAdditive = layers.some((layer) => layer.additive);
 
   return (
-    <span className={styles.icon} style={{ "--size": `${size}px` } as CSSProperties}>
+    <span
+      className={styles.icon}
+      data-additive-group={hasAdditive || undefined}
+      style={{ "--size": `${size}px` } as CSSProperties}
+    >
       {layers.map((layer) => (
         <img
           key={layer.src}

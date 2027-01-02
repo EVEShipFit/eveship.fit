@@ -26,8 +26,10 @@ export function ResistanceBar({ damage, label, resistance, children }: Resistanc
         aria-valuemax={1}
         aria-valuenow={resistance}
         data-damage={damage}
-        style={{ "--resistance": resistance } as CSSProperties}
+        style={{ "--resistance": Math.max(0, Math.min(1, resistance)) } as CSSProperties}
       >
+        <span className={styles.glow} aria-hidden />
+        <span className={styles.fill} aria-hidden />
         <span className={styles.text}>{children}</span>
       </div>
     </Tooltip>

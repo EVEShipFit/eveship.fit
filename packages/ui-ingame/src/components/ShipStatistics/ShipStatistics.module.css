@@ -277,8 +277,20 @@
   --colour: var(--esf-damage-em);
 
   align-self: start;
-  background: linear-gradient(to right, var(--colour) calc(var(--share) * 100%), var(--esf-resistance-bg) 0);
+  background: var(--esf-resistance-bg);
   height: calc(3 * var(--share-unit, var(--defense-unit)));
+  overflow: hidden;
+  position: relative;
+}
+
+.shareFill {
+  background: var(--colour);
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: calc(var(--share) * 100%);
 }
 
 .share[data-damage="thermal"] {

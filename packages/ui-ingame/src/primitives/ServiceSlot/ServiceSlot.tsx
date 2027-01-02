@@ -110,6 +110,7 @@ export function ServiceSlot({
           {...dragProps}
           onContextMenu={hasContextMenu ? handleContextMenu : undefined}
         >
+          <span className={styles.frame} aria-hidden />
           {fitted ? (
             <span className={styles.icon}>
               <TypeIcon typeId={typeId} size={64} marker={false} />
