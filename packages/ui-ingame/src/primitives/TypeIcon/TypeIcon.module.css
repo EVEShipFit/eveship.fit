@@ -2,10 +2,13 @@
   display: inline-block;
   flex: none;
   height: var(--size);
-  /* Keeps additive layers from adding onto the page. */
-  isolation: isolate;
   position: relative;
   width: var(--size);
+}
+
+/* Keeps additive layers from adding onto the page. */
+.icon[data-additive-group] {
+  isolation: isolate;
 }
 
 .icon > img {

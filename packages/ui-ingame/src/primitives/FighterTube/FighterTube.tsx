@@ -75,7 +75,11 @@ export function FighterTube({
       data-state={launched ? "launched" : available ? "open" : "unavailable"}
       data-preview={preview || undefined}
     >
-      <span className={styles.number}>{index + 1}</span>
+      <span className={styles.hover} aria-hidden />
+      <span className={styles.number}>
+        <span className={styles.flag} aria-hidden />
+        <span className={styles.numberText}>{index + 1}</span>
+      </span>
       {launched ? (
         <Tooltip label={tooltip}>
           <span
@@ -96,6 +100,7 @@ export function FighterTube({
                 <Icon name={role} />
               </span>
             )}
+            <span className={styles.overlay} aria-hidden />
           </span>
         </Tooltip>
       ) : available && onPress ? (

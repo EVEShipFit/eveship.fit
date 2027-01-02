@@ -4,16 +4,38 @@
   --colour: var(--esf-damage-em);
 
   align-items: center;
-  background: linear-gradient(to right, var(--colour) calc(var(--resistance) * 100%), var(--esf-resistance-bg) 0);
-  box-shadow: 0 0 calc(5 * var(--bar-unit)) color-mix(in srgb, var(--colour) 50%, transparent);
+  background: var(--esf-resistance-bg);
   display: flex;
   height: calc(16 * var(--bar-unit));
   justify-content: center;
+  position: relative;
   white-space: nowrap;
   width: calc(40 * var(--bar-unit));
 }
 
+.glow {
+  bottom: 0;
+  box-shadow: 0 0 calc(5 * var(--bar-unit)) var(--colour);
+  left: 0;
+  opacity: 0.5;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.fill {
+  background: var(--colour);
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: calc(var(--resistance) * 100%);
+}
+
 .text {
+  position: relative;
   text-box: trim-both cap alphabetic;
 }
 

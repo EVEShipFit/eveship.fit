@@ -51,6 +51,7 @@ export function FilterToggle({
         ) : (
           <img className={styles.image} src={src} alt="" draggable={false} />
         )}
+        {pressed && texture !== undefined && <span className={styles.tint} aria-hidden />}
         {pressed && (
           <span className={styles.check}>
             <Icon name="checkmark" />

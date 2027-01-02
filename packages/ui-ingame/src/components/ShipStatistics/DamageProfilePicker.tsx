@@ -45,7 +45,9 @@ function DamageShare({ profile, damage, largest }: { profile: DamageProfile; dam
         aria-valuemax={1}
         aria-valuenow={shareOf(profile, damage)}
         style={{ "--share": largest > 0 ? (profile[damage] ?? 0) / largest : 0 } as CSSProperties}
-      />
+      >
+        <span className={styles.shareFill} aria-hidden />
+      </span>
     </Tooltip>
   );
 }

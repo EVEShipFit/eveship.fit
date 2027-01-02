@@ -125,6 +125,7 @@ interface RangeChartProps {
 /** Each stat's range under one mutaplasmid, the widest one's behind it, and the roll. */
 function RangeChart({ mutaplasmids, shown, roll, names }: RangeChartProps) {
   const sde = useSde();
+  const chartId = useId();
   const rangesOf = (mutaplasmid: number) => mutationRanges(sde, roll.base, mutaplasmid);
   const all = mutaplasmids.flatMap(({ id }) =>
     rangesOf(id).flatMap((range) => [ratio(range, range.min), ratio(range, range.max)]),
@@ -144,6 +145,8 @@ function RangeChart({ mutaplasmids, shown, roll, names }: RangeChartProps) {
         const widestRange = behind.get(range.attributeId);
         const [from, to] = ends(range);
         const rolled = roll.attributes[range.attributeId];
+        const neutral = `${((1 - from) / (to - from || 1)) * 100}%`;
+        const gradientId = `${chartId}-${range.attributeId}`;
         return (
           <div key={range.attributeId} className={styles.chartRow}>
             <span className={styles.chartName}>{attribute?.displayName ?? attribute?.name}</span>
@@ -153,11 +156,20 @@ function RangeChart({ mutaplasmids, shown, roll, names }: RangeChartProps) {
               )}
               <span
                 className={styles.chartRange}
-                style={
-                  { ...span(at, from, to), "--neutral": `${((1 - from) / (to - from || 1)) * 100}%` } as CSSProperties
-                }
+                style={span(at, from, to)}
                 data-up-is-good={upIsGood(range) || undefined}
-              />
+              >
+                <svg className={styles.chartRangeSvg} viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden>
+                  <defs>
+                    <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="var(--low)" stopOpacity={0.6} />
+                      <stop offset={neutral} stopColor="var(--esf-resistance-bg)" />
+                      <stop offset="100%" stopColor="var(--high)" stopOpacity={0.6} />
+                    </linearGradient>
+                  </defs>
+                  <rect width="100" height="10" fill={`url(#${gradientId})`} />
+                </svg>
+              </span>
               <span className={styles.chartBase} style={{ left: at(1) }} />
               {rolled !== undefined && <span className={styles.chartRoll} style={{ left: at(ratio(range, rolled)) }} />}
             </span>

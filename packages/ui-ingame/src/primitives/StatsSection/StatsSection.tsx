@@ -44,6 +44,7 @@ export function StatsSection({ title, summary, action, columns = 1, children }: 
         >
           <Icon name="arrow-down" />
           <span className={styles.title}>{title}</span>
+          <span className={styles.toggleHitArea} aria-hidden />
         </button>
         {action !== undefined && <div className={styles.action}>{action}</div>}
         {summary !== undefined && <span id={summaryId}>{summary}</span>}

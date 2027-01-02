@@ -190,7 +190,11 @@ function SaveSplit({
           className={`${styles.action} ${styles.saveArrow}`}
           aria-label="Where to save"
           {...menu.triggerProps}
-        />
+        >
+          <svg className={styles.saveCaret} viewBox="0 0 8 5" aria-hidden>
+            <path d="M0 0h8L4 5z" fill="currentColor" />
+          </svg>
+        </button>
       </span>
       <Popover controller={menu} className={`${styles.menu} ${styles.saveMenu}`} role="menu">
         <button type="button" role="menuitemradio" aria-checked={target === undefined} onClick={() => choose("local")}>

@@ -1,40 +1,20 @@
-import { useImages } from "@eveshipfit/react";
-import { useEffect, useState, type CSSProperties } from "react";
-
+import { polar } from "./geometry";
 import styles from "./WheelGauge.module.css";
 
 export type WheelResource = "cpu" | "powergrid" | "calibration";
 
 /**
- * EVE has one gauge texture, CPU's; powergrid mirrors it and calibration turns it round. Angles are in the texture's
- * own, measured from EVE; CPU starts half a degree early so its first mark sits beside powergrid's.
+ * Measured from EVE's 640×640 `fittingbase_gauge` texture in wheel-texture coordinates (centred at 0,0).
+ * Angles are in degrees clockwise from the top; positive `sweep` runs clockwise, negative counter-clockwise.
  */
-const gauges: Record<WheelResource, { name: string; turn: string; from: number; sweep: number }> = {
-  cpu: { name: "CPU", turn: "none", from: 134.5, sweep: 44.3 },
-  powergrid: { name: "Powergrid", turn: "matrix(0, 1, 1, 0, 0, 0)", from: 135, sweep: 45 },
-  calibration: { name: "Calibration", turn: "rotate(180deg)", from: 133, sweep: 30.5 },
+const GAUGE_RADIUS = 278.31;
+const GAUGE_STROKE_WIDTH = 13.61;
+
+const gauges: Record<WheelResource, { name: string; from: number; sweep: number }> = {
+  cpu: { name: "CPU", from: 134.5, sweep: -44.3 },
+  powergrid: { name: "Powergrid", from: 135, sweep: 45 },
+  calibration: { name: "Calibration", from: 313, sweep: -30.5 },
 };
-
-const decoded = new Set<string>();
-
-function useDecoded(src: string | undefined) {
-  const [ready, setReady] = useState<string>();
-
-  useEffect(() => {
-    if (src === undefined || decoded.has(src)) return;
-    const image = new Image();
-    image.src = src;
-    image.decode().then(
-      () => {
-        decoded.add(src);
-        setReady(src);
-      },
-      () => {},
-    );
-  }, [src]);
-
-  return src !== undefined && (ready === src || decoded.has(src));
-}
 
 export interface WheelGaugeProps {
   resource: WheelResource;
@@ -44,24 +24,14 @@ export interface WheelGaugeProps {
 }
 
 export function WheelGauge({ resource, used, total, valueText }: WheelGaugeProps) {
-  const images = useImages();
-  const { name, turn, from, sweep } = gauges[resource];
-  const texture = images.uiTexture("classes/fitting/fittingbase_gauge");
-  const ready = useDecoded(texture);
-  const share = total > 0 ? Math.min(used / total, 1) : 0;
-  const to = from - sweep * share;
+  const { name, from, sweep } = gauges[resource];
+  const share = total > 0 ? Math.min(Math.max(used / total, 0), 1) : 0;
 
   return (
-    <div
+    <svg
       className={styles.gauge}
-      style={
-        {
-          "--texture": `url(${texture})`,
-          "--used": `conic-gradient(transparent ${to}deg, black ${to}deg ${from}deg, transparent ${from}deg)`,
-          "--turn": turn,
-        } as CSSProperties
-      }
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A <meter> cannot be drawn as EVE's texture.
+      viewBox="-320 -320 640 640"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A <meter> cannot be drawn as EVE's arc.
       role="meter"
       aria-label={name}
       aria-valuemin={0}
@@ -70,7 +40,16 @@ export function WheelGauge({ resource, used, total, valueText }: WheelGaugeProps
       aria-valuetext={valueText}
       data-resource={resource}
       data-over={used > total || undefined}
-      data-loading={!ready || undefined}
-    />
+    >
+      {share > 0 && (
+        <path d={gaugeArc(from, from + sweep * share, sweep > 0 ? 1 : 0)} strokeWidth={GAUGE_STROKE_WIDTH} />
+      )}
+    </svg>
   );
+}
+
+function gaugeArc(from: number, to: number, sweepFlag: 0 | 1): string {
+  const start = polar(from, GAUGE_RADIUS);
+  const end = polar(to, GAUGE_RADIUS);
+  return `M ${start.x} ${start.y} A ${GAUGE_RADIUS} ${GAUGE_RADIUS} 0 0 ${sweepFlag} ${end.x} ${end.y}`;
 }

@@ -497,22 +497,20 @@
 }
 
 .saveArrow {
+  align-items: center;
   border-left: 0;
+  display: flex;
   flex: none;
+  justify-content: center;
   min-width: 0;
   padding: 0;
-  position: relative;
   width: calc(26 * var(--browser-unit));
 }
 
-.saveArrow::after {
-  border: calc(4 * var(--browser-unit)) solid transparent;
-  border-top: calc(5 * var(--browser-unit)) solid currentcolor;
-  content: "";
-  left: 50%;
-  position: absolute;
-  top: calc(50% + 2 * var(--browser-unit));
-  transform: translate(-50%, -50%);
+.saveCaret {
+  display: block;
+  height: calc(5 * var(--browser-unit));
+  width: calc(8 * var(--browser-unit));
 }
 
 .saveMenu {

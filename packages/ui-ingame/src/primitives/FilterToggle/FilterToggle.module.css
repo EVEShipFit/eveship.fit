@@ -10,7 +10,6 @@
   display: flex;
   flex: none;
   height: calc(32 * var(--toggle-unit));
-  isolation: isolate;
   justify-content: center;
   padding: 0;
   position: relative;
@@ -33,15 +32,19 @@
 
 .toggle[aria-pressed="true"] {
   border-color: var(--esf-button-active-edge);
+  isolation: isolate;
 }
 
-.toggle[aria-pressed="true"]::after {
+.tint {
   background: var(--esf-button-active-edge);
-  content: "";
-  inset: calc(-1 * var(--toggle-unit));
+  bottom: calc(-1 * var(--toggle-unit));
+  left: calc(-1 * var(--toggle-unit));
   mask: var(--texture) center / 100% 100%;
   mix-blend-mode: multiply;
+  pointer-events: none;
   position: absolute;
+  right: calc(-1 * var(--toggle-unit));
+  top: calc(-1 * var(--toggle-unit));
 }
 
 .check {

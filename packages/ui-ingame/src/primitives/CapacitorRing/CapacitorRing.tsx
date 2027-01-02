@@ -42,14 +42,15 @@ export function CapacitorRing({ capacity, level, label }: CapacitorRingProps) {
             className={styles.column}
             style={{ "--angle": `${(column * 360) / columns}deg` } as CSSProperties}
           >
-            {cells.map((cell) => (
-              <span
-                key={cell}
-                className={styles.cell}
-                // Cells light up from the inside out, starting left of the top and going counter-clockwise.
-                data-lit={(columns - 1 - column) * cellsPerColumn + (cellsPerColumn - 1 - cell) < lit || undefined}
-              />
-            ))}
+            {cells.map((cell) => {
+              // Cells light up from the inside out, starting left of the top and going counter-clockwise.
+              const isLit = (columns - 1 - column) * cellsPerColumn + (cellsPerColumn - 1 - cell) < lit;
+              return (
+                <span key={cell} className={styles.cell} data-lit={isLit || undefined}>
+                  {isLit && <span className={styles.cellHigh} aria-hidden />}
+                </span>
+              );
+            })}
           </div>
         ))}
       </div>
