@@ -1,3 +1,8 @@
+export {
+  ClipboardProvider,
+  type ClipboardAdapter,
+  type ClipboardProviderProps,
+} from "./primitives/Clipboard/Clipboard";
 export { Dialog, type DialogProps } from "./primitives/Dialog/Dialog";
 export {
   TreeGroup,

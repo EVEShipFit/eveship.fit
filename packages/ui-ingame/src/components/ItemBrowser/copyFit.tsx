@@ -2,6 +2,7 @@ import type { Fit, TextFormat } from "@eveshipfit/fitting";
 import { useEngine } from "@eveshipfit/react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 
+import { useClipboard } from "../../primitives/Clipboard/Clipboard";
 import { Dialog } from "../../primitives/Dialog/Dialog";
 import styles from "./ItemBrowser.module.css";
 
@@ -24,12 +25,11 @@ export function useCopyText(
   what: string,
   rows: number,
 ): { copy: (text: string, onCopied?: () => void) => void; dialog: ReactNode } {
+  const clipboard = useClipboard();
   const [refused, setRefused] = useState<string>();
 
   const copy = (text: string, onCopied?: () => void) => {
-    Promise.resolve()
-      .then(() => navigator.clipboard.writeText(text))
-      .then(onCopied, () => setRefused(text));
+    clipboard.writeText(text).then(onCopied, () => setRefused(text));
   };
 
   return {
