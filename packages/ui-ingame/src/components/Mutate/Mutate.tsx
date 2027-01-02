@@ -31,10 +31,11 @@ import {
   type ShownMutation,
 } from "@eveshipfit/react";
 import type { Sde } from "@eveshipfit/sde-loader";
-import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useState, type ReactNode } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { Icon } from "../../primitives/Icon/Icon";
+import { Slider } from "../../primitives/Slider/Slider";
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
 import { useAnchoredCard } from "../ItemInfo/anchoredCard";
 import info from "../ItemInfo/ItemInfo.module.css";
@@ -395,21 +396,11 @@ function Stat({ range, value, onChange, onFinish }: StatProps) {
   const attribute = sde.attribute(range.attributeId);
   const name = attribute?.displayName ?? attribute?.name ?? String(range.attributeId);
   const icon = useImages().attributeIcon(range.attributeId);
-  const span = range.max - range.min;
-  const base = `${span === 0 ? 50 : ((range.base - range.min) / span) * 100}%`;
   const change = range.base === 0 ? 0 : value / range.base - 1;
   const percent = formatNumber(Math.abs(change) * 100, { decimals: 1 });
   const unchanged = Number(percent) === 0;
   const better = value > range.base === range.highIsGood;
   const text = formatAttribute(sde, range.attributeId, value);
-  const slider = useRef<HTMLInputElement>(null);
-  const released = useEffectEvent(onFinish);
-  useEffect(() => {
-    const input = slider.current;
-    const listener = () => released();
-    input?.addEventListener("change", listener);
-    return () => input?.removeEventListener("change", listener);
-  }, []);
 
   return (
     <div className={styles.stat}>
@@ -417,25 +408,17 @@ function Stat({ range, value, onChange, onFinish }: StatProps) {
         {icon === undefined ? <span className={styles.icon} /> : <img className={styles.icon} src={icon} alt="" />}
         <span className={styles.label}>{name}</span>
       </span>
-      <span
-        className={styles.slider}
-        style={{ "--base": base } as CSSProperties}
-        data-high-is-good={range.highIsGood || undefined}
-      >
-        <input
-          ref={slider}
-          type="range"
-          aria-label={name}
-          min={range.min}
-          max={range.max}
-          step="any"
-          value={value}
-          aria-valuetext={text}
-          onChange={(event) => onChange(Number(event.currentTarget.value))}
-          onPointerUp={onFinish}
-          onBlur={onFinish}
-        />
-      </span>
+      <Slider
+        label={name}
+        min={range.min}
+        max={range.max}
+        value={value}
+        base={range.base}
+        highIsGood={range.highIsGood}
+        valueText={text}
+        onChange={onChange}
+        onFinish={onFinish}
+      />
       <span className={styles.value}>{text}</span>
       <span className={styles.change} data-change={unchanged ? undefined : better ? "better" : "worse"}>
         {unchanged ? "0%" : `${change > 0 ? "+" : "-"}${percent}%`}
