@@ -25,9 +25,10 @@ import {
   type SlotContent,
   type TypeDrag,
 } from "@eveshipfit/react";
-import { useEffect, useState, type DragEvent, type Ref } from "react";
+import { useEffect, useState, type Ref } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
+import { copyKey, movesOut, useDropPreview, useDropZone } from "../../primitives/DragDrop/DragDrop";
 import { rackSize, slotAngle, type WheelRack } from "../../primitives/Wheel/layout";
 import { Wheel } from "../../primitives/Wheel/Wheel";
 import { WheelGauge, type WheelResource } from "../../primitives/Wheel/WheelGauge";
@@ -42,7 +43,7 @@ import { WheelNotice } from "../../primitives/Wheel/WheelNotice";
 import { WheelRackMarker, type MarkedRack } from "../../primitives/Wheel/WheelRackMarker";
 import { WheelSlot } from "../../primitives/Wheel/WheelSlot";
 import { FittingAugmentations } from "./FittingAugmentations";
-import { allowDrop, copies, copyKey, useDropPreview, useFittingSlot } from "./fittingSlot";
+import { useFittingSlot } from "./fittingSlot";
 import styles from "./FittingWheel.module.css";
 import { useHullView } from "./hullView";
 
@@ -159,14 +160,43 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
   // Moved out of its bay, a drone or squadron might have nowhere else to go; copied, it goes in that bay again.
   const fitsMoved = type !== undefined && canFit(type) && placesSomewhere(store, dragged!, false);
   const fitsCopied = dragged?.from === undefined ? fitsMoved : canFit(type!) && placesSomewhere(store, dragged, true);
-  const fits = (event: DragEvent) => (copies(event) ? fitsCopied : fitsMoved);
+  const fits = (copy: boolean) => (copy ? fitsCopied : fitsMoved);
   const full = type !== undefined && canFit(type) && !hasRoom(type);
-  const takes = (item: DragItem | undefined, event: DragEvent): item is DragItem => {
+  const takes = (item: DragItem | undefined, copy: boolean): item is DragItem => {
     if (item === undefined) return false;
     if (item.type === "item") return fit.items[item.ref] !== undefined;
-    return item.type === "hull" || fits(event);
+    return item.type === "hull" || fits(copy);
   };
   const fitPreview = (draft: FitStore, copy: boolean) => void fitDragged(draft, dragged!, undefined, copy);
+
+  const drop = useDropZone({
+    canDrop: ({ copy }) => takes(dragging, copy),
+    dropEffect: ({ copy }) =>
+      dragging !== undefined && (dragging.type === "item" || movesOut(dragging, copy)) ? "move" : "copy",
+    onEnter: ({ copy }) => {
+      if (full) hold(type.id);
+      if (fits(copy)) preview.show(copy, fitPreview);
+    },
+    onRejectedEnter: () => {
+      if (full) hold(type.id);
+    },
+    onOver: ({ copy }) => {
+      if (dragging?.type === "type") preview.show(copy, fitPreview);
+    },
+    onLeave: () => {
+      preview.clear();
+      release();
+    },
+    onDrop: ({ copy }) => {
+      if (!takes(dragging, copy)) return;
+      preview.clear();
+      if (dragging.type === "type") fitDragged(store, dragging, undefined, copy);
+      else if (dragging.type === "hull") store.replace({ ship: { type_id: dragging.typeId }, items: [] });
+      else if (fit.items[dragging.ref]?.slot.type === "fighter_tube") store.moveToBay("fighter_bay", dragging.ref);
+      else store.remove(dragging.ref);
+      end();
+    },
+  });
 
   return (
     <>
@@ -194,32 +224,7 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
             },
           ]);
         }}
-        onDragEnter={(event) => {
-          if (full) hold(type.id);
-          if (fits(event)) preview.show(event, fitPreview);
-        }}
-        onDragLeave={() => {
-          preview.clear();
-          release();
-        }}
-        onDragOver={(event) => {
-          if (!takes(dragging, event)) {
-            preview.clear();
-            return;
-          }
-          allowDrop(event, dragging);
-          if (dragging.type === "type") preview.show(event, fitPreview);
-        }}
-        onDrop={(event) => {
-          if (!takes(dragging, event)) return;
-          event.preventDefault();
-          preview.clear();
-          if (dragging.type === "type") fitDragged(store, dragging, undefined, copies(event));
-          else if (dragging.type === "hull") store.replace({ ship: { type_id: dragging.typeId }, items: [] });
-          else if (fit.items[dragging.ref]?.slot.type === "fighter_tube") store.moveToBay("fighter_bay", dragging.ref);
-          else store.remove(dragging.ref);
-          end();
-        }}
+        {...drop}
       />
       {menu}
     </>

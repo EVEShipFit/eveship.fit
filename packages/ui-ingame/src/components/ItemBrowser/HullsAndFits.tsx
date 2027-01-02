@@ -247,12 +247,12 @@ export function HullsAndFits() {
                               typeId={ship.id}
                               renderIconTooltip={() => <ShipBonuses typeId={ship.id} />}
                               after={simulateShip}
-                              onDragStart={(event) => {
-                                event.dataTransfer.effectAllowed = "copy";
-                                event.dataTransfer.setData("text/plain", ship.name);
-                                start({ type: "hull", typeId: ship.id });
+                              drag={{
+                                label: ship.name,
+                                effect: "copy",
+                                onStart: () => start({ type: "hull", typeId: ship.id }),
+                                onEnd: end,
                               }}
-                              onDragEnd={end}
                               onContextMenu={(event) => hullMenu(event, ship)}
                             >
                               {() =>

@@ -2,12 +2,14 @@ import { useImages } from "@eveshipfit/react";
 import {
   useRef,
   type CSSProperties,
+  type DragEvent,
   type DragEventHandler,
   type HTMLAttributes,
   type MouseEventHandler,
   type ReactNode,
 } from "react";
 
+import { startDrag, type DragSourceSpec, type DropZoneProps } from "../DragDrop/DragDrop";
 import { Icon } from "../Icon/Icon";
 import { SlotAction, SlotInfo, SlotPress } from "../SlotAction/SlotAction";
 import { Tooltip } from "../Tooltip/Tooltip";
@@ -52,6 +54,10 @@ export interface WheelSlotProps extends HTMLAttributes<HTMLDivElement> {
   tooltip?: ReactNode;
   /** Makes the slot a button, named `label`. */
   onPress?: MouseEventHandler<HTMLElement>;
+  /** Makes the slot draggable via the DragDrop adapter. */
+  drag?: DragSourceSpec;
+  /** Makes the slot a drop target via the DragDrop adapter. */
+  drop?: DropZoneProps;
   /** Makes the slot draggable. */
   onDragStart?: DragEventHandler<HTMLDivElement>;
   onDragEnd?: DragEventHandler<HTMLDivElement>;
@@ -80,6 +86,8 @@ export function WheelSlot({
   mutated = false,
   tooltip,
   onPress,
+  drag,
+  drop,
   onDragStart,
   onDragEnd,
   label,
@@ -137,26 +145,28 @@ export function WheelSlot({
   const last = row.findLastIndex((action) => action !== undefined);
   const innermost = actions.first - last * actions.step - actions.size / 2;
 
+  const draggable = drag !== undefined || onDragStart !== undefined;
+
   const body = (
     <div
       className={styles.body}
       role={onPress || !label ? undefined : "img"}
       aria-label={onPress ? undefined : label}
-      draggable={onDragStart !== undefined || undefined}
+      draggable={draggable || undefined}
       onDragStart={
-        onDragStart &&
-        ((event) => {
-          // Chrome draws a dragged element without its own rotation but with the icon's, which turns the icon upside
-          // down at the bottom of the wheel; dragging only the upright icon avoids that, and leaves out the slot.
-          const image = icon.current?.firstElementChild;
-          if (image) {
-            const { width, height } = image.getBoundingClientRect();
-            event.dataTransfer.setDragImage(image, width / 2, height / 2);
-          }
-          onDragStart(event);
-        })
+        draggable
+          ? (event: DragEvent<HTMLDivElement>) => {
+              const image = iconDragImage(icon.current);
+              if (drag !== undefined) {
+                startDrag(event, { ...drag, dragImage: drag.dragImage ?? (() => image) });
+              } else if (onDragStart !== undefined) {
+                if (image) event.dataTransfer.setDragImage(image.element, image.offsetX, image.offsetY);
+                onDragStart(event);
+              }
+            }
+          : undefined
       }
-      onDragEnd={onDragEnd}
+      onDragEnd={drag !== undefined ? () => drag.onEnd?.() : onDragEnd}
     >
       {fitted && <span className={styles.fill} style={texture("classes/fitting/moduleslotfill")} />}
       <span className={styles.frame} style={texture(frameTexture(fitted, preview, state, activatable))} />
@@ -189,6 +199,7 @@ export function WheelSlot({
   return (
     <div
       {...props}
+      {...drop}
       className={[styles.slot, className].filter(Boolean).join(" ")}
       style={{ ...box, "--angle": `${angle}deg`, ...style } as CSSProperties}
       data-state={fitted ? state : available ? "empty" : "unavailable"}
@@ -222,6 +233,17 @@ export function WheelSlot({
       )}
     </div>
   );
+}
+
+/**
+ * Chrome draws a dragged element without its own rotation but with the icon's, which turns the icon upside
+ * down at the bottom of the wheel; dragging only the upright icon avoids that, and leaves out the slot.
+ */
+function iconDragImage(container: HTMLSpanElement | null) {
+  const image = container?.firstElementChild;
+  if (!image) return undefined;
+  const { width, height } = image.getBoundingClientRect();
+  return { element: image, offsetX: width / 2, offsetY: height / 2 };
 }
 
 function actionAt(angle: number, radius: number): CSSProperties {
