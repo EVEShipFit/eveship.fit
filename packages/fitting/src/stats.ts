@@ -3,7 +3,6 @@ import type { Sde } from "@eveshipfit/sde-loader";
 import { Category, Effect } from "./ids.js";
 import {
   describeIncomingSources,
-  resolveAppliedBuffs,
   type ActiveEffectSource,
   type IncomingContext,
   type IncomingSource,
@@ -95,7 +94,7 @@ export class Stats {
 
   constructor(sde: Sde, fit: Fit, calculation: Calculation, incoming?: IncomingContext) {
     this.calculation = calculation;
-    this.appliedBuffs = resolveAppliedBuffs(sde, fit, calculation);
+    this.appliedBuffs = calculation.buffs ?? [];
     this.incomingSources = incoming?.sources ?? [];
     this.activeEffects = describeIncomingSources(sde, fit, this.appliedBuffs, incoming);
     this.ship = new Attributes(sde, calculation.ship);

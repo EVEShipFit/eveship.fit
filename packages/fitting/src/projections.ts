@@ -1,6 +1,6 @@
 import type { ModifierOperation, Sde, SdeAttribute, SdeBuff, SdeEffectModifier } from "@eveshipfit/sde-loader";
 
-import type { AppliedBuff, BuffSource, Calculation, Fit, ProjectedBuff, ProjectedEffect, Projection } from "./types.js";
+import type { AppliedBuff, BuffSource, Fit, ProjectedBuff, ProjectedEffect, Projection } from "./types.js";
 
 export interface IncomingBeaconSource {
   readonly kind: "beacon";
@@ -118,119 +118,6 @@ export function assembleIncoming(
     effectOwners,
     projections,
   };
-}
-
-/**
- * Resolves `Calculation.buffs` into `AppliedBuff[]` with `from: BuffSource`.
- *
- * Uses `buff.from` directly when provided by `@eveshipfit/dogma-engine` (PR #319+).
- * TODO: remove the v17 fallback once `@eveshipfit/dogma-engine` with PR #319 is published.
- */
-export function resolveAppliedBuffs(sde: Sde, fit: Fit, calculation: Calculation): readonly AppliedBuff[] {
-  const rawBuffs = calculation.buffs as readonly (ProjectedBuff & { readonly from?: BuffSource })[] | undefined;
-  if (rawBuffs === undefined || rawBuffs.length === 0) return [];
-
-  if (rawBuffs.every((buff): buff is AppliedBuff => buff.from !== undefined)) {
-    return rawBuffs.map((buff) => Object.freeze({ id: buff.id, value: buff.value, from: buff.from }));
-  }
-
-  const candidates = collectBuffCandidates(sde, fit, calculation);
-  return rawBuffs.map((buff) => {
-    if (buff.from !== undefined) return Object.freeze({ id: buff.id, value: buff.value, from: buff.from });
-    const matched = candidates.find((candidate) => candidate.id === buff.id && candidate.value === buff.value);
-    return Object.freeze({
-      id: buff.id,
-      value: buff.value,
-      from: matched?.from ?? ({ type: "ship" } as const),
-    });
-  });
-}
-
-const warfareBuffPairs: readonly (readonly [string, string])[] = [
-  ["warfareBuff1ID", "warfareBuff1Value"],
-  ["warfareBuff2ID", "warfareBuff2Value"],
-  ["warfareBuff3ID", "warfareBuff3Value"],
-  ["warfareBuff4ID", "warfareBuff4Value"],
-];
-
-function collectBuffCandidates(sde: Sde, fit: Fit, calculation: Calculation): AppliedBuff[] {
-  const candidates: AppliedBuff[] = [];
-
-  // 1. Fit.incoming.buffs
-  for (const [index, buff] of (fit.incoming?.buffs ?? []).entries()) {
-    candidates.push({ id: buff.id, value: buff.value, from: { type: "incoming_buff", index } });
-  }
-
-  // 2. Target-domain buffs carried by Fit.incoming.effects
-  for (const [index, projected] of (fit.incoming?.effects ?? []).entries()) {
-    if ((projected.quantity ?? 1) === 0) continue;
-    const effect = sde.effect(projected.effect_id);
-    if (effect === undefined) continue;
-    for (const buff of effect.buffs) {
-      if (buff.domain !== "target") continue;
-      const value =
-        buff.modifyingAttributeId !== undefined
-          ? (readAttributeMap(projected.attributes, buff.modifyingAttributeId) ?? 0)
-          : buff.value;
-      candidates.push({ id: buff.buffId, value, from: { type: "incoming_effect", index } });
-    }
-  }
-
-  // 3. Own ship: Ship -> Mode -> Items -> Charges
-  const collectFromResult = (
-    typeId: number | undefined,
-    attributes: ReadonlyMap<number, { value: number }> | undefined,
-    from: BuffSource,
-  ) => {
-    if (typeId === undefined || attributes === undefined) return;
-    for (const [idAttrName, valueAttrName] of warfareBuffPairs) {
-      const idAttr = sde.attributeId(idAttrName);
-      const valueAttr = sde.attributeId(valueAttrName);
-      if (idAttr === undefined || valueAttr === undefined) continue;
-      const buffId = Math.trunc(attributes.get(idAttr)?.value ?? 0);
-      if (buffId === 0) continue;
-      const value = attributes.get(valueAttr)?.value ?? 0;
-      if (value !== 0) candidates.push({ id: buffId, value, from });
-    }
-    const type = sde.type(typeId);
-    if (type === undefined) return;
-    for (const effectId of type.effectIds) {
-      const effect = sde.effect(effectId);
-      if (effect === undefined) continue;
-      for (const buff of effect.buffs) {
-        if (buff.domain !== "ship" && buff.domain !== "burst") continue;
-        const value =
-          buff.modifyingAttributeId !== undefined
-            ? (attributes.get(buff.modifyingAttributeId)?.value ?? 0)
-            : buff.value;
-        candidates.push({ id: buff.buffId, value, from });
-      }
-    }
-  };
-
-  collectFromResult(fit.ship.type_id, calculation.ship.attributes, { type: "ship" });
-  if (fit.ship.mode !== undefined && calculation.mode !== undefined) {
-    collectFromResult(fit.ship.mode, calculation.mode.attributes, { type: "mode" });
-  }
-  for (const [index, item] of fit.items.entries()) {
-    const result = calculation.items[index];
-    if (result === undefined || result.state === "offline" || (item.quantity ?? 1) === 0) continue;
-    collectFromResult(item.type_id, result.attributes, { type: "item", index });
-  }
-  for (const [index, item] of fit.items.entries()) {
-    const result = calculation.items[index];
-    if (
-      item.charge === undefined ||
-      result?.charge === undefined ||
-      result.state === "offline" ||
-      (item.quantity ?? 1) === 0
-    ) {
-      continue;
-    }
-    collectFromResult(item.charge.type_id, result.charge.attributes, { type: "charge", index });
-  }
-
-  return candidates;
 }
 
 /** Derives per-source modifier rows for every active/offline incoming source on a snapshot. */

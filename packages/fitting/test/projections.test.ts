@@ -106,9 +106,9 @@ describe("beacons and incoming projections", () => {
 
     const { activeEffects, appliedBuffs } = store.getSnapshot().stats;
     expect(activeEffects).toHaveLength(2);
-    expect(appliedBuffs.map((buff) => [buff.id, buff.value])).toEqual([
-      [90, 70],
-      [92, -50],
+    expect(appliedBuffs).toEqual([
+      { id: 90, value: 70, from: { type: "incoming_buff", index: 2 } },
+      { id: 92, value: -50, from: { type: "incoming_buff", index: 1 } },
     ]);
 
     const tier2 = activeEffects[0]!;
@@ -173,7 +173,7 @@ describe("beacons and incoming projections", () => {
     ]);
   });
 
-  test("consumes native AppliedBuff.from from dogma-engine PR #319 when provided by backend", () => {
+  test("attributes own-ship burst buffs via AppliedBuff.from when competing with incoming sources", () => {
     const chargeId = typeIdOf(engine, "Shield Harmonizing Charge");
     const burstId = typeIdOf(engine, "Shield Command Burst II");
 
@@ -182,11 +182,10 @@ describe("beacons and incoming projections", () => {
         ship: emptyItem(),
         items: fit.items.map(() => emptyItem()),
         character: emptyItem(),
-        // Simulated PR #319 AppliedBuff entries with explicit `from` attribution.
         buffs: [
           { id: 90, value: 70, from: { type: "incoming_buff", index: 2 } },
           { id: 92, value: -50, from: { type: "charge", index: 0 } },
-        ] as unknown as ReturnType<DogmaBackend["calculate"]>["buffs"],
+        ],
         violations: [],
       })),
       beacon: vi.fn<DogmaBackend["beacon"]>((typeId) => engine.beacon(typeId)),

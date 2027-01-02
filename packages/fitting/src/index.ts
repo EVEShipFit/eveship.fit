@@ -10,7 +10,6 @@ export {
   describeBeaconProjection,
   describeIncomingSources,
   removeIncomingSource,
-  resolveAppliedBuffs,
   setIncomingSourceOnline,
   type ActiveEffectSource,
   type EffectModifierRow,

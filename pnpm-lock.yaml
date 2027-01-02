@@ -18,9 +18,6 @@ catalogs:
     '@cloudflare/workers-types':
       specifier: ^5.20261225.1
       version: 5.20261225.1
-    '@eveshipfit/dogma-engine':
-      specifier: ^17.0.0
-      version: 17.0.0
     '@eveshipfit/hologram':
       specifier: ^1.3772124.3
       version: 1.3772124.3
@@ -121,6 +118,9 @@ catalogs:
       specifier: ^4.177.0
       version: 4.177.0
 
+overrides:
+  '@eveshipfit/dogma-engine': file:/workspace/.worktrees/0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg
+
 importers:
 
   .:
@@ -171,8 +171,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/characters
       '@eveshipfit/dogma-engine':
-        specifier: 'catalog:'
-        version: 17.0.0
+        specifier: file:/workspace/.worktrees/0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg
+        version: file:../../0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg
       '@eveshipfit/fitting':
         specifier: workspace:*
         version: link:../../packages/fitting
@@ -237,8 +237,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/characters
       '@eveshipfit/dogma-engine':
-        specifier: 'catalog:'
-        version: 17.0.0
+        specifier: file:/workspace/.worktrees/0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg
+        version: file:../../0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg
       '@eveshipfit/esi':
         specifier: workspace:*
         version: link:../../packages/esi
@@ -343,6 +343,9 @@ importers:
 
   packages/fitting:
     dependencies:
+      '@eveshipfit/dogma-engine':
+        specifier: file:/workspace/.worktrees/0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg
+        version: file:../../0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg
       '@eveshipfit/esi':
         specifier: workspace:*
         version: link:../esi
@@ -356,9 +359,6 @@ importers:
         specifier: 'catalog:'
         version: 0.8.4
     devDependencies:
-      '@eveshipfit/dogma-engine':
-        specifier: 'catalog:'
-        version: 17.0.0
       '@eveshipfit/sde':
         specifier: 'catalog:'
         version: 16.3857798.4
@@ -1010,8 +1010,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@eveshipfit/dogma-engine@17.0.0':
-    resolution: {integrity: sha512-Nqd0LixUeVABpCbYdsj236Q47QUvs0FGAEbrUrSfE2G/BtM3Mp6sedWdyYVpqDzRd1R1PhMBwognTQuZmBWoKQ==}
+  '@eveshipfit/dogma-engine@file:../../0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg':
+    resolution: {directory: ../../0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg, type: directory}
 
   '@eveshipfit/hologram@1.3772124.3':
     resolution: {integrity: sha512-8VNfmL1odZXmHx95jyleen9bSZWxFXMlQblAg5rYYkUrjtN00WvXmbHlQfI2WYhqbJ5CGtAYnkbHR7vN/Ln/qQ==}
@@ -3645,7 +3645,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@eveshipfit/dogma-engine@17.0.0': {}
+  '@eveshipfit/dogma-engine@file:../../0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg': {}
 
   '@eveshipfit/hologram@1.3772124.3':
     dependencies:

@@ -50,3 +50,6 @@ onlyBuiltDependencies:
 
 minimumReleaseAgeExclude:
   - "@eveshipfit/*"
+
+overrides:
+  "@eveshipfit/dogma-engine": "file:/workspace/.worktrees/0lmb2jhm/add-landed-buff-source-attribution-in-dogma/pkg"

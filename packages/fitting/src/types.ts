@@ -1,6 +1,8 @@
 import type { Slot } from "@eveshipfit/dogma-engine";
 
 export type {
+  AppliedBuff,
+  BuffSource,
   Calculation,
   Character,
   DamageProfile,
@@ -25,22 +27,6 @@ export type {
   State,
   Violation,
 } from "@eveshipfit/dogma-engine";
-
-/** Where an applied buff came from; matches `@eveshipfit/dogma-engine` PR #319. */
-export type BuffSource =
-  | { type: "incoming_buff"; index: number }
-  | { type: "incoming_effect"; index: number }
-  | { type: "ship" }
-  | { type: "mode" }
-  | { type: "item"; index: number }
-  | { type: "charge"; index: number };
-
-/** A buff applied to the fit, and where it came from. */
-export interface AppliedBuff {
-  readonly id: number;
-  readonly value: number;
-  readonly from: BuffSource;
-}
 
 export type SlotType = Slot["type"];
 
