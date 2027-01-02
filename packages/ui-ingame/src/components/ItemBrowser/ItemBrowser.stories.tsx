@@ -26,10 +26,28 @@ type Story = StoryObj<typeof meta>;
 export const HullsAndFits: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Item Browser" }).getBoundingClientRect().width).toBe(393);
-    await expect(canvas.getByRole("tab", { name: "Hulls & Fits" })).toHaveAttribute("aria-selected", "true");
-    await expect(canvas.getByRole("tab", { name: "Modules" })).toHaveAttribute("aria-selected", "false");
-    await expect(canvas.getByRole("tab", { name: "Modules" })).not.toHaveAttribute("aria-disabled");
-    await expect(canvas.getByRole("tab", { name: "Charges" })).toHaveAttribute("aria-selected", "false");
+    const tablist = within(canvas.getByRole("tablist"));
+    const hullsTab = tablist.getByRole("tab", { name: "Hulls & Fits" });
+    const modulesTab = tablist.getByRole("tab", { name: "Modules" });
+    const chargesTab = tablist.getByRole("tab", { name: "Charges" });
+    const implantsTab = tablist.getByRole("tab", { name: "Implants" });
+
+    await expect(hullsTab).toHaveAttribute("aria-selected", "true");
+    await expect(modulesTab).toHaveAttribute("aria-selected", "false");
+    await expect(modulesTab).not.toHaveAttribute("aria-disabled");
+    await expect(chargesTab).toHaveAttribute("aria-selected", "false");
+    await expect(implantsTab).toHaveAttribute("aria-selected", "false");
+
+    const hullsRect = hullsTab.getBoundingClientRect();
+    const modulesRect = modulesTab.getBoundingClientRect();
+    const chargesRect = chargesTab.getBoundingClientRect();
+    const implantsRect = implantsTab.getBoundingClientRect();
+    await expect(modulesRect.top).toBeCloseTo(hullsRect.top, 1);
+    await expect(chargesRect.top).toBeCloseTo(hullsRect.top, 1);
+    await expect(modulesRect.left).toBeGreaterThan(hullsRect.right);
+    await expect(chargesRect.left).toBeGreaterThan(modulesRect.right);
+    await expect(implantsRect.top).toBeCloseTo(hullsRect.bottom + 4, 1);
+    await expect(implantsRect.width).toBeCloseTo(393, 1);
 
     const hulls = within(canvas.getByRole("list", { name: "Hulls" }));
     await expect(hulls.getByRole("button", { name: "Frigate" })).toHaveAttribute("aria-expanded", "false");
@@ -1021,6 +1039,11 @@ export const AtUiScale150: Story = {
   decorators: [(Story) => <div style={{ "--esf-scale": 1.5 } as CSSProperties}>{Story()}</div>],
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Item Browser" }).getBoundingClientRect().width).toBe(589.5);
+    const hullsRect = canvas.getByRole("tab", { name: "Hulls & Fits" }).getBoundingClientRect();
+    const implantsRect = canvas.getByRole("tab", { name: "Implants" }).getBoundingClientRect();
+    await expect(hullsRect.height).toBeCloseTo(36, 1);
+    await expect(implantsRect.top).toBeCloseTo(hullsRect.bottom + 6, 1);
+    await expect(implantsRect.width).toBeCloseTo(589.5, 1);
   },
 };
 
@@ -1107,6 +1130,11 @@ const implants = (canvas: ReturnType<typeof within>) => within(canvas.getByRole(
 export const Implants: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("tab", { name: "Implants" }));
+    await expect(canvas.getByRole("tab", { name: "Implants" })).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByRole("tab", { name: "Hulls & Fits" })).toHaveAttribute("aria-selected", "false");
+    await expect(canvas.getByRole("tab", { name: "Modules" })).toHaveAttribute("aria-selected", "false");
+    await expect(canvas.getByRole("tab", { name: "Charges" })).toHaveAttribute("aria-selected", "false");
+
     const groups = implants(canvas)
       .getAllByRole("button", { expanded: false })
       .map((row) => row.textContent);

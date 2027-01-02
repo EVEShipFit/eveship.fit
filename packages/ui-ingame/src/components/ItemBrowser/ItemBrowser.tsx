@@ -17,6 +17,12 @@ export interface ItemBrowserProps {
 
 type Tab = "hulls" | "modules" | "charges" | "implants";
 
+interface TabDefinition {
+  tab: Tab;
+  label: string;
+  panel: ReactNode;
+}
+
 const NO_TABS: ReadonlySet<Tab> = new Set();
 
 /** EVE's browser of hulls and fits, modules, charges, and implants, left of the fitting wheel. */
@@ -34,29 +40,42 @@ export function ItemBrowser({ label = "Item Browser", pasteToOpen = false }: Ite
   }
   const id = useId();
 
-  const tabs: { tab: Tab; label: string; panel: ReactNode }[] = [
-    { tab: "hulls", label: "Hulls & Fits", panel: <HullsAndFits /> },
-    { tab: "modules", label: "Modules", panel: <Modules handled={handled} /> },
-    { tab: "charges", label: "Charges", panel: <Charges /> },
-    { tab: "implants", label: "Implants", panel: <Implants handled={handled} /> },
+  const tabRows: { id: string; tabs: TabDefinition[] }[] = [
+    {
+      id: "eve",
+      tabs: [
+        { tab: "hulls", label: "Hulls & Fits", panel: <HullsAndFits /> },
+        { tab: "modules", label: "Modules", panel: <Modules handled={handled} /> },
+        { tab: "charges", label: "Charges", panel: <Charges /> },
+      ],
+    },
+    {
+      id: "extensions",
+      tabs: [{ tab: "implants", label: "Implants", panel: <Implants handled={handled} /> }],
+    },
   ];
+  const tabs = tabRows.flatMap((row) => row.tabs);
 
   return (
     <section className={styles.browser} aria-label={label}>
       <div className={styles.tabs} role="tablist">
-        {tabs.map((each) => (
-          <button
-            key={each.tab}
-            type="button"
-            id={`${id}-${each.tab}-tab`}
-            className={styles.tab}
-            role="tab"
-            aria-selected={tab === each.tab}
-            aria-controls={`${id}-${each.tab}-panel`}
-            onClick={() => setTab(each.tab)}
-          >
-            {each.label}
-          </button>
+        {tabRows.map((row) => (
+          <div key={row.id} className={styles.tabRow} role="presentation">
+            {row.tabs.map((each) => (
+              <button
+                key={each.tab}
+                type="button"
+                id={`${id}-${each.tab}-tab`}
+                className={styles.tab}
+                role="tab"
+                aria-selected={tab === each.tab}
+                aria-controls={`${id}-${each.tab}-panel`}
+                onClick={() => setTab(each.tab)}
+              >
+                {each.label}
+              </button>
+            ))}
+          </div>
         ))}
       </div>
       {tabs.map((each) => (

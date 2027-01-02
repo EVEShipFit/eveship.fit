@@ -13,6 +13,12 @@
 }
 
 .tabs {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--browser-unit));
+}
+
+.tabRow {
   --corner: calc(6 * var(--browser-unit));
 
   clip-path: polygon(
