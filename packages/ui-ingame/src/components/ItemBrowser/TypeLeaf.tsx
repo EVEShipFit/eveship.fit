@@ -14,9 +14,10 @@ import {
   useTypePrice,
 } from "@eveshipfit/react";
 import type { MarketGroupNode, MetaFolder, MetaSortedTypes, ModuleGroupNode, SdeType } from "@eveshipfit/sde-loader";
-import { useEffect, useEffectEvent, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
+import type { DragSourceSpec } from "../../primitives/DragDrop/DragDrop";
 import { Icon, useIconUrl } from "../../primitives/Icon/Icon";
 import { Tooltip, TooltipText } from "../../primitives/Tooltip/Tooltip";
 import { TreeGroup, TreeLeaf } from "../../primitives/TreeList/TreeList";
@@ -33,8 +34,7 @@ export interface TypeActions {
   fit: (typeId: number) => void;
   hover: (typeId: number, hovering: boolean) => void;
   info: (typeId: number, anchor: HTMLElement) => void;
-  drag: (event: DragEvent, type: SdeType) => void;
-  dragEnd: () => void;
+  drag: (type: SdeType) => DragSourceSpec;
   menu: (event: MouseEvent<HTMLElement>, type: SdeType) => void;
 }
 
@@ -80,24 +80,25 @@ export function useTypeActions(): {
       }
     },
     info: (typeId, element) => showInfo({ typeId }, { element, side: "right" }),
-    drag: (event, type) => {
-      if (noHullSelected) {
-        event.preventDefault();
-        return;
-      }
-      clear();
-      release();
-      const image = dragImage.current;
-      if (image?.dataset.typeId === String(type.id)) event.dataTransfer.setDragImage(image, 32, 32);
-      event.dataTransfer.effectAllowed = "copy";
-      event.dataTransfer.setData("text/plain", type.name);
-      start({ type: "type", typeId: type.id });
-    },
-    dragEnd: () => {
-      end();
-      clear();
-      release();
-    },
+    drag: (type) => ({
+      label: type.name,
+      effect: "copy",
+      dragImage: () => {
+        const image = dragImage.current;
+        return image?.dataset.typeId === String(type.id) ? { element: image, offsetX: 32, offsetY: 32 } : undefined;
+      },
+      onStart: () => {
+        if (noHullSelected) return false;
+        clear();
+        release();
+        start({ type: "type", typeId: type.id });
+      },
+      onEnd: () => {
+        end();
+        clear();
+        release();
+      },
+    }),
     menu: (event, type) => {
       const anchor = event.currentTarget;
       open(event, [
@@ -158,8 +159,7 @@ export function TypeLeaf({ type, actions, icon = false }: TypeLeafProps) {
       renderTooltip={() => <TypeTooltip type={type} />}
       onActivate={() => actions.fit(type.id)}
       onHover={(hovering) => actions.hover(type.id, hovering)}
-      onDragStart={(event) => actions.drag(event, type)}
-      onDragEnd={actions.dragEnd}
+      drag={actions.drag(type)}
       onContextMenu={(event) => actions.menu(event, type)}
       after={
         <Tooltip label="Show Info">

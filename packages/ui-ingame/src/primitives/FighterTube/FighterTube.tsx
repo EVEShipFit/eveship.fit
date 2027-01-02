@@ -1,6 +1,7 @@
 import { useImages } from "@eveshipfit/react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 
+import { dragSourceProps, type DragSourceSpec, type DropZoneProps } from "../DragDrop/DragDrop";
 import { Icon, type IconName } from "../Icon/Icon";
 import { Tooltip } from "../Tooltip/Tooltip";
 import { TypeIcon } from "../TypeIcon/TypeIcon";
@@ -25,6 +26,10 @@ export interface FighterTubeProps extends HTMLAttributes<HTMLDivElement> {
   onResize?: (quantity: number) => void;
   /** Clicking the tube while empty, as to find a squadron for it. */
   onPress?: () => void;
+  /** Makes the tube draggable via the DragDrop adapter. */
+  drag?: DragSourceSpec;
+  /** Makes the tube a drop target via the DragDrop adapter. */
+  drop?: DropZoneProps;
 }
 
 /** EVE's tube of the fighter bay, empty or with a squadron in it. */
@@ -41,6 +46,8 @@ export function FighterTube({
   onRemove,
   onResize,
   onPress,
+  drag,
+  drop,
   className,
   ...props
 }: FighterTubeProps) {
@@ -48,10 +55,13 @@ export function FighterTube({
   const launched = typeId !== undefined;
   const actions = launched && !preview;
   const texture = (name: string) => `url(${images.uiTexture(name)})`;
+  const dragProps = dragSourceProps(drag);
 
   return (
     <div
       {...props}
+      {...dragProps}
+      {...drop}
       className={[styles.tube, className].filter(Boolean).join(" ")}
       style={
         {

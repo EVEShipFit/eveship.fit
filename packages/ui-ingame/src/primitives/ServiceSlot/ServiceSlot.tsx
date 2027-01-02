@@ -1,6 +1,7 @@
 import { useImages } from "@eveshipfit/react";
 import type { CSSProperties, DragEventHandler, HTMLAttributes, MouseEventHandler, ReactNode } from "react";
 
+import { dragSourceProps, type DragSourceSpec, type DropZoneProps } from "../DragDrop/DragDrop";
 import { Icon } from "../Icon/Icon";
 import { SlotAction, SlotInfo, SlotPress } from "../SlotAction/SlotAction";
 import { Tooltip } from "../Tooltip/Tooltip";
@@ -19,6 +20,10 @@ export interface ServiceSlotProps extends HTMLAttributes<HTMLDivElement> {
   tooltip?: ReactNode;
   /** Makes the slot a button, named `label`. */
   onPress?: MouseEventHandler<HTMLElement>;
+  /** Makes the slot draggable via the DragDrop adapter. */
+  drag?: DragSourceSpec;
+  /** Makes the slot a drop target via the DragDrop adapter. */
+  drop?: DropZoneProps;
   /** Makes the slot draggable. */
   onDragStart?: DragEventHandler<HTMLDivElement>;
   onDragEnd?: DragEventHandler<HTMLDivElement>;
@@ -39,6 +44,8 @@ export function ServiceSlot({
   preview = false,
   tooltip,
   onPress,
+  drag,
+  drop,
   onDragStart,
   onDragEnd,
   label,
@@ -55,9 +62,15 @@ export function ServiceSlot({
     fitted && !preview ? "classes/fitting/slotpassive_structure" : "classes/fitting/stationserviceslotframe";
   const actions = showActions && fitted;
 
+  const dragProps =
+    drag !== undefined
+      ? dragSourceProps(drag)
+      : { draggable: onDragStart !== undefined || undefined, onDragStart, onDragEnd };
+
   return (
     <div
       {...props}
+      {...drop}
       className={[styles.slot, className].filter(Boolean).join(" ")}
       data-state={fitted ? state : available ? "empty" : "unavailable"}
       data-preview={preview || undefined}
@@ -66,9 +79,7 @@ export function ServiceSlot({
         <div
           className={styles.body}
           style={{ "--texture": `url(${images.uiTexture(frame)})` } as CSSProperties}
-          draggable={onDragStart !== undefined || undefined}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
+          {...dragProps}
         >
           {fitted ? (
             <span className={styles.icon}>

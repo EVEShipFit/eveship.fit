@@ -41,16 +41,16 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type CSSProperties,
-  type DragEvent,
   type ReactNode,
 } from "react";
 
+import { movesOut, useDropPreview, useDropZone } from "../../primitives/DragDrop/DragDrop";
 import { HistoryBar } from "../../primitives/HistoryBar/HistoryBar";
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { ServiceSlot } from "../../primitives/ServiceSlot/ServiceSlot";
 import { Tooltip, TooltipText } from "../../primitives/Tooltip/Tooltip";
 import { Wheel } from "../../primitives/Wheel/Wheel";
-import { allowDrop, copies, movesOut, useDropPreview, useFittingSlot } from "../FittingWheel/fittingSlot";
+import { useFittingSlot } from "../FittingWheel/fittingSlot";
 import { FittingWheel } from "../FittingWheel/FittingWheel";
 import { useCopyText, useFlash } from "../ItemBrowser/copyFit";
 import { ItemInfo } from "../ItemInfo/ItemInfo";
@@ -274,19 +274,18 @@ function Placeholder({ text }: { text: string }) {
   const { dragging, end } = useDrag();
   const hull = dragging?.type === "hull" ? dragging.typeId : undefined;
 
+  const drop = useDropZone({
+    canDrop: () => hull !== undefined,
+    dropEffect: () => "copy",
+    onDrop: () => {
+      if (hull === undefined) return;
+      store.replace({ ship: { type_id: hull }, items: [] });
+      end();
+    },
+  });
+
   return (
-    <div
-      className={styles.placeholder}
-      onDragOver={(event) => {
-        if (dragging?.type === "hull") allowDrop(event, dragging);
-      }}
-      onDrop={(event) => {
-        if (hull === undefined) return;
-        event.preventDefault();
-        store.replace({ ship: { type_id: hull }, items: [] });
-        end();
-      }}
-    >
+    <div className={styles.placeholder} {...drop}>
       <p>{text}</p>
     </div>
   );
@@ -577,42 +576,23 @@ function useBayDrop(bay: BayName, open: () => void) {
     else unfit(draft, copy);
   };
 
-  const ignores = (event: DragEvent) => (!taken && movedRef === undefined) || onTubes(event);
-
-  return {
-    onDragEnter: (event: DragEvent) => {
-      if (ignores(event)) return;
-      preview.show(event, fitPreview);
+  return useDropZone({
+    exclude: "fighter-tubes",
+    canDrop: () => taken !== undefined || movedRef !== undefined,
+    dropEffect: ({ copy }) => ((movedRef === undefined ? movesOut(dragged!, copy) : !copy) ? "move" : "copy"),
+    onEnter: ({ copy }) => {
+      preview.show(copy, fitPreview);
       if (taken && bay === "fighterBay") open();
     },
-    onDragLeave: (event: DragEvent) => {
-      if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    onOver: ({ copy }) => preview.show(copy, fitPreview),
+    onLeave: () => preview.clear(),
+    onDrop: ({ copy }) => {
       preview.clear();
-    },
-    onDragOver: (event: DragEvent) => {
-      if (ignores(event)) {
-        if (onTubes(event)) preview.clear();
-        return;
-      }
-      event.preventDefault();
-      const move = movedRef === undefined ? movesOut(event, dragged!) : !copies(event);
-      event.dataTransfer.dropEffect = move ? "move" : "copy";
-      preview.show(event, fitPreview);
-    },
-    onDrop: (event: DragEvent) => {
-      if (ignores(event)) return;
-      event.preventDefault();
-      preview.clear();
-      if (movedRef !== undefined) unfit(store, copies(event));
-      else fitDragged(store, dragged!, slot, copies(event));
+      if (movedRef !== undefined) unfit(store, copy);
+      else fitDragged(store, dragged!, slot, copy);
       end();
     },
-  };
-}
-
-/** Whether a drag is over the fighter tubes, which take their own drops. */
-function onTubes(event: DragEvent): boolean {
-  return event.target instanceof Element && event.target.closest("[data-tubes]") !== null;
+  });
 }
 
 function Resource({ title, free, output }: { title: string; free: string; output: string }) {

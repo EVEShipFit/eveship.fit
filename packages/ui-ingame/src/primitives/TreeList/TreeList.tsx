@@ -1,5 +1,6 @@
 import { useId, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 
+import { dragSourceProps, type DragSourceSpec } from "../DragDrop/DragDrop";
 import { Tooltip } from "../Tooltip/Tooltip";
 import { TypeIcon } from "../TypeIcon/TypeIcon";
 import styles from "./TreeList.module.css";
@@ -89,6 +90,7 @@ export interface TreeGroupProps {
   defaultOpen?: boolean;
   /** Shown at the end of the row, like a count or an action. */
   after?: ReactNode;
+  drag?: DragSourceSpec;
   onDragStart?: (event: DragEvent) => void;
   onDragEnd?: () => void;
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
@@ -104,6 +106,7 @@ export function TreeGroup({
   renderIconTooltip,
   defaultOpen = false,
   after,
+  drag,
   onDragStart,
   onDragEnd,
   onContextMenu,
@@ -111,6 +114,10 @@ export function TreeGroup({
 }: TreeGroupProps) {
   const [open, setOpen] = useState(defaultOpen);
   const descriptionId = useId();
+  const dragProps =
+    drag !== undefined
+      ? dragSourceProps(drag)
+      : { draggable: onDragStart !== undefined || undefined, onDragStart, onDragEnd };
 
   return (
     <li>
@@ -122,7 +129,6 @@ export function TreeGroup({
           className={styles.row}
           aria-expanded={open}
           aria-describedby={description !== undefined ? descriptionId : undefined}
-          draggable={onDragStart !== undefined || undefined}
           onClick={() => setOpen(!open)}
           onKeyDown={(event) => {
             const press = event.key === "Enter" || event.key === " ";
@@ -131,8 +137,7 @@ export function TreeGroup({
             event.preventDefault();
             setOpen(!open);
           }}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
+          {...dragProps}
           onContextMenu={onContextMenu}
         >
           <svg className={styles.chevron} viewBox="0 0 12 12" aria-hidden>
@@ -171,6 +176,7 @@ export interface TreeLeafProps {
   /** Activates on a single click. */
   activateOnClick?: boolean;
   onHover?: (hovering: boolean) => void;
+  drag?: DragSourceSpec;
   onDragStart?: (event: DragEvent) => void;
   onDragEnd?: () => void;
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
@@ -191,6 +197,7 @@ export function TreeLeaf({
   onActivate,
   activateOnClick = false,
   onHover,
+  drag,
   onDragStart,
   onDragEnd,
   onContextMenu,
@@ -199,6 +206,8 @@ export function TreeLeaf({
   icon,
 }: TreeLeafProps) {
   const descriptionId = useId();
+  const dragProps =
+    drag !== undefined ? dragSourceProps(drag) : { draggable: onDragStart !== undefined, onDragStart, onDragEnd };
   return (
     <li className={`${styles.head} ${styles.leaf}`}>
       <Tooltip label={renderTooltip}>
@@ -209,7 +218,6 @@ export function TreeLeaf({
           className={styles.row}
           title={title}
           aria-describedby={description !== undefined ? descriptionId : undefined}
-          draggable={onDragStart !== undefined}
           onClick={activateOnClick ? onActivate : undefined}
           onDoubleClick={activateOnClick ? undefined : onActivate}
           onKeyDown={(event) => {
@@ -219,8 +227,7 @@ export function TreeLeaf({
           }}
           onMouseEnter={() => onHover?.(true)}
           onMouseLeave={() => onHover?.(false)}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
+          {...dragProps}
           onContextMenu={onContextMenu}
         >
           {typeId !== undefined && <RowIcon typeId={typeId} />}

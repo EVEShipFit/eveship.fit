@@ -15,10 +15,10 @@ import {
 } from "@eveshipfit/react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
+import { dropZoneBarrierProps, movesOut, useDropPreview, useDropZone } from "../../primitives/DragDrop/DragDrop";
 import { FighterTube } from "../../primitives/FighterTube/FighterTube";
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
-import { copies, movesOut, useDropPreview } from "../FittingWheel/fittingSlot";
 import styles from "./BayContents.module.css";
 import { FighterTooltip } from "./FighterTooltip";
 
@@ -61,6 +61,7 @@ export function FighterTubes() {
       <div
         className={styles.tubes}
         data-tubes
+        {...dropZoneBarrierProps("fighter-tubes")}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A <fieldset> is for form controls.
         role="group"
         aria-label="Fighter Tubes"
@@ -99,6 +100,30 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
   const target = `fighter-tube-${index}`;
   const role = type && baseValue(sde, type, "fighterSquadronRole");
 
+  const drop = useDropZone({
+    priority: 10,
+    canDrop: () => taken !== undefined || movedRef !== undefined,
+    dropEffect: ({ copy }) => (taken && !movesOut(dragged!, copy) ? "copy" : "move"),
+    onEnter: ({ copy }) => {
+      if (taken) dropPreview.show(copy, (draft, copied) => void fitDragged(draft, dragged!, slot, copied));
+      if (movedRef !== undefined) show((draft) => draft.move(movedRef, slot), target);
+    },
+    onOver: ({ copy }) => {
+      if (taken) dropPreview.show(copy, (draft, copied) => void fitDragged(draft, dragged!, slot, copied));
+    },
+    onLeave: () => {
+      dropPreview.clear();
+      clear(target);
+    },
+    onDrop: ({ copy }) => {
+      dropPreview.clear();
+      clear(target);
+      if (taken) fitDragged(store, dragged!, slot, copy);
+      else store.move(movedRef!, slot);
+      end();
+    },
+  });
+
   return (
     <>
       <FighterTube
@@ -122,38 +147,17 @@ function LaunchTube({ index, content, available }: { index: number; content?: Sl
         }}
         onResize={ref === undefined ? undefined : (quantity) => store.setSquadronSize(ref, quantity)}
         onPress={() => browse("fighter_bay")}
-        draggable={ref !== undefined && !content?.preview}
-        onDragStart={(event) => {
-          if (ref === undefined) return;
-          event.dataTransfer.effectAllowed = "copyMove";
-          event.dataTransfer.setData("text/plain", type?.name ?? "");
-          start({ type: "item", ref });
-        }}
-        onDragEnd={end}
-        onDragEnter={(event) => {
-          if (taken) dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged!, slot, copy));
-          if (movedRef !== undefined) show((draft) => draft.move(movedRef, slot), target);
-        }}
-        onDragLeave={(event) => {
-          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-          dropPreview.clear();
-          clear(target);
-        }}
-        onDragOver={(event) => {
-          if (!taken && movedRef === undefined) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = taken && !movesOut(event, dragged!) ? "copy" : "move";
-          if (taken) dropPreview.show(event, (draft, copy) => void fitDragged(draft, dragged!, slot, copy));
-        }}
-        onDrop={(event) => {
-          if (!taken && movedRef === undefined) return;
-          event.preventDefault();
-          dropPreview.clear();
-          clear(target);
-          if (taken) fitDragged(store, dragged!, slot, copies(event));
-          else store.move(movedRef!, slot);
-          end();
-        }}
+        drag={
+          ref === undefined || content?.preview
+            ? undefined
+            : {
+                label: type?.name ?? "",
+                effect: "copyMove",
+                onStart: () => start({ type: "item", ref }),
+                onEnd: end,
+              }
+        }
+        drop={drop}
       />
       {menu}
     </>

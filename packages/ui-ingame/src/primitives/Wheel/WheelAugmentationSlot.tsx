@@ -1,5 +1,6 @@
 import type { CSSProperties, DragEventHandler, HTMLAttributes, MouseEventHandler, ReactNode } from "react";
 
+import { dragSourceProps, type DragSourceSpec, type DropZoneProps } from "../DragDrop/DragDrop";
 import { SlotAction, SlotInfo, SlotPress } from "../SlotAction/SlotAction";
 import { Tooltip } from "../Tooltip/Tooltip";
 import { TypeIcon } from "../TypeIcon/TypeIcon";
@@ -33,6 +34,10 @@ export interface WheelAugmentationSlotProps extends HTMLAttributes<HTMLDivElemen
   preview?: boolean;
   /** Shown when hovering the slot. */
   tooltip?: ReactNode;
+  /** Makes the slot draggable via the DragDrop adapter. */
+  drag?: DragSourceSpec;
+  /** Makes the slot a drop target via the DragDrop adapter. */
+  drop?: DropZoneProps;
   /** Makes the slot draggable. */
   onDragStart?: DragEventHandler<HTMLDivElement>;
   onDragEnd?: DragEventHandler<HTMLDivElement>;
@@ -55,6 +60,8 @@ export function WheelAugmentationSlot({
   typeName,
   preview = false,
   tooltip,
+  drag,
+  drop,
   onDragStart,
   onDragEnd,
   onUnfit,
@@ -70,9 +77,15 @@ export function WheelAugmentationSlot({
   const unfit = polar(angle, unfitOffset);
   const info = polar(angle, infoOffset);
 
+  const dragProps =
+    drag !== undefined
+      ? dragSourceProps(drag)
+      : { draggable: onDragStart !== undefined || undefined, onDragStart, onDragEnd };
+
   return (
     <div
       {...props}
+      {...drop}
       className={[styles.slot, className].filter(Boolean).join(" ")}
       style={{ ...placeAt(angle, augmentationRadius), ...style }}
       data-kind={kind}
@@ -84,9 +97,7 @@ export function WheelAugmentationSlot({
           className={styles.body}
           role={onPress || !label ? undefined : "img"}
           aria-label={onPress ? undefined : label}
-          draggable={onDragStart !== undefined || undefined}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
+          {...dragProps}
         >
           <svg className={styles.frame} viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} aria-hidden>
             <path d={framePath(kind, position)} />

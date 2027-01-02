@@ -20,9 +20,10 @@ import {
   useSnapshot,
   type BayContent,
 } from "@eveshipfit/react";
-import { useRef, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
+import { Draggable, type DragSourceSpec, type DropZoneProps } from "../../primitives/DragDrop/DragDrop";
 import { Icon } from "../../primitives/Icon/Icon";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
@@ -34,7 +35,7 @@ import { FighterTubes } from "./FighterTubes";
 export type Bay = "cargo" | "droneBay" | "fighterBay";
 
 /** What a drop on the open list does: the same as on the bay's button. */
-export type BayDrop = Pick<HTMLAttributes<HTMLElement>, "onDragEnter" | "onDragLeave" | "onDragOver" | "onDrop">;
+export type BayDrop = DropZoneProps;
 
 const baySlotTypes: Record<Bay, BaySlotType> = { cargo: "cargo", droneBay: "drone_bay", fighterBay: "fighter_bay" };
 
@@ -57,6 +58,7 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
   const { open, menu } = useContextMenu();
   const contents = useBayContents(bay);
   const panel = useRef<HTMLDivElement>(null);
+  const iconRefs = useRef(new Map<string, HTMLElement>());
   const hovered = useRef(false);
   const placement = usePlacement();
   const refuses = useFitRefuses();
@@ -192,20 +194,23 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
         <ul className={styles.list} aria-label={label}>
           {contents.map((content) => {
             const { type, quantity, refs, key, mutatedFrom } = content;
-            const grab = {
-              // Mutated drones of a kind share a row, so which one would go is not known.
-              draggable: !drones || mutatedFrom === undefined,
-              onDragStart: (event: DragEvent<HTMLElement>) => {
-                unhover();
-                const icon = event.currentTarget.closest("li")!.querySelector(`.${styles.icon}`)!;
-                event.dataTransfer.setDragImage(icon, 0, 0);
-                event.dataTransfer.effectAllowed = "copyMove";
-                event.dataTransfer.setData("text/plain", type.name);
-                start({ type: "type", typeId: type.id, from: baySlotTypes[bay], ref: refs[0] });
-              },
-              onDragEnd: end,
-              onDoubleClick: fitter(content),
-            };
+            // Mutated drones of a kind share a row, so which one would go is not known.
+            const rowDrag: DragSourceSpec | undefined =
+              drones && mutatedFrom !== undefined
+                ? undefined
+                : {
+                    label: type.name,
+                    effect: "copyMove",
+                    dragImage: () => {
+                      const icon = iconRefs.current.get(key);
+                      return icon === undefined ? undefined : { element: icon, offsetX: 0, offsetY: 0 };
+                    },
+                    onStart: () => {
+                      unhover();
+                      start({ type: "type", typeId: type.id, from: baySlotTypes[bay], ref: refs[0] });
+                    },
+                    onEnd: end,
+                  };
             const shown = refs.find((ref) => fit.items[ref]?.state === "active") ?? refs[0]!;
             const name = mutatedFrom ? `Mutated ${mutatedFrom.name}` : type.name;
             const fitOne = fitter(content);
@@ -239,16 +244,24 @@ export function BayContents({ id, bay, label, drop }: { id: string; bay: Bay; la
                     drones ? <DroneTooltip itemRef={shown} typeId={type.id} mutatedFrom={mutatedFrom?.id} /> : undefined
                   }
                 >
-                  <span className={styles.icon} {...grab}>
+                  <Draggable
+                    ref={(element) => {
+                      if (element === null) iconRefs.current.delete(key);
+                      else iconRefs.current.set(key, element);
+                    }}
+                    className={styles.icon}
+                    spec={rowDrag}
+                    onDoubleClick={fitOne}
+                  >
                     <TypeIcon typeId={type.id} />
-                  </span>
+                  </Draggable>
                 </Tooltip>
-                <span className={styles.middle} {...grab} {...activate}>
+                <Draggable className={styles.middle} spec={rowDrag} onDoubleClick={fitOne} {...activate}>
                   <span className={styles.name} data-mutated={mutatedFrom !== undefined || undefined}>
                     {name}
                   </span>
                   {drones && <DroneSelection content={content} max={maxActive} />}
-                </span>
+                </Draggable>
                 <button
                   type="button"
                   className={styles.remove}

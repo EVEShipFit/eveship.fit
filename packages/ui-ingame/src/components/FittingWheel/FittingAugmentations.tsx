@@ -15,10 +15,10 @@ import {
 } from "@eveshipfit/react";
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
+import { movesOut, useDropPreview, useDropZone } from "../../primitives/DragDrop/DragDrop";
 import type { Augmentation } from "../../primitives/Wheel/layout";
 import { WheelAugmentationSlot } from "../../primitives/Wheel/WheelAugmentationSlot";
 import { WheelAugmentationTrack } from "../../primitives/Wheel/WheelAugmentationTrack";
-import { allowDrop, copies, useDropPreview } from "./fittingSlot";
 import { TypeRow } from "./ModuleTooltip";
 import styles from "./ModuleTooltip.module.css";
 
@@ -97,6 +97,28 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
     return place?.type === kind && (number === undefined || place.index === number);
   };
 
+  const drop = useDropZone({
+    canDrop: () => !readOnly && takes(dragging),
+    dropEffect: ({ copy }) => (dragging !== undefined && movesOut(dragging, copy) ? "move" : "copy"),
+    onEnter: ({ copy }) => {
+      if (!takes(dragging)) return;
+      const dragged = dragging;
+      preview.show(copy, (draft, copied) => void fitDragged(draft, dragged, slot, copied));
+    },
+    onOver: ({ copy }) => {
+      if (!takes(dragging)) return;
+      const dragged = dragging;
+      preview.show(copy, (draft, copied) => void fitDragged(draft, dragged, slot, copied));
+    },
+    onLeave: () => preview.clear(),
+    onDrop: ({ copy }) => {
+      if (!takes(dragging)) return;
+      preview.clear();
+      fitDragged(store, dragging, slot, copy);
+      end();
+    },
+  });
+
   const slotName = `${kind === "implant" ? "Implant" : "Booster"} Slot`;
   const tooltip = item && type && !content.preview && (
     <span className={styles.tooltip}>
@@ -130,38 +152,17 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
     <>
       <WheelAugmentationSlot
         {...shown}
-        onDragStart={
+        drag={
           ref === undefined
             ? undefined
-            : (event) => {
-                event.dataTransfer.effectAllowed = "copyMove";
-                event.dataTransfer.setData("text/plain", type?.name ?? "");
-                start({ type: "item", ref });
+            : {
+                label: type?.name ?? "",
+                effect: "copyMove",
+                onStart: () => start({ type: "item", ref }),
+                onEnd: end,
               }
         }
-        onDragEnd={end}
-        onDragEnter={(event) => {
-          if (!takes(dragging)) return;
-          const dragged = dragging;
-          preview.show(event, (draft, copy) => void fitDragged(draft, dragged, slot, copy));
-        }}
-        onDragLeave={(event) => {
-          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-          preview.clear();
-        }}
-        onDragOver={(event) => {
-          if (!takes(dragging)) return;
-          allowDrop(event, dragging);
-          const dragged = dragging;
-          preview.show(event, (draft, copy) => void fitDragged(draft, dragged, slot, copy));
-        }}
-        onDrop={(event) => {
-          if (!takes(dragging)) return;
-          event.preventDefault();
-          preview.clear();
-          fitDragged(store, dragging, slot, copies(event));
-          end();
-        }}
+        drop={drop}
         onUnfit={unfit}
         onShowInfo={showItemInfo}
         onPress={filter}
