@@ -266,10 +266,6 @@
   padding: 0;
 }
 
-.bay > * {
-  pointer-events: none;
-}
-
 .bay:focus-visible {
   outline: var(--window-unit) solid var(--esf-text);
 }

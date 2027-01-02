@@ -54,6 +54,7 @@
   fill: #0d1213;
   inset: 0;
   overflow: visible;
+  pointer-events: none;
   position: absolute;
   stroke: #2b3337;
   stroke-linejoin: round;
@@ -73,6 +74,7 @@
   border-radius: calc(3 * var(--wheel-unit));
   height: calc(28 * var(--wheel-unit));
   overflow: hidden;
+  pointer-events: none;
   position: relative;
   width: calc(28 * var(--wheel-unit));
 }
@@ -103,6 +105,7 @@
   font-family: var(--esf-font);
   font-size: calc(12.52 * var(--wheel-unit));
   opacity: 0.6;
+  pointer-events: none;
   position: relative;
 }
 

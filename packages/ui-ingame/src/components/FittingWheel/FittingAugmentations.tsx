@@ -166,9 +166,8 @@ function FittingAugmentation({ kind, position, number, content, readOnly }: Fitt
         onUnfit={unfit}
         onShowInfo={showItemInfo}
         onPress={filter}
-        onContextMenu={(event) => {
+        onSlotContextMenu={(event, anchor) => {
           if (content?.preview) return;
-          const anchor = event.currentTarget;
           open(event, [
             showItemInfo && { label: "Show Info", icon: "module-info", onSelect: () => showItemInfo(anchor) },
             "separator",

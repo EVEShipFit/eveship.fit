@@ -48,6 +48,7 @@ import {
 import { movesOut, useDropPreview, useDropZone } from "../../primitives/DragDrop/DragDrop";
 import { HistoryBar } from "../../primitives/HistoryBar/HistoryBar";
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
+import { pointerEventsProps } from "../../primitives/PointerEvents/PointerEvents";
 import { keepPopoverOpenProps, usePopover, type PopoverController } from "../../primitives/Popover/Popover";
 import { ServiceSlot } from "../../primitives/ServiceSlot/ServiceSlot";
 import { Tooltip, TooltipText } from "../../primitives/Tooltip/Tooltip";
@@ -514,7 +515,7 @@ interface BayButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 function BayButton({ icon, used, total, ...props }: BayButtonProps) {
   return (
-    <button type="button" className={styles.bay} {...props}>
+    <button type="button" {...props} {...pointerEventsProps("box-only", styles.bay)}>
       <BayUsage icon={icon} used={used} total={total} />
     </button>
   );
