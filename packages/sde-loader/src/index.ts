@@ -1,12 +1,22 @@
 export { loadNames, Names } from "./names.js";
 export {
   SdeType,
+  type BuffAggregateMode,
+  type BuffDisplay,
+  type BuffDomain,
   type EffectCategory,
-  type SdeFighterAbilityInfo,
+  type ModifierDomain,
+  type ModifierFunc,
+  type ModifierOperation,
   type SdeAttribute,
+  type SdeBuff,
+  type SdeBuffModifier,
   type SdeCategory,
   type SdeEffect,
+  type SdeEffectBuff,
+  type SdeEffectModifier,
   type SdeFighterAbility,
+  type SdeFighterAbilityInfo,
   type SdeGroup,
   type SdeMarketGroup,
   type SdeMetaGroup,
@@ -27,6 +37,9 @@ export {
 } from "./texts.js";
 export {
   shipRace,
+  type BeaconCategory,
+  type BeaconEntry,
+  type BeaconGroupNode,
   type MarketGroupNode,
   type MetaFolder,
   type MetaSortedTypes,

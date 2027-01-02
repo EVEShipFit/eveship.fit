@@ -31,23 +31,29 @@ export const HullsAndFits: Story = {
     const modulesTab = tablist.getByRole("tab", { name: "Modules" });
     const chargesTab = tablist.getByRole("tab", { name: "Charges" });
     const implantsTab = tablist.getByRole("tab", { name: "Implants" });
+    const effectsTab = tablist.getByRole("tab", { name: "Effects" });
 
     await expect(hullsTab).toHaveAttribute("aria-selected", "true");
     await expect(modulesTab).toHaveAttribute("aria-selected", "false");
     await expect(modulesTab).not.toHaveAttribute("aria-disabled");
     await expect(chargesTab).toHaveAttribute("aria-selected", "false");
     await expect(implantsTab).toHaveAttribute("aria-selected", "false");
+    await expect(effectsTab).toHaveAttribute("aria-selected", "false");
 
     const hullsRect = hullsTab.getBoundingClientRect();
     const modulesRect = modulesTab.getBoundingClientRect();
     const chargesRect = chargesTab.getBoundingClientRect();
     const implantsRect = implantsTab.getBoundingClientRect();
+    const effectsRect = effectsTab.getBoundingClientRect();
     await expect(modulesRect.top).toBeCloseTo(hullsRect.top, 1);
     await expect(chargesRect.top).toBeCloseTo(hullsRect.top, 1);
     await expect(modulesRect.left).toBeGreaterThan(hullsRect.right);
     await expect(chargesRect.left).toBeGreaterThan(modulesRect.right);
     await expect(implantsRect.top).toBeCloseTo(hullsRect.bottom + 4, 1);
-    await expect(implantsRect.width).toBeCloseTo(393, 1);
+    await expect(effectsRect.top).toBeCloseTo(implantsRect.top, 1);
+    await expect(effectsRect.left).toBeGreaterThan(implantsRect.right);
+    await expect(implantsRect.width).toBeCloseTo((393 - 4) / 2, 1);
+    await expect(effectsRect.width).toBeCloseTo((393 - 4) / 2, 1);
 
     const hulls = within(canvas.getByRole("list", { name: "Hulls" }));
     await expect(hulls.getByRole("button", { name: "Frigate" })).toHaveAttribute("aria-expanded", "false");
@@ -1041,9 +1047,12 @@ export const AtUiScale150: Story = {
     await expect(canvas.getByRole("region", { name: "Item Browser" }).getBoundingClientRect().width).toBe(589.5);
     const hullsRect = canvas.getByRole("tab", { name: "Hulls & Fits" }).getBoundingClientRect();
     const implantsRect = canvas.getByRole("tab", { name: "Implants" }).getBoundingClientRect();
+    const effectsRect = canvas.getByRole("tab", { name: "Effects" }).getBoundingClientRect();
     await expect(hullsRect.height).toBeCloseTo(36, 1);
     await expect(implantsRect.top).toBeCloseTo(hullsRect.bottom + 6, 1);
-    await expect(implantsRect.width).toBeCloseTo(589.5, 1);
+    await expect(effectsRect.top).toBeCloseTo(implantsRect.top, 1);
+    await expect(implantsRect.width).toBeCloseTo((589.5 - 6) / 2, 1);
+    await expect(effectsRect.width).toBeCloseTo((589.5 - 6) / 2, 1);
   },
 };
 
@@ -1212,5 +1221,78 @@ export const ImplantsBySlot: Story = {
     await userEvent.type(panel.getByRole("searchbox"), "neural boost - basic");
     await expect(implants(canvas).queryByRole("button", { name: "Implant Slot 3" })).toBeNull();
     await expect(implants(canvas).getByRole("button", { name: "Neural Boost - Basic" })).toBeVisible();
+  },
+};
+
+const effectsList = (canvas: ReturnType<typeof within>) => within(canvas.getByRole("list", { name: "Effects" }));
+
+/** Environment beacons organized by curated category and subgroup, with tooltips and context menu. */
+export const Effects: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Effects" }));
+    await expect(canvas.getByRole("tab", { name: "Effects" })).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByRole("tab", { name: "Implants" })).toHaveAttribute("aria-selected", "false");
+
+    const groups = effectsList(canvas)
+      .getAllByRole("button", { expanded: false })
+      .map((row) => row.textContent);
+    await expect(groups).toEqual([
+      "Wormholes",
+      "Abyssal Weather",
+      "Abyssal Hazards & Pylons",
+      "Metaliminal & Volatile Storms",
+      "Incursions & System Events",
+    ]);
+
+    await userEvent.click(effectsList(canvas).getByRole("button", { name: "Wormholes" }));
+    await userEvent.click(effectsList(canvas).getByRole("button", { name: "Pulsar" }));
+    const pulsar = effectsList(canvas).getByRole("button", { name: "Class 1 Pulsar" });
+    await expect(pulsar).toBeVisible();
+
+    await userEvent.hover(pulsar);
+    await waitFor(() => expect(canvas.getByText("Shield Capacity: +30%")).toBeVisible());
+
+    await userEvent.pointer({ keys: "[MouseRight]", target: pulsar });
+    const menu = within(canvas.getByRole("menu"));
+    await expect(menu.getByRole("menuitem", { name: "Show Info" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Apply Effect" })).toBeVisible();
+  },
+};
+
+/** Category filter toggles and search narrow the Effects tree cleanly. */
+export const SearchAndFilterEffects: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Effects" }));
+    const panel = within(canvas.getByRole("tabpanel"));
+    const filters = within(panel.getByRole("group", { name: "Filters" }));
+
+    await userEvent.click(filters.getByRole("button", { name: "Abyssal Weather" }));
+    await expect(filters.getByRole("button", { name: "Abyssal Weather" })).toHaveAttribute("aria-pressed", "true");
+    await expect(effectsList(canvas).getByRole("button", { name: "Abyssal Weather" })).toBeVisible();
+    await expect(effectsList(canvas).queryByRole("button", { name: "Wormholes" })).toBeNull();
+
+    await userEvent.type(panel.getByRole("searchbox"), "electrical");
+    await expect(effectsList(canvas).getByRole("button", { name: "Electrical Weather (Tier 3)" })).toBeVisible();
+
+    await userEvent.clear(panel.getByRole("searchbox"));
+    await userEvent.type(panel.getByRole("searchbox"), "no-such-beacon");
+    await expect(canvas.getByText("No effects found")).toBeVisible();
+  },
+};
+
+/** Arrow keys walk between the Effects search box and tree rows. */
+export const EffectsKeyboard: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Effects" }));
+    const panel = within(canvas.getByRole("tabpanel"));
+    const search = panel.getByRole("searchbox");
+    await userEvent.type(search, "class 1 pulsar");
+
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(effectsList(canvas).getByRole("button", { name: "Wormholes" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expect(effectsList(canvas).getByRole("button", { name: "Class 1 Pulsar" })).toHaveFocus();
+    await userEvent.keyboard("{Home}{ArrowUp}");
+    await expect(search).toHaveFocus();
   },
 };

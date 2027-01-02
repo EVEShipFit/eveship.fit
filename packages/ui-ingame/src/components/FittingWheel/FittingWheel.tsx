@@ -165,15 +165,23 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
   const takes = (item: DragItem | undefined, copy: boolean): item is DragItem => {
     if (item === undefined) return false;
     if (item.type === "item") return fit.items[item.ref] !== undefined;
+    if (item.type === "beacon") return true;
     return item.type === "hull" || fits(copy);
   };
   const fitPreview = (draft: FitStore, copy: boolean) => void fitDragged(draft, dragged!, undefined, copy);
+  const beaconPreview = (draft: FitStore) => {
+    if (dragging?.type === "beacon") draft.addBeacon(dragging.typeId);
+  };
 
   const drop = useDropZone({
     canDrop: ({ copy }) => takes(dragging, copy),
     dropEffect: ({ copy }) =>
       dragging !== undefined && (dragging.type === "item" || movesOut(dragging, copy)) ? "move" : "copy",
     onEnter: ({ copy }) => {
+      if (dragging?.type === "beacon") {
+        preview.show(false, beaconPreview);
+        return;
+      }
       if (full) hold(type.id);
       if (fits(copy)) preview.show(copy, fitPreview);
     },
@@ -181,7 +189,8 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
       if (full) hold(type.id);
     },
     onOver: ({ copy }) => {
-      if (dragging?.type === "type") preview.show(copy, fitPreview);
+      if (dragging?.type === "beacon") preview.show(false, beaconPreview);
+      else if (dragging?.type === "type") preview.show(copy, fitPreview);
     },
     onLeave: () => {
       preview.clear();
@@ -190,7 +199,8 @@ function FittingCentre({ ref, rotates }: { ref: Ref<HTMLDivElement>; rotates: bo
     onDrop: ({ copy }) => {
       if (!takes(dragging, copy)) return;
       preview.clear();
-      if (dragging.type === "type") fitDragged(store, dragging, undefined, copy);
+      if (dragging.type === "beacon") store.addBeacon(dragging.typeId);
+      else if (dragging.type === "type") fitDragged(store, dragging, undefined, copy);
       else if (dragging.type === "hull") store.replace({ ship: { type_id: dragging.typeId }, items: [] });
       else if (fit.items[dragging.ref]?.slot.type === "fighter_tube") store.moveToBay("fighter_bay", dragging.ref);
       else store.remove(dragging.ref);

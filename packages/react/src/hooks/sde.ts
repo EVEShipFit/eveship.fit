@@ -1,5 +1,14 @@
 import { chargesFor, type Engine, type Rack } from "@eveshipfit/fitting";
-import type { MarketGroupNode, ModuleGroupNode, Sde, SdeType, ShipGroupNode } from "@eveshipfit/sde-loader";
+import type {
+  BeaconEntry,
+  BeaconGroupNode,
+  MarketGroupNode,
+  ModuleGroupNode,
+  Sde,
+  SdeBuff,
+  SdeType,
+  ShipGroupNode,
+} from "@eveshipfit/sde-loader";
 import { useMemo } from "react";
 
 import { EngineContext, useRequiredContext } from "../context.js";
@@ -16,6 +25,11 @@ export function useSde(): Sde {
 export function useType(typeId: number | undefined): SdeType | undefined {
   const sde = useSde();
   return typeId === undefined ? undefined : sde.type(typeId);
+}
+
+export function useBuff(id: number | undefined): SdeBuff | undefined {
+  const sde = useSde();
+  return id === undefined ? undefined : sde.buff(id);
 }
 
 /** Whether a type has an effect, by its name. */
@@ -152,6 +166,30 @@ export function useHullTree(filter?: (ship: SdeType) => boolean): readonly ShipG
       }))
       .filter((node) => node.races.length > 0);
   }, [sde, filter]);
+}
+
+/**
+ * Curated celestial environment beacons, cut down to those a stable `filter` keeps;
+ * groups left empty are dropped.
+ */
+export function useBeaconTree(filter?: (beacon: BeaconEntry) => boolean): readonly BeaconGroupNode[] {
+  const sde = useSde();
+  return useMemo(() => {
+    const tree = sde.beaconTree();
+    return filter === undefined ? tree : pruneBeacons(tree, filter);
+  }, [sde, filter]);
+}
+
+function pruneBeacons(nodes: readonly BeaconGroupNode[], filter: (beacon: BeaconEntry) => boolean): BeaconGroupNode[] {
+  const pruned: BeaconGroupNode[] = [];
+  for (const node of nodes) {
+    const children = pruneBeacons(node.children, filter);
+    const beacons = node.beacons.filter(filter);
+    if (children.length > 0 || beacons.length > 0) {
+      pruned.push({ id: node.id, name: node.name, category: node.category, children, beacons });
+    }
+  }
+  return pruned;
 }
 
 function pruneMarket(nodes: readonly MarketGroupNode[], filter: (type: SdeType) => boolean): MarketGroupNode[] {

@@ -17,7 +17,8 @@ export type DragItem =
       ref?: number;
     }
   | { type: "hull"; typeId: number }
-  | { type: "item"; ref: number };
+  | { type: "item"; ref: number }
+  | { type: "beacon"; typeId: number };
 
 export interface PreviewState {
   preview: Preview | undefined;

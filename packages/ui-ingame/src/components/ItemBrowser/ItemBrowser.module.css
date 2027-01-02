@@ -628,3 +628,9 @@
   background: var(--esf-tab-active);
   opacity: 1;
 }
+
+.effectSummary {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--browser-unit));
+}

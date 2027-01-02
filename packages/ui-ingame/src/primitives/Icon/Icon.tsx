@@ -89,6 +89,11 @@ const textures = {
   "stat-drone-bandwidth": "classes/fitting/statsicons/bandwidth",
   "stat-drone-control-range": "classes/fitting/statsicons/controlrange",
   "stat-fuel": "classes/fitting/statsicons/fuel",
+  "effect-wormhole": "windowicons/systems",
+  "effect-abyssal": "windowicons/theagency",
+  "effect-hazard": "windowicons/combatlog",
+  "effect-storm": "classes/fitting/statsicons/emresistance",
+  "effect-incursion": "windowicons/incursions",
 } satisfies Record<string, string>;
 
 export type IconName = keyof typeof textures;

@@ -3,6 +3,7 @@ import { Activity, useDeferredValue, useId, useState, type ReactNode } from "rea
 
 import { handleSearchTreeKeyDown } from "../../primitives/TreeList/TreeList";
 import { Charges } from "./Charges";
+import { Effects } from "./Effects";
 import { FitActions } from "./FitActions";
 import { HullsAndFits } from "./HullsAndFits";
 import { Implants } from "./Implants";
@@ -15,7 +16,7 @@ export interface ItemBrowserProps {
   pasteToOpen?: boolean;
 }
 
-type Tab = "hulls" | "modules" | "charges" | "implants";
+type Tab = "hulls" | "modules" | "charges" | "implants" | "effects";
 
 interface TabDefinition {
   tab: Tab;
@@ -51,7 +52,10 @@ export function ItemBrowser({ label = "Item Browser", pasteToOpen = false }: Ite
     },
     {
       id: "extensions",
-      tabs: [{ tab: "implants", label: "Implants", panel: <Implants handled={handled} /> }],
+      tabs: [
+        { tab: "implants", label: "Implants", panel: <Implants handled={handled} /> },
+        { tab: "effects", label: "Effects", panel: <Effects /> },
+      ],
     },
   ];
   const tabs = tabRows.flatMap((row) => row.tabs);

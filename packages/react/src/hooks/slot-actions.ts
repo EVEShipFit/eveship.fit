@@ -86,7 +86,7 @@ export interface SlotActions {
   /** Removes the mutation from the fitted item; undefined if not mutated. */
   readonly removeMutation: (() => void) | undefined;
   /** Whether a dragged item can be dropped onto this slot. */
-  readonly canAccept: (drop: DragItem | undefined) => drop is Exclude<DragItem, { type: "hull" }>;
+  readonly canAccept: (drop: DragItem | undefined) => drop is Exclude<DragItem, { type: "hull" | "beacon" }>;
   /** Shows a live preview of dropping `drop` onto this slot (deduplicated while `drop` and `copy` are unchanged). */
   readonly previewDrop: (drop: DragItem | undefined, copy?: boolean) => void;
   /** Clears any drop preview shown by this slot. */
@@ -134,8 +134,8 @@ export function useSlotActions(
     canMutate(sde, unmutated) &&
     (item.mutation === undefined || mutationRollOf(sde, item) !== undefined);
 
-  const canAccept = (drop: DragItem | undefined): drop is Exclude<DragItem, { type: "hull" }> => {
-    if (!available || drop === undefined || drop.type === "hull") return false;
+  const canAccept = (drop: DragItem | undefined): drop is Exclude<DragItem, { type: "hull" | "beacon" }> => {
+    if (!available || drop === undefined || drop.type === "hull" || drop.type === "beacon") return false;
     if (drop.type === "item") return movesTo(fit, drop.ref, slot);
     const dropped = sde.type(drop.typeId);
     return dropped !== undefined && slotTakes(sde, fit, dropped, slot);

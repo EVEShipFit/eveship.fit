@@ -1,5 +1,6 @@
 import { useFitPrice, useShownSnapshot } from "@eveshipfit/react";
 
+import { ActiveEffectsStats } from "./ActiveEffectsStats";
 import { CapacitorStats } from "./CapacitorStats";
 import { DefenseStats } from "./DefenseStats";
 import { DroneStats } from "./DroneStats";
@@ -38,6 +39,7 @@ export function ShipStatistics({ label = "Statistics" }: ShipStatisticsProps) {
             {stats.fighterBay.total > 0 ? <FighterStats /> : <DroneStats />}
           </>
         )}
+        <ActiveEffectsStats />
       </div>
       <FitPrice price={price.value} change={price.change} items={price.items} />
     </section>

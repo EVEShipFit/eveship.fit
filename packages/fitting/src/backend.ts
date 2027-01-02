@@ -1,4 +1,13 @@
-import type { CalculateOptions, Calculation, Character, EsiFitting, EsiKillmail, Fit, ImportedFit } from "./types.js";
+import type {
+  CalculateOptions,
+  Calculation,
+  Character,
+  EsiFitting,
+  EsiKillmail,
+  Fit,
+  ImportedFit,
+  Projection,
+} from "./types.js";
 
 /**
  * Synchronous Dogma engine backend supplying fit calculation and format codecs.
@@ -8,6 +17,7 @@ import type { CalculateOptions, Calculation, Character, EsiFitting, EsiKillmail,
  */
 export interface DogmaBackend {
   calculate(fit: Fit, options?: CalculateOptions): Calculation;
+  beacon(typeId: number): Projection;
   importFit(text: string, character?: Character): ImportedFit;
   saveEft(fit: Fit): string;
   saveEsf(fit: Fit): string;

@@ -51,6 +51,7 @@ export {
 } from "./hooks/local-fits.js";
 export { useMutate, type Mutate } from "./hooks/mutate.js";
 export { useFitPrice, useTypePrice, type FitPriceValue } from "./hooks/price.js";
+export { useBeaconEffects, useIncomingEffects, type IncomingEffectsControls } from "./hooks/projections.js";
 export { useRefusal, type Refuse } from "./hooks/refusal.js";
 export {
   useCanFit,
@@ -62,6 +63,8 @@ export {
   usePlacement,
 } from "./hooks/rules.js";
 export {
+  useBeaconTree,
+  useBuff,
   useChargedModules,
   useChargeSearch,
   useChargeTree,

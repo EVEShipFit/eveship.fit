@@ -48,6 +48,7 @@ function mockBackend() {
       character: itemResult(),
       violations: [],
     })),
+    beacon: vi.fn<DogmaBackend["beacon"]>(() => ({ buffs: [], effects: [] })),
     importFit: vi.fn<DogmaBackend["importFit"]>((text, character) => ({
       fit: { ...emptyFit, name: `imported:${text}`, character },
       format: "eft",

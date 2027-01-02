@@ -88,6 +88,27 @@ describe("lookups", () => {
     expect(cpuOutput.name).toBe("cpuOutput");
     expect(sde.unit(cpuOutput.unitId)?.displayName).toBe("tf");
     expect(sde.effect(11)).toMatchObject({ name: "loPower", category: "passive" });
+    const shieldEffect = sde.effect(3992)!;
+    expect(shieldEffect.name).toBe("systemShieldHP");
+    expect(shieldEffect.modifiers.length).toBeGreaterThan(0);
+    expect(shieldEffect.modifiers[0]).toMatchObject({
+      operation: "post_mul",
+      modifiedAttributeId: sde.attributeId("shieldCapacity"),
+      modifyingAttributeId: sde.attributeId("shieldCapacityMultiplier"),
+    });
+  });
+
+  test("buffs from dbuffCollections", () => {
+    const emResistPenalty = sde.buff(90)!;
+    expect(emResistPenalty).toMatchObject({
+      id: 90,
+      aggregateMode: "maximum",
+      operation: "post_percent",
+    });
+    expect(emResistPenalty.displayName).toBeTruthy();
+    expect(emResistPenalty.modifiers.length).toBeGreaterThan(0);
+    expect([...sde.buffs()].length).toBeGreaterThan(50);
+    expect(sde.buff(-1)).toBeUndefined();
   });
 
   test("fighter abilities, with the effect each one is", () => {
@@ -304,6 +325,33 @@ describe("trees", () => {
       "Keepstar",
       "'Draccous' Fortizar",
     ]);
+  });
+
+  test("curated environment beacons", () => {
+    const tree = sde.beaconTree();
+    expect(tree.map((node) => node.name)).toEqual([
+      "Wormholes",
+      "Abyssal Weather",
+      "Abyssal Hazards & Pylons",
+      "Metaliminal & Volatile Storms",
+      "Incursions & System Events",
+    ]);
+
+    const collect = (nodes: typeof tree): number[] =>
+      nodes.flatMap((node) => {
+        expect(node.children.length + node.beacons.length).toBeGreaterThan(0);
+        for (const beacon of node.beacons) {
+          expect(beacon.label.length).toBeGreaterThan(0);
+          // Module types must never appear in the celestial beacon catalog.
+          expect(beacon.type.categoryId).toBe(2);
+        }
+        return [...node.beacons.map((beacon) => beacon.type.id), ...collect(node.children)];
+      });
+    const ids = collect(tree);
+    expect(ids.length).toBeGreaterThan(80);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(sde.beaconLabel(47383)).toBe("Electrical Weather (Tier 3)");
+    expect(sde.beaconLabel(30844)).toBe("Class 1 Pulsar");
   });
 
   test("tree sorting works when Intl is unavailable", async () => {

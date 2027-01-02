@@ -1,9 +1,16 @@
 import type { Sde } from "@eveshipfit/sde-loader";
 
 import { Category, Effect } from "./ids.js";
+import {
+  describeIncomingSources,
+  resolveAppliedBuffs,
+  type ActiveEffectSource,
+  type IncomingContext,
+  type IncomingSource,
+} from "./projections.js";
 import { fighterKind, kindTubes, type FighterKind } from "./rules/fighters.js";
 import { isPiloted } from "./rules/filters.js";
-import type { Calculation, Fit, ItemResult, Rack, State, Violation } from "./types.js";
+import type { AppliedBuff, Calculation, Fit, ItemResult, Rack, State, Violation } from "./types.js";
 
 export interface Usage {
   readonly used: number;
@@ -79,9 +86,18 @@ export class Stats {
   readonly piloted: boolean;
   /** Fuel blocks an hour the online service modules use. */
   readonly fuel: number;
+  /** The buffs applied to the fit, with their winning source. */
+  readonly appliedBuffs: readonly AppliedBuff[];
+  /** Incoming projection sources attached to this snapshot. */
+  readonly incomingSources: readonly IncomingSource[];
+  /** Per-source resolved display rows (including overridden status and offline muted rows). */
+  readonly activeEffects: readonly ActiveEffectSource[];
 
-  constructor(sde: Sde, fit: Fit, calculation: Calculation) {
+  constructor(sde: Sde, fit: Fit, calculation: Calculation, incoming?: IncomingContext) {
     this.calculation = calculation;
+    this.appliedBuffs = resolveAppliedBuffs(sde, fit, calculation);
+    this.incomingSources = incoming?.sources ?? [];
+    this.activeEffects = describeIncomingSources(sde, fit, this.appliedBuffs, incoming);
     this.ship = new Attributes(sde, calculation.ship);
     this.character = new Attributes(sde, calculation.character);
     this.mode = calculation.mode && new Attributes(sde, calculation.mode);

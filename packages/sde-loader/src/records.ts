@@ -1,5 +1,6 @@
 import type {
   Category,
+  DbuffCollection,
   DogmaAttribute,
   DogmaEffect,
   DogmaUnit,
@@ -10,7 +11,15 @@ import type {
   Mutaplasmid,
   Type,
 } from "./generated/sde/eve.js";
-import { EffectCategory as RawEffectCategory } from "./generated/sde/eve.js";
+import {
+  BuffDomain as RawBuffDomain,
+  DbuffAggregateMode as RawDbuffAggregateMode,
+  DbuffDisplay as RawDbuffDisplay,
+  EffectCategory as RawEffectCategory,
+  ModifierDomain as RawModifierDomain,
+  ModifierFunc as RawModifierFunc,
+  ModifierOperation as RawModifierOperation,
+} from "./generated/sde/eve.js";
 
 export interface SdeGroup {
   readonly id: number;
@@ -56,6 +65,66 @@ export interface SdeUnit {
 
 export type EffectCategory = "passive" | "active" | "target" | "area" | "online" | "overload" | "dungeon" | "system";
 
+export type ModifierDomain = "item" | "ship" | "char" | "other" | "structure" | "target" | "target_id";
+
+export type ModifierFunc =
+  | "item"
+  | "location_group"
+  | "location"
+  | "location_required_skill"
+  | "owner_required_skill"
+  | "effect_stopper";
+
+export type ModifierOperation =
+  | "pre_assign"
+  | "pre_mul"
+  | "pre_div"
+  | "mod_add"
+  | "mod_sub"
+  | "post_mul"
+  | "post_div"
+  | "post_percent"
+  | "post_assign";
+
+export type BuffDomain = "ship" | "target" | "burst";
+
+export type BuffAggregateMode = "maximum" | "minimum";
+
+export type BuffDisplay = "normal" | "inverted" | "hidden";
+
+export interface SdeEffectModifier {
+  readonly domain: ModifierDomain;
+  readonly func: ModifierFunc;
+  readonly operation: ModifierOperation | undefined;
+  readonly modifiedAttributeId: number | undefined;
+  readonly modifyingAttributeId: number | undefined;
+  readonly groupId: number | undefined;
+  readonly skillTypeId: number | undefined;
+}
+
+export interface SdeEffectBuff {
+  readonly domain: BuffDomain;
+  readonly buffId: number;
+  readonly modifyingAttributeId: number | undefined;
+  readonly value: number;
+}
+
+export interface SdeBuffModifier {
+  readonly func: ModifierFunc;
+  readonly modifiedAttributeId: number;
+  readonly groupId: number | undefined;
+  readonly skillTypeId: number | undefined;
+}
+
+export interface SdeBuff {
+  readonly id: number;
+  readonly displayName: string | undefined;
+  readonly aggregateMode: BuffAggregateMode;
+  readonly operation: ModifierOperation;
+  readonly display: BuffDisplay;
+  readonly modifiers: readonly SdeBuffModifier[];
+}
+
 export interface SdeEffect {
   readonly id: number;
   readonly name: string;
@@ -69,6 +138,8 @@ export interface SdeEffect {
   readonly rangeAttributeId: number | undefined;
   readonly falloffAttributeId: number | undefined;
   readonly trackingSpeedAttributeId: number | undefined;
+  readonly modifiers: readonly SdeEffectModifier[];
+  readonly buffs: readonly SdeEffectBuff[];
 }
 
 export interface SdeFighterAbility {
@@ -290,7 +361,97 @@ const effectCategories: Record<RawEffectCategory, EffectCategory> = {
   [RawEffectCategory.System]: "system",
 };
 
+const modifierDomains: Record<RawModifierDomain, ModifierDomain> = {
+  [RawModifierDomain.ItemID]: "item",
+  [RawModifierDomain.ShipID]: "ship",
+  [RawModifierDomain.CharID]: "char",
+  [RawModifierDomain.OtherID]: "other",
+  [RawModifierDomain.StructureID]: "structure",
+  [RawModifierDomain.Target]: "target",
+  [RawModifierDomain.TargetID]: "target_id",
+};
+
+const modifierFuncs: Record<RawModifierFunc, ModifierFunc> = {
+  [RawModifierFunc.ItemModifier]: "item",
+  [RawModifierFunc.LocationGroupModifier]: "location_group",
+  [RawModifierFunc.LocationModifier]: "location",
+  [RawModifierFunc.LocationRequiredSkillModifier]: "location_required_skill",
+  [RawModifierFunc.OwnerRequiredSkillModifier]: "owner_required_skill",
+  [RawModifierFunc.EffectStopper]: "effect_stopper",
+};
+
+const modifierOperations: Record<RawModifierOperation, ModifierOperation | undefined> = {
+  [RawModifierOperation.Unset]: undefined,
+  [RawModifierOperation.PreAssign]: "pre_assign",
+  [RawModifierOperation.PreMul]: "pre_mul",
+  [RawModifierOperation.PreDiv]: "pre_div",
+  [RawModifierOperation.ModAdd]: "mod_add",
+  [RawModifierOperation.ModSub]: "mod_sub",
+  [RawModifierOperation.PostMul]: "post_mul",
+  [RawModifierOperation.PostDiv]: "post_div",
+  [RawModifierOperation.PostPercent]: "post_percent",
+  [RawModifierOperation.PostAssign]: "post_assign",
+};
+
+const buffDomains: Record<RawBuffDomain, BuffDomain> = {
+  [RawBuffDomain.Ship]: "ship",
+  [RawBuffDomain.Target]: "target",
+  [RawBuffDomain.Burst]: "burst",
+};
+
+const buffAggregateModes: Record<RawDbuffAggregateMode, BuffAggregateMode> = {
+  [RawDbuffAggregateMode.Maximum]: "maximum",
+  [RawDbuffAggregateMode.Minimum]: "minimum",
+};
+
+const buffDisplays: Record<RawDbuffDisplay, BuffDisplay> = {
+  [RawDbuffDisplay.Normal]: "normal",
+  [RawDbuffDisplay.Inverted]: "inverted",
+  [RawDbuffDisplay.Hidden]: "hidden",
+};
+
+export function toBuff(raw: DbuffCollection): SdeBuff {
+  const modifiers = Array.from({ length: raw.modifiersLength() }, (_, index) => {
+    const modifier = raw.modifiers(index)!;
+    return Object.freeze({
+      func: modifierFuncs[modifier.func()],
+      modifiedAttributeId: modifier.modifiedAttributeId(),
+      groupId: orUndefined(modifier.groupId()),
+      skillTypeId: orUndefined(modifier.skillTypeId()),
+    });
+  });
+  return Object.freeze({
+    id: raw.id(),
+    displayName: raw.displayName() || undefined,
+    aggregateMode: buffAggregateModes[raw.aggregateMode()] ?? "maximum",
+    operation: modifierOperations[raw.operation()] ?? "pre_mul",
+    display: buffDisplays[raw.display()] ?? "normal",
+    modifiers: Object.freeze(modifiers),
+  });
+}
+
 export function toEffect(raw: DogmaEffect): SdeEffect {
+  const modifiers = Array.from({ length: raw.modifiersLength() }, (_, index) => {
+    const modifier = raw.modifiers(index)!;
+    return Object.freeze({
+      domain: modifierDomains[modifier.domain()],
+      func: modifierFuncs[modifier.func()],
+      operation: modifierOperations[modifier.operation()],
+      modifiedAttributeId: orUndefined(modifier.modifiedAttributeId()),
+      modifyingAttributeId: orUndefined(modifier.modifyingAttributeId()),
+      groupId: orUndefined(modifier.groupId()),
+      skillTypeId: orUndefined(modifier.skillTypeId()),
+    });
+  });
+  const buffs = Array.from({ length: raw.buffsLength() }, (_, index) => {
+    const buff = raw.buffs(index)!;
+    return Object.freeze({
+      domain: buffDomains[buff.domain()],
+      buffId: buff.buffId(),
+      modifyingAttributeId: orUndefined(buff.modifyingAttributeId()),
+      value: buff.value(),
+    });
+  });
   return Object.freeze({
     id: raw.id(),
     name: raw.name() ?? "",
@@ -304,6 +465,8 @@ export function toEffect(raw: DogmaEffect): SdeEffect {
     rangeAttributeId: orUndefined(raw.rangeAttributeId()),
     falloffAttributeId: orUndefined(raw.falloffAttributeId()),
     trackingSpeedAttributeId: orUndefined(raw.trackingSpeedAttributeId()),
+    modifiers: Object.freeze(modifiers),
+    buffs: Object.freeze(buffs),
   });
 }
 

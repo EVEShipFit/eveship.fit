@@ -1,14 +1,25 @@
 import type { Sde } from "@eveshipfit/sde-loader";
 
 import * as edits from "./edits.js";
+import {
+  addBeaconSource,
+  assembleIncoming,
+  beaconSourceId,
+  removeIncomingSource,
+  setIncomingSourceOnline,
+  type IncomingContext,
+  type IncomingSource,
+} from "./projections.js";
 import type { MutationRoll } from "./rules/mutation.js";
 import { placementOf } from "./rules/placement.js";
 import type { Stats } from "./stats.js";
-import type { BaySlotType, Character, DamageProfile, Fit, ItemRef, Slot, State } from "./types.js";
+import type { BaySlotType, Character, DamageProfile, Fit, ItemRef, Projection, Slot, State } from "./types.js";
 
 export interface Snapshot {
   /** Without `character`; who flies the fit is set on the store. */
   readonly fit: Fit;
+  /** Incoming projection sources attached to the fit (beacons, future fleet boosters/projected ships). */
+  readonly incoming: readonly IncomingSource[];
   readonly stats: Stats;
 }
 
@@ -19,10 +30,17 @@ export interface Preview {
 
 export interface Calculator {
   readonly sde: Sde;
-  calculate(fit: Fit, character: Character): Stats;
+  calculate(fit: Fit, character: Character, incoming?: IncomingContext): Stats;
+  beacon?(typeId: number): Projection;
+}
+
+interface HistoryEntry {
+  readonly fit: Fit;
+  readonly incoming: readonly IncomingSource[];
 }
 
 const HISTORY_LIMIT = 25;
+const NO_INCOMING: readonly IncomingSource[] = [];
 
 /**
  * A fit that recalculates itself on every change, always in a mode when its ship
@@ -35,19 +53,25 @@ export class FitStore {
   #damageProfile: DamageProfile | undefined;
   #snapshot: Snapshot | undefined;
   /**
-   * Oldest first, each fit once; an edit goes at the end, also after going back,
-   * unless it makes a fit already in here: then it goes back to that one.
+   * Oldest first, each state once; an edit goes at the end, also after going back,
+   * unless it makes a state already in here: then it goes back to that one.
    */
-  readonly #history: Fit[];
+  readonly #history: HistoryEntry[];
   #position: number;
   readonly #listeners = new Set<() => void>();
 
-  constructor(calculator: Calculator, fit: Fit | undefined, character: Character, damageProfile?: DamageProfile) {
+  constructor(
+    calculator: Calculator,
+    fit: Fit | undefined,
+    character: Character,
+    damageProfile?: DamageProfile,
+    incoming: readonly IncomingSource[] = NO_INCOMING,
+  ) {
     this.#calculator = calculator;
     this.#character = character;
     this.#damageProfile = damageProfile;
-    this.#snapshot = fit && this.#calculate(edits.withMode(calculator.sde, withoutCharacter(fit)));
-    this.#history = this.#snapshot ? [this.#snapshot.fit] : [];
+    this.#snapshot = fit && this.#calculate(edits.withMode(calculator.sde, withoutCharacter(fit)), incoming);
+    this.#history = this.#snapshot ? [{ fit: this.#snapshot.fit, incoming: this.#snapshot.incoming }] : [];
     this.#position = this.#history.length - 1;
   }
 
@@ -237,11 +261,38 @@ export class FitStore {
     this.#edit((fit) => edits.setMode(this.#calculator.sde, fit, modeTypeId));
   }
 
+  /** Applies an environment beacon to the fit, or brings it online if already attached offline. */
+  addBeacon(typeId: number): string | undefined {
+    if (this.#snapshot === undefined) return undefined;
+    if (this.#calculator.sde.type(typeId) === undefined) return undefined;
+    const next = addBeaconSource(this.#snapshot.incoming, typeId);
+    this.#commitState(this.#snapshot.fit, next);
+    return beaconSourceId(typeId);
+  }
+
+  /** Toggles an incoming projection source online or offline. */
+  setIncomingOnline(id: string, online: boolean) {
+    if (this.#snapshot === undefined) return;
+    this.#commitState(this.#snapshot.fit, setIncomingSourceOnline(this.#snapshot.incoming, id, online));
+  }
+
+  /** Removes an incoming projection source from the fit. */
+  removeIncoming(id: string) {
+    if (this.#snapshot === undefined) return;
+    this.#commitState(this.#snapshot.fit, removeIncomingSource(this.#snapshot.incoming, id));
+  }
+
   /** Swap in another fit entirely, like an import. */
   replace(fit: Fit) {
     const replacement = edits.withMode(this.#calculator.sde, withoutCharacter(fit));
-    if (this.#snapshot !== undefined && equal(replacement, this.#snapshot.fit)) return;
-    this.#commit(replacement);
+    if (
+      this.#snapshot !== undefined &&
+      this.#snapshot.incoming.length === 0 &&
+      equal(replacement, this.#snapshot.fit)
+    ) {
+      return;
+    }
+    this.#commitState(replacement, NO_INCOMING);
   }
 
   /** Who flies the fit is not an edit of it, so this does not go in the history. */
@@ -265,16 +316,16 @@ export class FitStore {
   }
 
   goTo(position: number) {
-    const fit = Number.isInteger(position) ? this.#history[position] : undefined;
-    if (fit === undefined || position === this.#position) return;
+    const entry = Number.isInteger(position) ? this.#history[position] : undefined;
+    if (entry === undefined || position === this.#position) return;
     this.#position = position;
-    this.#publish(this.#calculate(fit));
+    this.#publish(this.#calculate(entry.fit, entry.incoming));
   }
 
   /** Keeps only the current fit in the history. */
   clearHistory() {
     if (this.#snapshot === undefined || this.#history.length === 1) return;
-    this.#history.splice(0, this.#history.length, this.#snapshot.fit);
+    this.#history.splice(0, this.#history.length, { fit: this.#snapshot.fit, incoming: this.#snapshot.incoming });
     this.#position = 0;
     // The history follows the snapshot.
     this.#publish(Object.freeze({ ...this.#snapshot }));
@@ -283,7 +334,7 @@ export class FitStore {
   /** What `edit` would do, without doing it; throws while the store is empty. */
   preview(edit: (fit: FitStore) => void): Preview {
     const before = this.getSnapshot();
-    const draft = new FitStore(this.#calculator, before.fit, this.#character, this.#damageProfile);
+    const draft = new FitStore(this.#calculator, before.fit, this.#character, this.#damageProfile, before.incoming);
     draft.#history.splice(0, 1, ...this.#history);
     draft.#position = this.#position;
     edit(draft);
@@ -295,30 +346,47 @@ export class FitStore {
   }
 
   #commit(fit: Fit) {
-    if (fit === this.#snapshot?.fit) return;
+    this.#commitState(fit, this.#snapshot?.incoming ?? NO_INCOMING);
+  }
+
+  #commitState(fit: Fit, incoming: readonly IncomingSource[]) {
+    if (fit === this.#snapshot?.fit && incoming === this.#snapshot?.incoming) return;
 
     // Like turning a module off and on again: back to where it was, not a new step.
-    const existing = this.#history.findIndex((entry) => equal(entry, fit));
+    const existing = this.#history.findIndex((entry) => equal(entry.fit, fit) && equal(entry.incoming, incoming));
     if (existing !== -1) {
       this.goTo(existing);
       return;
     }
 
-    this.#history.push(fit);
+    this.#history.push({ fit, incoming });
     if (this.#history.length > HISTORY_LIMIT) this.#history.shift();
     this.#position = this.#history.length - 1;
-    this.#publish(this.#calculate(fit));
+    this.#publish(this.#calculate(fit, incoming));
   }
 
-  #calculate(fit: Fit): Snapshot {
+  #calculate(fit: Fit, incoming: readonly IncomingSource[]): Snapshot {
     const environment = this.#damageProfile && { ...fit.environment, damage_profile: this.#damageProfile };
-    const calculated = environment ? { ...fit, environment } : fit;
-    return Object.freeze({ fit, stats: this.#calculator.calculate(calculated, this.#character) });
+    const assembly =
+      incoming.length > 0 && this.#calculator.beacon !== undefined
+        ? assembleIncoming(incoming, (typeId) => this.#calculator.beacon!(typeId))
+        : undefined;
+    const mergedIncoming = mergeIncoming(fit.incoming, assembly?.incoming);
+    const calculated: Fit = {
+      ...fit,
+      ...(environment ? { environment } : {}),
+      ...(mergedIncoming ? { incoming: mergedIncoming } : {}),
+    };
+    return Object.freeze({
+      fit,
+      incoming,
+      stats: this.#calculator.calculate(calculated, this.#character, assembly),
+    });
   }
 
   #recalculate() {
     if (this.#snapshot === undefined) this.#notify();
-    else this.#publish(this.#calculate(this.#snapshot.fit));
+    else this.#publish(this.#calculate(this.#snapshot.fit, this.#snapshot.incoming));
   }
 
   #publish(snapshot: Snapshot) {
@@ -350,4 +418,19 @@ function entries(value: object): Record<string, unknown> {
 
 function withoutCharacter({ character: _, ...fit }: Fit): Fit {
   return fit;
+}
+
+function mergeIncoming(base: Projection | undefined, extra: Projection | undefined): Projection | undefined {
+  if (extra === undefined) return base;
+  if (base === undefined) {
+    return (extra.buffs?.length ?? 0) > 0 || (extra.effects?.length ?? 0) > 0 ? extra : undefined;
+  }
+  // Put assembled sources first so `buffOwners` / `effectOwners` stay index-aligned with `incoming`.
+  const buffs = [...(extra.buffs ?? []), ...(base.buffs ?? [])];
+  const effects = [...(extra.effects ?? []), ...(base.effects ?? [])];
+  if (buffs.length === 0 && effects.length === 0) return undefined;
+  return {
+    ...(buffs.length > 0 ? { buffs } : {}),
+    ...(effects.length > 0 ? { effects } : {}),
+  };
 }

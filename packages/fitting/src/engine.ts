@@ -7,11 +7,12 @@ import { emptyFit } from "./edits.js";
 import { loadLink, saveLink } from "./link.js";
 import { postLoad } from "./post-load.js";
 import { chargesPerLoad } from "./price.js";
+import type { IncomingContext, IncomingSource } from "./projections.js";
 import type { MutationRoll } from "./rules/mutation.js";
 import { Stats } from "./stats.js";
 import { FitStore, type Calculator } from "./store.js";
 import { loadText, saveText, type TextFormat } from "./text.js";
-import type { Character, Fit } from "./types.js";
+import type { Character, Fit, Projection } from "./types.js";
 
 export interface EngineOptions {
   /** ESI, for killmail links and market prices. */
@@ -23,6 +24,7 @@ export class Engine implements Calculator {
   readonly backend: DogmaBackend;
   readonly esi: Esi | undefined;
   #defaultCharacter: Character | undefined;
+  readonly #beacons = new Map<number, Projection>();
 
   constructor(sde: Sde, backend: DogmaBackend, options: EngineOptions = {}) {
     this.sde = sde;
@@ -37,12 +39,32 @@ export class Engine implements Calculator {
   }
 
   /** Without `fit`, an empty store until a fit is put in with `replace`. */
-  createFit(fit?: Fit | { ship: number }, character: Character = this.defaultCharacter): FitStore {
-    return new FitStore(this, fit === undefined || "items" in fit ? fit : emptyFit(fit.ship), character);
+  createFit(
+    fit?: Fit | { ship: number },
+    character: Character = this.defaultCharacter,
+    incoming?: readonly IncomingSource[],
+  ): FitStore {
+    return new FitStore(
+      this,
+      fit === undefined || "items" in fit ? fit : emptyFit(fit.ship),
+      character,
+      undefined,
+      incoming,
+    );
   }
 
-  calculate(fit: Fit, character: Character = this.defaultCharacter): Stats {
-    return new Stats(this.sde, fit, this.backend.calculate({ ...fit, character }, { validate: true }));
+  /** What a beacon in space hands to every fit in there with it, cached per type ID. */
+  beacon(typeId: number): Projection {
+    let cached = this.#beacons.get(typeId);
+    if (cached === undefined) {
+      cached = this.backend.beacon(typeId);
+      this.#beacons.set(typeId, cached);
+    }
+    return cached;
+  }
+
+  calculate(fit: Fit, character: Character = this.defaultCharacter, incoming?: IncomingContext): Stats {
+    return new Stats(this.sde, fit, this.backend.calculate({ ...fit, character }, { validate: true }), incoming);
   }
 
   /** The fit of an EVEShip.fit link, as the `fit` value of its query string. */

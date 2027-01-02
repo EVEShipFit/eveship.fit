@@ -1,4 +1,5 @@
 import init, {
+  beacon,
   calculate,
   import_fit,
   load_dna,
@@ -28,6 +29,7 @@ export interface WasmEngineOptions extends WasmBackendOptions, EngineOptions {}
 
 const wasmBackend: DogmaBackend = {
   calculate,
+  beacon,
   importFit: import_fit,
   saveEft: save_eft,
   saveEsf: save_esf,

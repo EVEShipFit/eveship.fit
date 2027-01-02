@@ -23,6 +23,7 @@ import { useEffect, useEffectEvent, useId, useState } from "react";
 import { Icon } from "../../primitives/Icon/Icon";
 import { AnchoredPopover } from "../../primitives/Popover/Popover";
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
+import { FALLBACK_BEACON_ICON_TYPE_ID } from "../ItemBrowser/Effects";
 import styles from "./ItemInfo.module.css";
 
 /** EVE's Show Info of what `useShowInfo` shows, next to what asked for it. */
@@ -36,6 +37,8 @@ export function ItemInfo() {
 type Tab = "attributes" | "variations";
 
 function InfoCard({ shown: { target, anchor }, onClose }: { shown: ShownInfo; onClose: () => void }) {
+  const sde = useSde();
+  const images = useImages();
   const info = useInfo(target);
   const { type, fitted, ship, variations } = info;
   const price = useTypePrice(target.typeId);
@@ -43,18 +46,23 @@ function InfoCard({ shown: { target, anchor }, onClose }: { shown: ShownInfo; on
   const [picked, setPicked] = useState<Tab>("attributes");
   const tabs: Tab[] = variations.length > 1 ? ["attributes", "variations"] : ["attributes"];
   const tab = tabs.includes(picked) ? picked : "attributes";
+  const displayName = type?.categoryId === 2 ? (sde.beaconLabel(target.typeId) ?? type.name) : type?.name;
+  const iconTypeId =
+    type?.categoryId === 2 && images.typeIcon(target.typeId) === undefined
+      ? FALLBACK_BEACON_ICON_TYPE_ID
+      : target.typeId;
 
   return (
-    <AnchoredPopover anchor={anchor} label={`Info on ${type?.name ?? ""}`} onClose={onClose} className={styles.card}>
+    <AnchoredPopover anchor={anchor} label={`Info on ${displayName ?? ""}`} onClose={onClose} className={styles.card}>
       <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
         <Icon name="close" />
       </button>
       <header className={styles.header}>
         <span className={styles.typeIcon}>
-          <TypeIcon typeId={target.typeId} size={64} />
+          <TypeIcon typeId={iconTypeId} size={64} />
         </span>
         <div className={styles.title}>
-          <h2 className={styles.name}>{type?.name}</h2>
+          <h2 className={styles.name}>{displayName}</h2>
           {info.mutatedFrom !== undefined && <span className={styles.muted}>Mutated {info.mutatedFrom.name}</span>}
           {price !== undefined && (
             <span className={styles.muted}>{formatNumber(price, { decimals: 0 })} ISK Est. price</span>

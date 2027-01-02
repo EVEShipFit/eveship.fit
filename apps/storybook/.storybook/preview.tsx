@@ -1,5 +1,5 @@
 import { DEFAULT_CHARACTERS_KEY, DEFAULT_TOKEN_KEY_PREFIX, EsiCharacters } from "@eveshipfit/characters";
-import type { Character, Engine, Fit } from "@eveshipfit/fitting";
+import type { Character, Engine, Fit, IncomingSource } from "@eveshipfit/fitting";
 import type { Hologram } from "@eveshipfit/hologram";
 import type { Images } from "@eveshipfit/images";
 import { EveShipFitProvider, HologramProvider, ImagesProvider, TextsProvider } from "@eveshipfit/react";
@@ -29,6 +29,7 @@ const withFit: Decorator = (Story, { loaded, parameters }) => (
     onLogin={parameters.onLogin}
     fit={parameters.fit}
     character={parameters.character}
+    incoming={parameters.incoming}
     localFits={parameters.localFits}
     damageProfiles={parameters.damageProfiles}
   >
@@ -75,6 +76,7 @@ interface WithFitProps {
   onLogin?: (url: string) => void;
   fit?: Fit | { ship: number } | null;
   character?: Character;
+  incoming?: readonly IncomingSource[];
   localFits?: Fit[];
   damageProfiles?: NamedDamageProfile[];
   children: ReactNode;
@@ -87,11 +89,14 @@ function WithFit({
   onLogin,
   fit,
   character,
+  incoming,
   localFits = [],
   damageProfiles = [],
   children,
 }: WithFitProps) {
-  const [store] = useState(() => engine.createFit(fit === null ? undefined : (fit ?? { ship: 587 }), character));
+  const [store] = useState(() =>
+    engine.createFit(fit === null ? undefined : (fit ?? { ship: 587 }), character, incoming),
+  );
   const [saved] = useState(() => {
     const fits = memoryStorage.localFits();
     for (const one of localFits) void fits.save(one);

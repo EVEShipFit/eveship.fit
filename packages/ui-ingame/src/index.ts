@@ -38,6 +38,7 @@ export {
 } from "./components/FittingWindow/FittingWindow";
 export { ItemBrowser, type ItemBrowserProps } from "./components/ItemBrowser/ItemBrowser";
 export { ShipStatistics, type ShipStatisticsProps } from "./components/ShipStatistics/ShipStatistics";
+export { ActiveEffectsStats } from "./components/ShipStatistics/ActiveEffectsStats";
 export { CapacitorStats } from "./components/ShipStatistics/CapacitorStats";
 export { OffenseStats } from "./components/ShipStatistics/OffenseStats";
 export { DefenseStats } from "./components/ShipStatistics/DefenseStats";

@@ -3,6 +3,23 @@ export { typesInUse } from "./character.js";
 export { emptyFit, goesInBay } from "./edits.js";
 export { Engine, type EngineOptions } from "./engine.js";
 export { fitPrice, fitPriceItems, type FitPriceItem } from "./price.js";
+export {
+  addBeaconSource,
+  assembleIncoming,
+  beaconSourceId,
+  describeBeaconProjection,
+  describeIncomingSources,
+  removeIncomingSource,
+  resolveAppliedBuffs,
+  setIncomingSourceOnline,
+  type ActiveEffectSource,
+  type EffectModifierRow,
+  type EffectPolarity,
+  type IncomingAssembly,
+  type IncomingBeaconSource,
+  type IncomingContext,
+  type IncomingSource,
+} from "./projections.js";
 export { Attributes, Stats, type ItemStats, type Usage } from "./stats.js";
 export { FitStore, type Calculator, type Preview, type Snapshot } from "./store.js";
 export { failedLine, isDogmaError, type TextFormat } from "./text.js";

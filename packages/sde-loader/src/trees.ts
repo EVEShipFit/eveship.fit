@@ -38,6 +38,23 @@ export interface ShipGroupNode {
   readonly races: readonly ShipRaceNode[];
 }
 
+export type BeaconCategory = "wormhole" | "abyssal-weather" | "abyssal-hazard" | "storm" | "incursion";
+
+export interface BeaconEntry {
+  readonly type: SdeType;
+  /** Curated display name for the beacon (replaces internal SDE names on unpublished abyssal weathers). */
+  readonly label: string;
+  readonly category: BeaconCategory;
+}
+
+export interface BeaconGroupNode {
+  readonly id: string;
+  readonly name: string;
+  readonly category: BeaconCategory;
+  readonly children: readonly BeaconGroupNode[];
+  readonly beacons: readonly BeaconEntry[];
+}
+
 /** Ship and structure. */
 export const HULL_CATEGORY_IDS: ReadonlySet<number> = new Set([6, 65]);
 const CHARGE_CATEGORY_ID = 8;
@@ -255,4 +272,284 @@ function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V) {
   const list = map.get(key);
   if (list === undefined) map.set(key, [value]);
   else list.push(value);
+}
+
+interface BeaconSpec {
+  readonly id: number;
+  readonly label?: string;
+}
+
+interface BeaconGroupSpec {
+  readonly id: string;
+  readonly name: string;
+  readonly category: BeaconCategory;
+  readonly children?: readonly BeaconGroupSpec[];
+  readonly beacons?: readonly BeaconSpec[];
+}
+
+/** Curated celestial environment beacons; module types (e.g. Titan Phenomena Generators) are intentionally excluded. */
+const beaconCatalog: readonly BeaconGroupSpec[] = [
+  {
+    id: "wormholes",
+    name: "Wormholes",
+    category: "wormhole",
+    children: [
+      {
+        id: "wormhole-black-hole",
+        name: "Black Hole",
+        category: "wormhole",
+        beacons: [
+          { id: 30845, label: "Class 1 Black Hole" },
+          { id: 30850, label: "Class 2 Black Hole" },
+          { id: 30851, label: "Class 3 Black Hole" },
+          { id: 30852, label: "Class 4 Black Hole" },
+          { id: 30853, label: "Class 5 Black Hole" },
+          { id: 30854, label: "Class 6 Black Hole" },
+        ],
+      },
+      {
+        id: "wormhole-cataclysmic-variable",
+        name: "Cataclysmic Variable",
+        category: "wormhole",
+        beacons: [
+          { id: 30846, label: "Class 1 Cataclysmic Variable" },
+          { id: 30880, label: "Class 2 Cataclysmic Variable" },
+          { id: 30881, label: "Class 3 Cataclysmic Variable" },
+          { id: 30884, label: "Class 4 Cataclysmic Variable" },
+          { id: 30883, label: "Class 5 Cataclysmic Variable" },
+          { id: 30882, label: "Class 6 Cataclysmic Variable" },
+        ],
+      },
+      {
+        id: "wormhole-magnetar",
+        name: "Magnetar",
+        category: "wormhole",
+        beacons: [
+          { id: 30847, label: "Class 1 Magnetar" },
+          { id: 30860, label: "Class 2 Magnetar" },
+          { id: 30861, label: "Class 3 Magnetar" },
+          { id: 30862, label: "Class 4 Magnetar" },
+          { id: 30863, label: "Class 5 Magnetar" },
+          { id: 30864, label: "Class 6 Magnetar" },
+        ],
+      },
+      {
+        id: "wormhole-pulsar",
+        name: "Pulsar",
+        category: "wormhole",
+        beacons: [
+          { id: 30844, label: "Class 1 Pulsar" },
+          { id: 30865, label: "Class 2 Pulsar" },
+          { id: 30866, label: "Class 3 Pulsar" },
+          { id: 30867, label: "Class 4 Pulsar" },
+          { id: 30868, label: "Class 5 Pulsar" },
+          { id: 30869, label: "Class 6 Pulsar" },
+        ],
+      },
+      {
+        id: "wormhole-red-giant",
+        name: "Red Giant",
+        category: "wormhole",
+        beacons: [
+          { id: 30848, label: "Class 1 Red Giant" },
+          { id: 30870, label: "Class 2 Red Giant" },
+          { id: 30871, label: "Class 3 Red Giant" },
+          { id: 30872, label: "Class 4 Red Giant" },
+          { id: 30873, label: "Class 5 Red Giant" },
+          { id: 30874, label: "Class 6 Red Giant" },
+        ],
+      },
+      {
+        id: "wormhole-wolf-rayet",
+        name: "Wolf-Rayet",
+        category: "wormhole",
+        beacons: [
+          { id: 30849, label: "Class 1 Wolf-Rayet" },
+          { id: 30875, label: "Class 2 Wolf-Rayet" },
+          { id: 30876, label: "Class 3 Wolf-Rayet" },
+          { id: 30877, label: "Class 4 Wolf-Rayet" },
+          { id: 30878, label: "Class 5 Wolf-Rayet" },
+          { id: 30879, label: "Class 6 Wolf-Rayet" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "abyssal-weather",
+    name: "Abyssal Weather",
+    category: "abyssal-weather",
+    children: [
+      {
+        id: "abyssal-dark",
+        name: "Dark",
+        category: "abyssal-weather",
+        beacons: [
+          { id: 47378, label: "Dark Weather (Tier 1)" },
+          { id: 47379, label: "Dark Weather (Tier 2)" },
+          { id: 47380, label: "Dark Weather (Tier 3)" },
+        ],
+      },
+      {
+        id: "abyssal-electrical",
+        name: "Electrical",
+        category: "abyssal-weather",
+        beacons: [
+          { id: 47381, label: "Electrical Weather (Tier 1)" },
+          { id: 47382, label: "Electrical Weather (Tier 2)" },
+          { id: 47383, label: "Electrical Weather (Tier 3)" },
+        ],
+      },
+      {
+        id: "abyssal-exotic",
+        name: "Exotic",
+        category: "abyssal-weather",
+        beacons: [
+          { id: 47384, label: "Exotic Weather (Tier 1)" },
+          { id: 47385, label: "Exotic Weather (Tier 2)" },
+          { id: 47386, label: "Exotic Weather (Tier 3)" },
+        ],
+      },
+      {
+        id: "abyssal-gamma",
+        name: "Gamma",
+        category: "abyssal-weather",
+        beacons: [
+          { id: 47387, label: "Gamma Weather (Tier 1)" },
+          { id: 47388, label: "Gamma Weather (Tier 2)" },
+          { id: 47389, label: "Gamma Weather (Tier 3)" },
+        ],
+      },
+      {
+        id: "abyssal-firestorm",
+        name: "Firestorm",
+        category: "abyssal-weather",
+        beacons: [
+          { id: 47390, label: "Firestorm Weather (Tier 1)" },
+          { id: 47391, label: "Firestorm Weather (Tier 2)" },
+          { id: 47392, label: "Firestorm Weather (Tier 3)" },
+        ],
+      },
+      {
+        id: "abyssal-pvp",
+        name: "Proving Grounds",
+        category: "abyssal-weather",
+        beacons: [{ id: 49766, label: "Abyssal PvP Weather" }],
+      },
+    ],
+  },
+  {
+    id: "abyssal-hazards",
+    name: "Abyssal Hazards & Pylons",
+    category: "abyssal-hazard",
+    children: [
+      {
+        id: "abyssal-clouds",
+        name: "Abyssal Clouds",
+        category: "abyssal-hazard",
+        beacons: [
+          { id: 47439 },
+          { id: 47440 },
+          { id: 47441 },
+          { id: 47436 },
+          { id: 47467 },
+          { id: 47468 },
+          { id: 47620 },
+          { id: 47472 },
+          { id: 47473 },
+        ],
+      },
+      {
+        id: "abyssal-pylons",
+        name: "Triglavian Pylons",
+        category: "abyssal-hazard",
+        beacons: [{ id: 47469 }, { id: 47470 }],
+      },
+    ],
+  },
+  {
+    id: "storms",
+    name: "Metaliminal & Volatile Storms",
+    category: "storm",
+    children: [
+      {
+        id: "metaliminal-storms",
+        name: "Metaliminal Storms",
+        category: "storm",
+        beacons: [
+          { id: 56064 },
+          { id: 56057 },
+          { id: 56058 },
+          { id: 56059 },
+          { id: 56060 },
+          { id: 56061 },
+          { id: 56062 },
+          { id: 56063 },
+        ],
+      },
+      {
+        id: "volatile-ice-storms",
+        name: "Volatile Ice Storms",
+        category: "storm",
+        beacons: [{ id: 56997 }, { id: 56967 }],
+      },
+    ],
+  },
+  {
+    id: "incursions-and-events",
+    name: "Incursions & System Events",
+    category: "incursion",
+    children: [
+      {
+        id: "sansha-incursions",
+        name: "Sansha Incursions",
+        category: "incursion",
+        beacons: [{ id: 3072 }, { id: 3076 }],
+      },
+      {
+        id: "drifter-incursions",
+        name: "Drifter Incursions",
+        category: "incursion",
+        beacons: [{ id: 35799 }, { id: 35800 }, { id: 35801 }, { id: 35802 }, { id: 35803 }, { id: 35804 }],
+      },
+      {
+        id: "triglavian-invasion",
+        name: "Triglavian Invasion",
+        category: "incursion",
+        beacons: [{ id: 52247 }, { id: 52248 }, { id: 52249 }],
+      },
+      {
+        id: "edencom-observatories",
+        name: "EDENCOM Stellar Observatories",
+        category: "incursion",
+        beacons: [{ id: 54330 }, { id: 54331 }, { id: 54332 }, { id: 54333 }],
+      },
+      {
+        id: "system-events",
+        name: "System Events",
+        category: "incursion",
+        beacons: [{ id: 74002 }, { id: 87294 }, { id: 54215 }],
+      },
+    ],
+  },
+];
+
+export function buildBeaconTree(lookup: (id: number) => SdeType | undefined): {
+  tree: readonly BeaconGroupNode[];
+  labels: ReadonlyMap<number, string>;
+} {
+  const labels = new Map<number, string>();
+  const build = (spec: BeaconGroupSpec): BeaconGroupNode[] => {
+    const children = (spec.children ?? []).flatMap(build);
+    const beacons: BeaconEntry[] = [];
+    for (const item of spec.beacons ?? []) {
+      const type = lookup(item.id);
+      if (type === undefined) continue;
+      const label = item.label ?? type.name;
+      labels.set(type.id, label);
+      beacons.push({ type, label, category: spec.category });
+    }
+    if (children.length === 0 && beacons.length === 0) return [];
+    return [{ id: spec.id, name: spec.name, category: spec.category, children, beacons }];
+  };
+  return { tree: beaconCatalog.flatMap(build), labels };
 }
