@@ -49,7 +49,8 @@
 /* Keeps the textures and hover areas of neighbouring slots from overlapping; EVE lets a module's icon stick out. */
 .fill,
 .frame,
-.hit {
+.hit,
+.press {
   clip-path: polygon(14.9% 1%, 85.1% 1%, 79.7% 85.9%, 20.3% 85.9%);
 }
 
@@ -62,7 +63,8 @@
   pointer-events: none;
 }
 
-.hit {
+.hit,
+.press {
   inset: 0;
   pointer-events: auto;
   position: absolute;
@@ -134,8 +136,8 @@
   outline: none;
 }
 
-.body:has(.press:hover) > .fill,
-.body:has(.press:focus-visible) > .fill {
+.body:has(> .press:hover) > .fill,
+.body:has(> .press:focus-visible) > .fill {
   opacity: 0.3;
 }
 

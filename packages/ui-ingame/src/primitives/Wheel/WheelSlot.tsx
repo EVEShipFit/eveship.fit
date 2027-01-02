@@ -205,12 +205,19 @@ export function WheelSlot({
           </span>
         )
       )}
-      <div
-        {...pointerEventsProps(onPress ? "auto" : "box-only", styles.hit)}
-        onContextMenu={hasContextMenu ? handleContextMenu : undefined}
-      >
-        {onPress && <SlotPress className={styles.press} label={label} onPress={onPress} />}
-      </div>
+      {onPress ? (
+        <SlotPress
+          className={styles.press}
+          label={label}
+          onPress={onPress}
+          onContextMenu={hasContextMenu ? handleContextMenu : undefined}
+        />
+      ) : (
+        <div
+          {...pointerEventsProps("box-only", styles.hit)}
+          onContextMenu={hasContextMenu ? handleContextMenu : undefined}
+        />
+      )}
     </div>
   );
 
