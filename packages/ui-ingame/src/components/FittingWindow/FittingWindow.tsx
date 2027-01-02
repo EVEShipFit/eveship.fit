@@ -413,16 +413,18 @@ function Violations() {
           <Tooltip
             key={kind}
             label={
-              <span className={styles.alert} data-kind={kind} style={textureStyle}>
-                <TooltipText
-                  title={<span className={styles.alertTitle}>{title}</span>}
-                  description={lines.map((line) => (
-                    <span key={line} className={styles.alertLine}>
-                      {line}
-                    </span>
-                  ))}
-                />
-              </span>
+              <TooltipText
+                title={
+                  <span className={styles.alertTitle} data-kind={kind}>
+                    {title}
+                  </span>
+                }
+                description={lines.map((line) => (
+                  <span key={line} className={styles.alertLine} data-kind={kind} style={textureStyle}>
+                    {line}
+                  </span>
+                ))}
+              />
             }
           >
             <span
@@ -524,10 +526,14 @@ function BayUsage({ icon, used, total }: { icon: IconName; used: number; total: 
   return (
     <>
       <Icon name={icon} />
-      <span className={styles.used}>{oneDecimal(used)}</span>
-      <span className={styles.slash}>/</span>
-      <span className={styles.total}>{oneDecimal(total)}</span>
-      <span className={styles.unit}>m3</span>
+      <span className={styles.bayUsage}>
+        <span className={styles.used}>{oneDecimal(used)}</span>
+        <span className={styles.bayBottom}>
+          <span>/</span>
+          <span>{oneDecimal(total)}</span>
+          <span className={styles.unit}>m3</span>
+        </span>
+      </span>
     </>
   );
 }

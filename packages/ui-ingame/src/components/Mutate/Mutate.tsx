@@ -402,17 +402,19 @@ function Stat({ range, value, onChange, onFinish }: StatProps) {
         {icon === undefined ? <span className={styles.icon} /> : <img className={styles.icon} src={icon} alt="" />}
         <span className={styles.label}>{name}</span>
       </span>
-      <Slider
-        label={name}
-        min={range.min}
-        max={range.max}
-        value={value}
-        base={range.base}
-        highIsGood={range.highIsGood}
-        valueText={text}
-        onChange={onChange}
-        onFinish={onFinish}
-      />
+      <span className={styles.sliderWrap}>
+        <Slider
+          label={name}
+          min={range.min}
+          max={range.max}
+          value={value}
+          base={range.base}
+          highIsGood={range.highIsGood}
+          valueText={text}
+          onChange={onChange}
+          onFinish={onFinish}
+        />
+      </span>
       <span className={styles.value}>{text}</span>
       <span className={styles.change} data-change={unchanged ? undefined : better ? "better" : "worse"}>
         {unchanged ? "0%" : `${change > 0 ? "+" : "-"}${percent}%`}

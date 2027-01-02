@@ -236,7 +236,9 @@ export function BayContents({
                       : undefined
                 }
               >
-                <Quantity name={name} value={quantity} onChange={(value) => setQuantity(content, value)} />
+                <span className={styles.quantityWrap}>
+                  <Quantity name={name} value={quantity} onChange={(value) => setQuantity(content, value)} />
+                </span>
                 <Tooltip
                   label={
                     drones ? <DroneTooltip itemRef={shown} typeId={type.id} mutatedFrom={mutatedFrom?.id} /> : undefined
@@ -388,14 +390,16 @@ function Quantity({ name, value, onChange }: { name: string; value: number; onCh
           else setDraft(undefined);
         }}
       />
-      <span className={styles.times}>x</span>
-      <span className={styles.steps}>
-        <button type="button" tabIndex={-1} aria-label={`One more ${name}`} onClick={() => set(current + 1)}>
-          <Icon name="arrow-up" />
-        </button>
-        <button type="button" tabIndex={-1} aria-label={`One fewer ${name}`} onClick={() => set(current - 1)}>
-          <Icon name="arrow-down" />
-        </button>
+      <span className={styles.quantitySuffix}>
+        <span className={styles.times}>x</span>
+        <span className={styles.steps}>
+          <button type="button" tabIndex={-1} aria-label={`One more ${name}`} onClick={() => set(current + 1)}>
+            <Icon name="arrow-up" />
+          </button>
+          <button type="button" tabIndex={-1} aria-label={`One fewer ${name}`} onClick={() => set(current - 1)}>
+            <Icon name="arrow-down" />
+          </button>
+        </span>
       </span>
     </span>
   );

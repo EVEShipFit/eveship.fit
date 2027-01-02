@@ -1,7 +1,8 @@
 .tooltip {
   --module-tooltip-unit: calc(1px * var(--esf-scale, 1));
 
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: calc(8 * var(--module-tooltip-unit));
 }
 
@@ -19,7 +20,8 @@
 }
 
 .block {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: calc(4 * var(--module-tooltip-unit));
 }
 
@@ -52,10 +54,12 @@
 }
 
 .values {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
+  display: flex;
   padding-left: calc(27 * var(--module-tooltip-unit));
+}
+
+.values > * {
+  flex: 1;
 }
 
 .line > .values {

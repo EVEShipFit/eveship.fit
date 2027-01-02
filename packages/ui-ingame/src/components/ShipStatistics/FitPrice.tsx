@@ -56,9 +56,11 @@ function PriceRow({ item }: { item: FitPriceItem }) {
       <span className={styles.priceIcon}>
         <TypeIcon typeId={item.typeId} size={24} />
       </span>
-      <span>{type?.name}</span>
-      <span>{item.quantity}x</span>
-      <span>{item.price === undefined ? "–" : formatIsk(item.price * item.quantity)}</span>
+      <span className={styles.priceName}>{type?.name}</span>
+      <span className={styles.priceQty}>{item.quantity}x</span>
+      <span className={styles.priceAmount}>
+        {item.price === undefined ? "–" : formatIsk(item.price * item.quantity)}
+      </span>
     </span>
   );
 }

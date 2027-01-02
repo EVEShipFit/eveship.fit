@@ -28,10 +28,10 @@ export function ShipBonuses({ typeId }: { typeId: number }) {
         <Fragment key={section.title}>
           <span className={styles.header}>{section.title}</span>
           {section.bonuses.map((bonus, index) => (
-            <Fragment key={index}>
+            <span key={index} className={styles.row}>
               <span className={styles.value}>{formatBonus(sde, bonus)}</span>
-              <span>{markup(bonus.text)}</span>
-            </Fragment>
+              <span className={styles.text}>{markup(bonus.text)}</span>
+            </span>
           ))}
         </Fragment>
       ))}

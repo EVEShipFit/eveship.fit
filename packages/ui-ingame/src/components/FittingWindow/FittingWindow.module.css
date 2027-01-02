@@ -139,7 +139,8 @@
 }
 
 .violation,
-.alert {
+.alertTitle,
+.alertLine {
   --colour: var(--esf-violation-notice);
 }
 
@@ -152,17 +153,15 @@
 }
 
 .violation[data-kind="error"],
-.alert[data-kind="error"] {
+.alertTitle[data-kind="error"],
+.alertLine[data-kind="error"] {
   --colour: var(--esf-violation-error);
 }
 
 .violation[data-kind="skill"],
-.alert[data-kind="skill"] {
+.alertTitle[data-kind="skill"],
+.alertLine[data-kind="skill"] {
   --colour: var(--esf-violation-skill);
-}
-
-.alert {
-  display: contents;
 }
 
 .alertTitle {
@@ -245,9 +244,10 @@
 }
 
 .bays {
-  display: grid;
-  gap: calc(4 * var(--window-unit));
   bottom: calc(17 * var(--window-unit));
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--window-unit));
   left: calc(19 * var(--window-unit));
 }
 
@@ -256,12 +256,10 @@
   background: none;
   border: none;
   color: inherit;
-  column-gap: calc(5 * var(--window-unit));
   cursor: default;
-  display: grid;
+  display: flex;
   font: inherit;
-  grid-template-columns: repeat(4, auto);
-  justify-content: start;
+  gap: calc(5 * var(--window-unit));
   line-height: calc(13 * var(--window-unit));
   padding: 0;
 }
@@ -275,30 +273,29 @@
 }
 
 .bay > img {
-  grid-column: 1;
-  grid-row: 1 / 3;
   height: calc(32 * var(--window-unit));
   width: calc(32 * var(--window-unit));
 }
 
-.used,
-.total {
-  grid-column: 3;
-  justify-self: end;
+.bayUsage {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
 }
 
 .used {
-  grid-row: 1;
+  padding-right: calc(24 * var(--window-unit));
 }
 
-.slash,
-.total,
+.bayBottom {
+  align-items: baseline;
+  display: flex;
+  gap: calc(5 * var(--window-unit));
+}
+
 .unit {
-  grid-row: 2;
-}
-
-.slash {
-  grid-column: 2;
+  min-width: calc(19 * var(--window-unit));
+  text-align: left;
 }
 
 .history {
@@ -314,16 +311,20 @@
 }
 
 .resources {
-  display: grid;
+  align-items: flex-end;
+  bottom: calc(17 * var(--window-unit));
+  display: flex;
+  flex-direction: column;
   gap: calc(10 * var(--window-unit));
   line-height: calc(16 * var(--window-unit));
   right: calc(13 * var(--window-unit));
-  bottom: calc(17 * var(--window-unit));
   text-align: right;
 }
 
 .resource {
-  display: grid;
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
   gap: calc(2 * var(--window-unit));
 }
 

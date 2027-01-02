@@ -21,34 +21,52 @@ export function DefenseStats() {
   return (
     <StatsSection title="Defense" summary={<AttributeText value={ehp} />} action={<DamageProfilePicker />}>
       <div className={styles.defense}>
-        <RepairRate />
-        <DamageIcons profile={profile} />
-        <span />
-        <DamageShares profile={profile} />
-        <Stat
-          icon="stat-shield-hp"
-          label={recharges ? "Shield Hitpoints / Recharge Time" : "Shield Hitpoints"}
-          tooltip={
-            <>
-              <AttributeTooltip attribute="shieldCapacity" />
-              {recharges && <AttributeTooltip attribute="shieldRechargeRate" />}
-            </>
-          }
-        >
-          <span className={styles.lines}>
-            <AttributeText value={shield} />
-            {recharges && <AttributeText value={shieldRecharge} />}
+        <div className={`${styles.defenseRow} ${styles.defenseIconsRow}`}>
+          <span className={styles.defenseLead}>
+            <RepairRate />
           </span>
-        </Stat>
-        <Resistances layer="shield" />
-        <Stat icon="stat-armor-hp" label="Armor Hitpoints" tooltip={<AttributeTooltip attribute="armorHP" />}>
-          <AttributeText value={armor} />
-        </Stat>
-        <Resistances layer="armor" />
-        <Stat icon="stat-structure-hp" label="Structure Hitpoints" tooltip={<AttributeTooltip attribute="hp" />}>
-          <AttributeText value={structure} />
-        </Stat>
-        <Resistances layer="structure" />
+          <DamageIcons profile={profile} />
+        </div>
+        <div className={`${styles.defenseRow} ${styles.defenseSharesRow}`}>
+          <span className={styles.defenseLead} />
+          <DamageShares profile={profile} />
+        </div>
+        <div className={styles.defenseRow}>
+          <span className={styles.defenseLead}>
+            <Stat
+              icon="stat-shield-hp"
+              label={recharges ? "Shield Hitpoints / Recharge Time" : "Shield Hitpoints"}
+              tooltip={
+                <>
+                  <AttributeTooltip attribute="shieldCapacity" />
+                  {recharges && <AttributeTooltip attribute="shieldRechargeRate" />}
+                </>
+              }
+            >
+              <span className={styles.lines}>
+                <AttributeText value={shield} />
+                {recharges && <AttributeText value={shieldRecharge} />}
+              </span>
+            </Stat>
+          </span>
+          <Resistances layer="shield" />
+        </div>
+        <div className={styles.defenseRow}>
+          <span className={styles.defenseLead}>
+            <Stat icon="stat-armor-hp" label="Armor Hitpoints" tooltip={<AttributeTooltip attribute="armorHP" />}>
+              <AttributeText value={armor} />
+            </Stat>
+          </span>
+          <Resistances layer="armor" />
+        </div>
+        <div className={styles.defenseRow}>
+          <span className={styles.defenseLead}>
+            <Stat icon="stat-structure-hp" label="Structure Hitpoints" tooltip={<AttributeTooltip attribute="hp" />}>
+              <AttributeText value={structure} />
+            </Stat>
+          </span>
+          <Resistances layer="structure" />
+        </div>
       </div>
     </StatsSection>
   );
