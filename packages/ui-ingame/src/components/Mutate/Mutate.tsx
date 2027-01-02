@@ -35,9 +35,9 @@ import { useEffect, useEffectEvent, useId, useState, type ReactNode } from "reac
 
 import { useContextMenu } from "../../primitives/ContextMenu/ContextMenu";
 import { Icon } from "../../primitives/Icon/Icon";
+import { AnchoredPopover } from "../../primitives/Popover/Popover";
 import { Slider } from "../../primitives/Slider/Slider";
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
-import { useAnchoredCard } from "../ItemInfo/anchoredCard";
 import info from "../ItemInfo/ItemInfo.module.css";
 import styles from "./Mutate.module.css";
 import { MutaplasmidPicker } from "./MutaplasmidPicker";
@@ -236,7 +236,6 @@ function MutateCard({
   const sde = useSde();
   const store = useFitStore();
   const preview = usePreview();
-  const { card, style } = useAnchoredCard(anchor, onClose);
   const { open: openMenu, menu } = useContextMenu();
   const tabId = useId();
   const [tab, setTab] = useState<Tab>("attributes");
@@ -276,16 +275,11 @@ function MutateCard({
   const choose = (picked: number) => commit((before) => withMutaplasmid(sde, before, picked), picked);
 
   return (
-    <section
-      ref={card}
+    <AnchoredPopover
+      anchor={anchor}
+      label={`Mutate ${base?.name ?? ""}`}
+      onClose={onClose}
       className={`${info.card} ${styles.card}`}
-      popover="auto"
-      onToggle={(event) => {
-        if (event.target === event.currentTarget && event.newState === "closed") onClose();
-      }}
-      aria-label={`Mutate ${base?.name ?? ""}`}
-      data-side={anchor?.side}
-      style={style}
     >
       <button type="button" className={info.close} aria-label="Close" onClick={onClose}>
         <Icon name="close" />
@@ -376,7 +370,7 @@ function MutateCard({
           />
         )}
       </div>
-    </section>
+    </AnchoredPopover>
   );
 }
 

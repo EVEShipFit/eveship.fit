@@ -21,8 +21,8 @@ import type { SdeType } from "@eveshipfit/sde-loader";
 import { useEffect, useEffectEvent, useId, useState } from "react";
 
 import { Icon } from "../../primitives/Icon/Icon";
+import { AnchoredPopover } from "../../primitives/Popover/Popover";
 import { TypeIcon } from "../../primitives/TypeIcon/TypeIcon";
-import { useAnchoredCard } from "./anchoredCard";
 import styles from "./ItemInfo.module.css";
 
 /** EVE's Show Info of what `useShowInfo` shows, next to what asked for it. */
@@ -39,24 +39,13 @@ function InfoCard({ shown: { target, anchor }, onClose }: { shown: ShownInfo; on
   const info = useInfo(target);
   const { type, fitted, ship, variations } = info;
   const price = useTypePrice(target.typeId);
-  const { card, style } = useAnchoredCard(anchor, onClose);
   const tabId = useId();
   const [picked, setPicked] = useState<Tab>("attributes");
   const tabs: Tab[] = variations.length > 1 ? ["attributes", "variations"] : ["attributes"];
   const tab = tabs.includes(picked) ? picked : "attributes";
 
   return (
-    <section
-      ref={card}
-      className={styles.card}
-      popover="auto"
-      onToggle={(event) => {
-        if (event.newState === "closed") onClose();
-      }}
-      aria-label={`Info on ${type?.name ?? ""}`}
-      data-side={anchor?.side}
-      style={style}
-    >
+    <AnchoredPopover anchor={anchor} label={`Info on ${type?.name ?? ""}`} onClose={onClose} className={styles.card}>
       <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
         <Icon name="close" />
       </button>
@@ -101,7 +90,7 @@ function InfoCard({ shown: { target, anchor }, onClose }: { shown: ShownInfo; on
           <Variations shown={{ target, anchor }} info={info} />
         )}
       </div>
-    </section>
+    </AnchoredPopover>
   );
 }
 

@@ -3,6 +3,7 @@ import { formatNumber, useSde } from "@eveshipfit/react";
 import type { SdeMutaplasmid } from "@eveshipfit/sde-loader";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
+import { useDismissOnOutsidePress } from "../../primitives/Popover/Popover";
 import styles from "./Mutate.module.css";
 
 export interface MutaplasmidPickerProps {
@@ -16,22 +17,18 @@ export function MutaplasmidPicker({ mutaplasmids, roll, onChoose }: MutaplasmidP
   const sde = useSde();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLDivElement>(null);
+  const optionRefs = useRef(new Map<number, HTMLButtonElement>());
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(roll.mutaplasmid);
   const names = shortNames(mutaplasmids.map((mutaplasmid) => sde.type(mutaplasmid.id)?.name ?? String(mutaplasmid.id)));
   const nameOf = (mutaplasmidId: number) => names[mutaplasmids.findIndex(({ id: other }) => other === mutaplasmidId)];
 
+  useDismissOnOutsidePress(open, root, () => setOpen(false));
+
   useEffect(() => {
-    if (!open) return;
-    list.current?.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
-    const outside = (event: PointerEvent) => {
-      if (!(event.target instanceof Node && root.current?.contains(event.target))) setOpen(false);
-    };
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [open]);
+    if (open) optionRefs.current.get(roll.mutaplasmid)?.focus();
+  }, [open, roll.mutaplasmid]);
 
   const show = () => {
     setActive(roll.mutaplasmid);
@@ -46,12 +43,12 @@ export function MutaplasmidPicker({ mutaplasmids, roll, onChoose }: MutaplasmidP
     onChoose(mutaplasmidId);
   };
   const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const items = [...event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitemradio]")];
-    const index = items.indexOf(document.activeElement as HTMLElement);
+    const index = mutaplasmids.findIndex(({ id: other }) => other === active);
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
-      items[Math.min(items.length - 1, Math.max(0, index + step))]?.focus();
+      const next = mutaplasmids[Math.min(mutaplasmids.length - 1, Math.max(0, index + step))];
+      if (next !== undefined) optionRefs.current.get(next.id)?.focus();
     } else if (event.key === "Escape" || event.key === "Tab") {
       event.preventDefault();
       event.stopPropagation();
@@ -83,7 +80,6 @@ export function MutaplasmidPicker({ mutaplasmids, roll, onChoose }: MutaplasmidP
       {open && (
         <div className={styles.menu}>
           <div
-            ref={list}
             id={`${id}-menu`}
             className={styles.options}
             role="menu"
@@ -94,6 +90,10 @@ export function MutaplasmidPicker({ mutaplasmids, roll, onChoose }: MutaplasmidP
             {mutaplasmids.map((mutaplasmid, index) => (
               <button
                 key={mutaplasmid.id}
+                ref={(element) => {
+                  if (element === null) optionRefs.current.delete(mutaplasmid.id);
+                  else optionRefs.current.set(mutaplasmid.id, element);
+                }}
                 type="button"
                 className={styles.option}
                 role="menuitemradio"

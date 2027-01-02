@@ -20,6 +20,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useClipboard, useGlobalPaste } from "../../primitives/Clipboard/Clipboard";
 import { Dialog } from "../../primitives/Dialog/Dialog";
 import { Icon } from "../../primitives/Icon/Icon";
+import { Popover, usePopover } from "../../primitives/Popover/Popover";
 import { Tooltip } from "../../primitives/Tooltip/Tooltip";
 import { useCopyFit, useFlash } from "./copyFit";
 import styles from "./ItemBrowser.module.css";
@@ -37,7 +38,7 @@ export function FitActions({ pasteToOpen }: { pasteToOpen: boolean }) {
   const engine = useEngine();
   const store = useFitStore();
   const noHullSelected = !useHasFit();
-  const menu = useId();
+  const copyMenu = usePopover();
   const [saved, flashSaved] = useFlash();
   const [copied, flashCopied] = useFlash();
   const [importing, setImporting] = useState<Draft>();
@@ -77,7 +78,7 @@ export function FitActions({ pasteToOpen }: { pasteToOpen: boolean }) {
   });
 
   const copy = (format: TextFormat) => {
-    document.getElementById(menu)?.hidePopover();
+    copyMenu.close();
     copyFit(store.getSnapshot().fit, format, flashCopied);
   };
 
@@ -93,27 +94,27 @@ export function FitActions({ pasteToOpen }: { pasteToOpen: boolean }) {
       <button type="button" className={styles.action} onClick={() => setImporting({ text: "" })}>
         Import…
       </button>
-      <span className={styles.copyAnchor}>
+      <span className={styles.copyAnchor} {...copyMenu.anchorProps}>
         <Tooltip label={copied ? "Copied" : "Copy"}>
           <button
             type="button"
             className={`${styles.action} ${styles.copy}`}
             aria-label="Copy"
-            popoverTarget={menu}
+            {...copyMenu.triggerProps}
             disabled={noHullSelected}
           >
             <Icon name={copied ? "checkmark" : "export"} />
           </button>
         </Tooltip>
       </span>
-      <div id={menu} className={styles.menu} popover="auto" role="menu">
+      <Popover controller={copyMenu} className={styles.menu} role="menu">
         <button type="button" role="menuitem" onClick={() => copy("eft")}>
           Copy as EFT
         </button>
         <button type="button" role="menuitem" onClick={() => copy("esf")}>
           Copy as esf/1
         </button>
-      </div>
+      </Popover>
       <Dialog open={importing !== undefined} title="Import Fit" onClose={() => setImporting(undefined)}>
         <ImportForm draft={importing ?? { text: "" }} onDone={() => setImporting(undefined)} />
       </Dialog>
@@ -134,16 +135,15 @@ function SaveSplit({
   disabled: boolean;
   onSave: () => void;
 }) {
-  const menu = useId();
+  const menu = usePopover();
   const { current, login } = useCharacters();
   const where = target?.name ?? "browser";
-  const close = () => document.getElementById(menu)?.hidePopover();
   const choose = (owner: FitOwner) => {
     pick(owner);
-    close();
+    menu.close();
   };
   const logIn = (canSave: boolean) => {
-    close();
+    menu.close();
     login?.(canSave);
   };
   const row = (character: EsiCharacter) => {
@@ -172,7 +172,7 @@ function SaveSplit({
 
   return (
     <>
-      <span className={styles.saveAnchor}>
+      <span className={styles.saveAnchor} {...menu.anchorProps}>
         <button
           type="button"
           className={`${styles.action} ${styles.saveMain}`}
@@ -189,10 +189,10 @@ function SaveSplit({
           type="button"
           className={`${styles.action} ${styles.saveArrow}`}
           aria-label="Where to save"
-          popoverTarget={menu}
+          {...menu.triggerProps}
         />
       </span>
-      <div id={menu} className={`${styles.menu} ${styles.saveMenu}`} popover="auto" role="menu">
+      <Popover controller={menu} className={`${styles.menu} ${styles.saveMenu}`} role="menu">
         <button type="button" role="menuitemradio" aria-checked={target === undefined} onClick={() => choose("local")}>
           <span className={styles.tick}>{target === undefined && "✓"}</span>
           <Icon name="fits-browser" />
@@ -206,7 +206,7 @@ function SaveSplit({
             <span className={styles.saveUpgrade}>Log in and allow saving</span>
           </button>
         )}
-      </div>
+      </Popover>
     </>
   );
 }

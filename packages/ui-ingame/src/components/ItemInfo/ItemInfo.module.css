@@ -6,6 +6,7 @@
   box-shadow: 0 calc(8 * var(--info-unit)) calc(30 * var(--info-unit)) rgb(0 0 0 / 60%);
   box-sizing: border-box;
   color: var(--esf-text);
+  display: flex;
   flex-direction: column;
   font-family: var(--esf-font);
   font-size: calc(var(--esf-font-size) * var(--esf-scale, 1));
@@ -17,14 +18,9 @@
   width: calc(330 * var(--info-unit));
 }
 
-.card:popover-open {
-  display: flex;
-}
-
 .card[data-side] {
   inset: auto;
   margin: 0 calc(8 * var(--info-unit));
-  position-anchor: var(--item-info-anchor);
   position-try-fallbacks:
     flip-block,
     flip-inline,

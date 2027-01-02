@@ -48,6 +48,7 @@ import {
 import { movesOut, useDropPreview, useDropZone } from "../../primitives/DragDrop/DragDrop";
 import { HistoryBar } from "../../primitives/HistoryBar/HistoryBar";
 import { Icon, type IconName } from "../../primitives/Icon/Icon";
+import { keepPopoverOpenProps, usePopover, type PopoverController } from "../../primitives/Popover/Popover";
 import { ServiceSlot } from "../../primitives/ServiceSlot/ServiceSlot";
 import { Tooltip, TooltipText } from "../../primitives/Tooltip/Tooltip";
 import { Wheel } from "../../primitives/Wheel/Wheel";
@@ -59,7 +60,6 @@ import { Mutate } from "../Mutate/Mutate";
 import { ShipBonuses } from "../ShipBonuses/ShipBonuses";
 import { AttributeTooltip } from "../ShipStatistics/AttributeTooltip";
 import { BayContents, type Bay as BayName } from "./BayContents";
-import { keepsBaysOpen } from "./bayPanel";
 import styles from "./FittingWindow.module.css";
 import { ManageFightersContext } from "./manageFighters";
 
@@ -102,7 +102,7 @@ export function FittingWindow({
   const statisticsId = useId();
   const browserShown = browser !== undefined && browserOpen;
   const statisticsShown = statistics !== undefined && statisticsOpen;
-  const fighterBay = useId();
+  const fighterBay = usePopover();
 
   return (
     <section
@@ -114,7 +114,7 @@ export function FittingWindow({
       {!preview && <ItemInfo />}
       {!preview && <Mutate />}
       {browser !== undefined && (
-        <div id={browserId} className={styles.browser} inert={!browserShown} {...keepsBaysOpen}>
+        <div id={browserId} className={styles.browser} inert={!browserShown} {...keepPopoverOpenProps}>
           <div className={styles.slide}>{browser}</div>
         </div>
       )}
@@ -192,16 +192,16 @@ function ManageFighters({
   readOnly,
   children,
 }: {
-  fighterBay: string;
+  fighterBay: PopoverController;
   readOnly: boolean;
   children: ReactNode;
 }) {
   const { fighters } = useFighters();
-  const manage = fighters && !readOnly ? () => popover(fighterBay)?.showPopover() : undefined;
+  const manage = fighters && !readOnly ? fighterBay.open : undefined;
   return <ManageFightersContext value={manage}>{children}</ManageFightersContext>;
 }
 
-function FitBays({ fighterBay, readOnly }: { fighterBay: string; readOnly: boolean }) {
+function FitBays({ fighterBay, readOnly }: { fighterBay: PopoverController; readOnly: boolean }) {
   const { structure, fighters } = useFighters();
 
   return (
@@ -213,7 +213,7 @@ function FitBays({ fighterBay, readOnly }: { fighterBay: string; readOnly: boole
           <Bay bay="cargo" icon="cargo" label="Cargo Hold" readOnly={readOnly} />
         )}
         {fighters ? (
-          <Bay id={fighterBay} bay="fighterBay" icon="fighter-bay" label="Fighter Bay" readOnly={readOnly} />
+          <Bay controller={fighterBay} bay="fighterBay" icon="fighter-bay" label="Fighter Bay" readOnly={readOnly} />
         ) : (
           <Bay bay="droneBay" icon="drone-bay" label="Drone Bay" readOnly={readOnly} />
         )}
@@ -290,11 +290,6 @@ function Placeholder({ text }: { text: string }) {
       <p>{text}</p>
     </div>
   );
-}
-
-function popover(id: string): HTMLElement | null {
-  const element = document.getElementById(id);
-  return element?.matches(":popover-open") ? null : element;
 }
 
 function renderShipBonuses(typeId: number): () => ReactNode {
@@ -473,15 +468,15 @@ interface BayProps {
   icon: IconName;
   label: string;
   unlimited?: boolean;
-  id?: string;
+  controller?: PopoverController;
   readOnly?: boolean;
 }
 
-function Bay({ bay, icon, label, unlimited = false, id: givenId, readOnly = false }: BayProps) {
+function Bay({ bay, icon, label, unlimited = false, controller, readOnly = false }: BayProps) {
   const { used, total } = useBayUsage(bay);
-  const ownId = useId();
-  const id = givenId ?? ownId;
-  const drop = useBayDrop(bay, () => popover(id)?.showPopover());
+  const own = usePopover();
+  const panel = controller ?? own;
+  const drop = useBayDrop(bay, panel.open);
   const over = (!unlimited && used > total) || undefined;
 
   if (readOnly) {
@@ -494,19 +489,19 @@ function Bay({ bay, icon, label, unlimited = false, id: givenId, readOnly = fals
   }
 
   return (
-    <div className={styles.bayAnchor} style={{ "--bay-anchor": `--bay-${id.replace(/[^\w-]/g, "")}` } as CSSProperties}>
+    <div {...panel.anchorProps}>
       <Tooltip label={label}>
         <BayButton
           icon={icon}
           used={used}
           total={total}
           aria-label={label}
-          popoverTarget={id}
+          {...panel.triggerProps}
           data-over={over}
           {...drop}
         />
       </Tooltip>
-      <BayContents id={id} bay={bay} label={label} drop={drop} />
+      <BayContents controller={panel} bay={bay} label={label} drop={drop} />
     </div>
   );
 }

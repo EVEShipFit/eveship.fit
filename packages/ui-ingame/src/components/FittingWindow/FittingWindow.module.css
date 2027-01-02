@@ -266,10 +266,6 @@
   padding: 0;
 }
 
-.bayAnchor {
-  anchor-name: var(--bay-anchor);
-}
-
 .bay > * {
   pointer-events: none;
 }
